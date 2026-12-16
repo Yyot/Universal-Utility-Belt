@@ -38,6 +38,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -217,14 +218,21 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
     }
 
+    private static boolean isDirtToolTarget(BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK);
+    }
+
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
         if (belt == null || client.hitResult == null) return -1;
         if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             BlockState state = client.level.getBlockState(hit.getBlockPos());
             for (int i = 0; i < belt.getContainerSize(); i++) {
                 ItemStack tool = belt.getItem(i);
-                if (tool.is(ItemTags.HOES)
-                        && (state.is(BlockTags.DIRT) || state.is(BlockTags.MINEABLE_WITH_HOE))) return i;
+                if (isDirtToolTarget(state)) {
+                    if (BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.SHOVELS)) return i;
+                    if (!BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.HOES)) return i;
+                }
+                if (tool.is(ItemTags.HOES) && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
                 if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return i;
@@ -308,8 +316,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 ItemStack tool = belt.getItem(i);
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return true;
-                if (tool.is(ItemTags.HOES)
-                        && (state.is(BlockTags.MINEABLE_WITH_HOE) || state.is(BlockTags.DIRT))) return true;
+                if (isDirtToolTarget(state)
+                        && ((BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.SHOVELS))
+                        || (!BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.HOES)))) return true;
+                if (tool.is(ItemTags.HOES) && state.is(BlockTags.MINEABLE_WITH_HOE)) return true;
                 if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return true;
             }
         }
