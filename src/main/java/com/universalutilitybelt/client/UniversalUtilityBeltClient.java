@@ -3,6 +3,8 @@ package com.universalutilitybelt.client;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
+import com.universalutilitybelt.client.screen.BeltSettingsScreen;
+import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -11,12 +13,15 @@ import com.universalutilitybelt.network.DepositHeldItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
+import com.universalutilitybelt.network.RecoverCachedItemPayload;
+import com.universalutilitybelt.network.SetAutoReturnPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
@@ -38,7 +43,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, RADIAL_MENU, CYCLE_MODE, TOGGLE_ENABLED;
+    public static KeyMapping OPEN_BELT, RADIAL_MENU, CYCLE_MODE, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
     public enum Mode { AUTOMATIC, MANUAL, PASSIVE }
     private static Mode mode = Mode.AUTOMATIC;
     private static boolean enabled = true;
@@ -72,10 +77,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"),
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
+        BeltClientConfig.load();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         CYCLE_MODE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.cycle_mode", InputConstants.KEY_G, CATEGORY));
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
+        RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
+        OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientPlayNetworking.send(new SetAutoReturnPayload(BeltClientConfig.autoReturn)));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Notify the server immediately when the player scrolls to another
@@ -99,6 +109,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }
                 else ClientPlayNetworking.send(new OpenBeltPayload());
             }
+            while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
+            while (OPEN_SETTINGS.consumeClick()) client.setScreen(new BeltSettingsScreen(client.screen));
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             }
