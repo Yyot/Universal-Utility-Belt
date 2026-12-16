@@ -199,10 +199,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         boolean held = client.options.keyUse.isDown();
         ItemStack heldStack = client.player.getMainHandItem();
 
-        // Never swap in a belt tool while the player is actively using an item
-        // (shield blocking, eating, drinking, drawing a bow, etc.). Throwable
-        // items also own right-click, even though their use animation is brief.
-        if (client.player.isUsingItem() || isRightClickProjectile(heldStack)) {
+        // Never swap in a belt tool when the held item owns right-click.
+        // This check must happen client-side before borrowing the belt shears:
+        // otherwise the server sees the borrowed shears instead of the bucket.
+        // Include buckets explicitly because empty and filled buckets have no
+        // sustained use animation, and protect all other native-use items too.
+        if (client.player.isUsingItem() || hasNativeRightClickAction(heldStack)) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -269,6 +271,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return !stack.isEmpty() && (stack.is(Items.EGG) || stack.is(Items.SNOWBALL)
                 || stack.is(Items.ENDER_PEARL) || stack.is(Items.EXPERIENCE_BOTTLE)
                 || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION));
+    }
+
+    private static boolean hasNativeRightClickAction(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getUseAnimation() != net.minecraft.world.item.ItemUseAnimation.NONE
+                || stack.getItem() instanceof BucketItem
+                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
+                || isRightClickProjectile(stack));
     }
 
     private static boolean isToolUseStack(ItemStack stack) {
