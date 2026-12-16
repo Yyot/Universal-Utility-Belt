@@ -94,25 +94,50 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
         if (hit.getBlockPos().equals(lastTarget)) return;
         lastTarget = hit.getBlockPos();
+
         BlockState state = client.level.getBlockState(hit.getBlockPos());
+        Inventory playerInventory = client.player.getInventory();
+        int selectedSlot = playerInventory.getSelectedSlot();
+        ItemStack held = playerInventory.getItem(selectedSlot);
+
+        // Keep the currently held item if it is already suitable.
+        if (isSuitableTool(held, state)) return;
+
+        // Prefer a suitable tool already in the hotbar. This avoids needlessly
+        // swapping a belt item into the selected slot when the player owns the
+        // right tool in another hotbar slot.
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == selectedSlot) continue;
+            if (isSuitableTool(playerInventory.getItem(slot), state)) {
+                playerInventory.setSelectedSlot(slot);
+                autoCooldown = 8;
+                return;
+            }
+        }
+
+        // No suitable hotbar tool: pull the matching tool from the belt.
         BeltInventory belt = findBelt(client);
         if (belt == null) return;
-        if (client.player.getMainHandItem().isCorrectToolForDrops(state)) return;
         int best = findBestTool(belt, state);
-        if (best >= 0) { ClientPlayNetworking.send(new SelectBeltSlotPayload(best)); autoCooldown = 8; }
+        if (best >= 0) {
+            ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
+            autoCooldown = 8;
+        }
+    }
+
+    private static boolean isSuitableTool(ItemStack stack, BlockState state) {
+        if (stack.isEmpty()) return false;
+        if (stack.isCorrectToolForDrops(state)) return true;
+        if (state.is(BlockTags.MINEABLE_WITH_AXE) && stack.is(ItemTags.AXES)) return true;
+        if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) && stack.is(ItemTags.PICKAXES)) return true;
+        if (state.is(BlockTags.MINEABLE_WITH_SHOVEL) && stack.is(ItemTags.SHOVELS)) return true;
+        if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES)) return true;
+        return state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS);
     }
 
     public static int findBestTool(BeltInventory belt, BlockState state) {
         for (int i = 0; i < belt.getContainerSize(); i++) {
-            ItemStack stack = belt.getItem(i);
-            if (stack.isEmpty()) continue;
-            if (stack.isCorrectToolForDrops(state)) return i;
-            if (state.is(BlockTags.MINEABLE_WITH_AXE) && stack.is(ItemTags.AXES)) return i;
-            if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) && stack.is(ItemTags.PICKAXES)) return i;
-            if (state.is(BlockTags.MINEABLE_WITH_SHOVEL) && stack.is(ItemTags.SHOVELS)) return i;
-            if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES)) return i;
-            if (state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS)) return i;
+            if (isSuitableTool(belt.getItem(i), state)) return i;
         }
         return -1;
-    }
-}
+    }}
