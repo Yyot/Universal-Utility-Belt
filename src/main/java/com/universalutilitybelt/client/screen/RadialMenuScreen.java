@@ -42,7 +42,8 @@ public class RadialMenuScreen extends Screen {
             int x = xFor(i), y = yFor(i);
             graphics.fill(x, y, x + BOX, y + BOX, 0xDD202020);
             graphics.fill(x, y, x + BOX, y + 1, 0xFFE0B96A);
-            ItemStack stack = i == activeSlot ? activeStack : inventory.getItem(i);
+            // Always render the belt snapshot: remaining items must stay visible after a one-item withdrawal.
+            ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 11);
                 graphics.itemDecorations(this.font, stack, x + 11, y + 11);
@@ -60,7 +61,7 @@ public class RadialMenuScreen extends Screen {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 if (i == activeSlot) {
-                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = -1;
                     activeHotbarSlot = -1;
                     activeStack = ItemStack.EMPTY;
