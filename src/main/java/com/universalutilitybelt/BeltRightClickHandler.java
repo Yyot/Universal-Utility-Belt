@@ -1,0 +1,120 @@
+package com.universalutilitybelt;
+
+import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.item.UtilityBeltItem;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketInventory;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.MushroomCow;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * Performs right-click actions with tools stored in the belt without moving
+ * those tools into the player's hand. The actual belt stack is used on the
+ * logical server, so durability and item components are written back in place.
+ */
+public final class BeltRightClickHandler {
+    private BeltRightClickHandler() {}
+
+    private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            var legs = attachment.getInventory().get("legs");
+            if (legs != null) {
+                TrinketInventory slot = legs.get("belt");
+                if (slot != null && slot.getContainerSize() > 0) {
+                    ItemStack equipped = slot.getItem(0);
+                    if (equipped.getItem() instanceof UtilityBeltItem)
+                        return UtilityBeltItem.getInventory(equipped);
+                }
+            }
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.getItem() instanceof UtilityBeltItem)
+                return UtilityBeltItem.getInventory(stack);
+        }
+        return null;
+    }
+
+    private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit) {
+        var state = level.getBlockState(hit.getBlockPos());
+        if (stack.is(ItemTags.AXES))
+            return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
+        if (stack.is(ItemTags.HOES))
+            return state.is(BlockTags.MINEABLE_WITH_HOE) || state.is(BlockTags.DIRT);
+        return stack.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK);
+    }
+
+    private static int findBlockTool(BeltInventory belt, Level level, BlockHitResult hit) {
+        if (belt == null) return -1;
+        for (int i = 0; i < belt.getContainerSize(); i++)
+            if (isRelevantBlockTool(belt.getItem(i), level, hit)) return i;
+        return -1;
+    }
+
+    private static boolean isShearableTarget(Entity entity) {
+        return entity instanceof Sheep || entity instanceof MushroomCow || entity instanceof SnowGolem;
+    }
+
+    private static int findShears(BeltInventory belt) {
+        if (belt == null) return -1;
+        for (int i = 0; i < belt.getContainerSize(); i++)
+            if (belt.getItem(i).is(Items.SHEARS)) return i;
+        return -1;
+    }
+
+    public static void register() {
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+            BeltInventory belt = findBelt(player);
+            int slot = findBlockTool(belt, level, hit);
+            if (slot < 0) return InteractionResult.PASS;
+
+            // The client consumes this click only to ensure the matching server
+            // callback receives it. All world changes happen on the server.
+            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+
+            ItemStack tool = belt.getItem(slot);
+            InteractionResult result = tool.useOn(new UseOnContext(serverPlayer, hand, hit));
+            if (result.consumesAction()) {
+                belt.setItem(slot, tool.copy());
+                serverPlayer.getInventory().setChanged();
+                serverPlayer.containerMenu.broadcastChanges();
+            }
+            return result;
+        });
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !isShearableTarget(entity))
+                return InteractionResult.PASS;
+            BeltInventory belt = findBelt(player);
+            int slot = findShears(belt);
+            if (slot < 0) return InteractionResult.PASS;
+
+            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+            ItemStack shears = belt.getItem(slot);
+            InteractionResult result = shears.interactLivingEntity(serverPlayer, (LivingEntity) entity, hand);
+            if (result.consumesAction()) {
+                belt.setItem(slot, shears.copy());
+                serverPlayer.getInventory().setChanged();
+                serverPlayer.containerMenu.broadcastChanges();
+            }
+            return result;
+        });
+    }
+}
