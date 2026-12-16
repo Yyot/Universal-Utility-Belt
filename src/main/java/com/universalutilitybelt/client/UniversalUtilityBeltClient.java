@@ -57,7 +57,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -111,6 +111,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         enabled = BeltClientConfig.beltEnabled();
         PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
+        DEPOSIT_HELD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
@@ -142,13 +143,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
-            while (OPEN_BELT.consumeClick()) {
-                if (InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
-                        || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)) {
-                    ClientPlayNetworking.send(new DepositHeldItemPayload());
-                }
-                else ClientPlayNetworking.send(new OpenBeltPayload());
-            }
+            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (RADIAL_MENU.consumeClick()) {
