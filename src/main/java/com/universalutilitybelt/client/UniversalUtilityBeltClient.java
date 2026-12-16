@@ -37,6 +37,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -175,6 +176,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
 
         boolean held = client.options.keyUse.isDown();
+        // Preserve vanilla block placement: a held BlockItem means this click
+        // belongs to the block in the player's hand, not a belt tool.
+        if (held && client.player.getMainHandItem().getItem() instanceof BlockItem) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
         if (!held) {
             // Releasing right-click ends only the click, not the tool selection.
             // Keep the borrowed tool in the selected hand; the normal active
