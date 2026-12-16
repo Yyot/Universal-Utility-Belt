@@ -264,9 +264,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean isShovelTarget(BlockState state, Minecraft client, BlockHitResult hit) {
         return hit.getDirection() != net.minecraft.core.Direction.DOWN
                 && client.level.getBlockState(hit.getBlockPos().above()).isAir()
-                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
-                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
-                || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT));
+                && state.is(BlockTags.SHOVEL_FLATTENABLE);
     }
 
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
@@ -330,7 +328,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Give right-click tool actions priority, and only borrow the spyglass
         // after the configured hold delay has elapsed.
-        if (hasBeltToolTarget(client) || pendingToolUseSlot >= 0) {
+        // Work actions always take priority over the spyglass. Mining uses
+        // the attack key; right-click tools use the use key and may already be
+        // selected in the hand rather than waiting for a belt-tool swap.
+        boolean usingWorkTool = client.options.keyUse.isDown()
+                && (isToolUseStack(mainHand) || isCurrentHandToolForTarget(client));
+        boolean activelyUsingWorkTool = client.player.isUsingItem() && isToolUseStack(mainHand);
+        if (client.options.keyAttack.isDown() || pendingToolUseSlot >= 0
+                || hasBeltToolTarget(client) || usingWorkTool || activelyUsingWorkTool) {
             spyglassHoldTicks = 0;
             return;
         }
