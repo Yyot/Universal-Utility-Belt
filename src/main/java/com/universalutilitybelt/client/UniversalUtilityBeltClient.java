@@ -7,6 +7,7 @@ import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
+import com.universalutilitybelt.network.DepositHeldItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -26,6 +27,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -74,7 +78,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (OPEN_BELT.consumeClick()) {
+                if (Screen.hasControlDown()) ClientPlayNetworking.send(new DepositHeldItemPayload());
+                else ClientPlayNetworking.send(new OpenBeltPayload());
+            }
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             }
