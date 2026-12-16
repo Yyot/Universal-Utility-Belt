@@ -16,6 +16,8 @@ import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
 import com.universalutilitybelt.network.RecoverCachedItemPayload;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
+import com.universalutilitybelt.network.SetUseOptionsPayload;
+import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SelectHotbarSlotPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
@@ -52,6 +54,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
     private static int lastObservedSelectedSlot = -1;
+    private static int pendingSpyglassSlot = -1;
+    private static boolean spyglassUseStarted = false;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -96,6 +100,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
+            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass()));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -133,8 +138,58 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 enabled = !enabled;
                 if (client.player != null) client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
             }
+            tickBeltSpyglass(client);
             if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
         });
+    }
+
+
+    /**
+     * Borrow the belt spyglass only while right-click is held. Once the normal
+     * vanilla item-use state begins, Minecraft owns the zoom/release lifecycle;
+     * on release we return the borrowed spyglass and restore the previous slot.
+     */
+    private static void tickBeltSpyglass(Minecraft client) {
+        if (client.player == null || client.level == null || client.gameMode == null) {
+            pendingSpyglassSlot = -1;
+            spyglassUseStarted = false;
+            return;
+        }
+
+        boolean held = client.options.keyUse.isDown();
+        ItemStack mainHand = client.player.getMainHandItem();
+
+        if (!held) {
+            if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
+                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+            }
+            pendingSpyglassSlot = -1;
+            spyglassUseStarted = false;
+            return;
+        }
+
+        if (!BeltClientConfig.spyglass() || client.player.isUsingItem()) {
+            if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) spyglassUseStarted = true;
+            return;
+        }
+
+        if (pendingSpyglassSlot >= 0) {
+            if (mainHand.is(Items.SPYGLASS)) spyglassUseStarted = true;
+            return;
+        }
+
+        // Don't steal a right-click that belongs to another held item.
+        if (!mainHand.isEmpty()) return;
+
+        BeltInventory belt = findBelt(client);
+        if (belt == null) return;
+        for (int slot = 0; slot < belt.getContainerSize(); slot++) {
+            if (belt.getItem(slot).is(Items.SPYGLASS)) {
+                pendingSpyglassSlot = slot;
+                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
+                return;
+            }
+        }
     }
 
     private static void tickAutomatic(Minecraft client) {
