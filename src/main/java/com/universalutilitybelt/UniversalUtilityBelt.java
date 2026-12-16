@@ -103,6 +103,22 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
+    // Automatic mining selection keeps its original swap behavior; radial selection uses the active-slot path below.
+    private static void selectBeltItem(ServerPlayer player, int slot) {
+        if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) return;
+        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
+        ItemStack utility = inventory.getItem(slot);
+        if (utility.isEmpty() || !inventory.canPlaceItem(slot, utility)) return;
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        if (held.getItem() instanceof UtilityBeltItem) return;
+        inventory.setItem(slot, held.copy());
+        player.getInventory().setItem(selected, utility.copy());
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player) {
         ItemStack activeStack = player.getInventory().getItem(active.hotbarSlot()).copy();
         BeltInventory beltInventory = new BeltInventory(active.beltStack());
@@ -132,6 +148,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
         ItemStack previous = active == null ? player.getInventory().getItem(selected).copy() : active.previousStack().copy();
         if (active != null) syncActiveItemToBelt(active, player);
+        // Move the stack out of the belt while it is acting as the real held stack.
+        // It is returned to this exact slot, with all use/durability changes, on deactivation.
+        beltInventory.setItem(slot, ItemStack.EMPTY);
         player.getInventory().setItem(selected, utility.copy());
         player.getInventory().setChanged();
         ACTIVE_BELT_SELECTIONS.put(player.getUUID(), new ActiveBeltSelection(location.stack(), slot, selected, previous));
