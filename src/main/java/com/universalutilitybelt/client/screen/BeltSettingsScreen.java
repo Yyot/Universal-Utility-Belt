@@ -19,7 +19,7 @@ public class BeltSettingsScreen extends Screen {
    if (Minecraft.getInstance().player != null) ClientPlayNetworking.send(new SetAutoReturnPayload(BeltClientConfig.autoReturn));
    autoReturnButton.setMessage(label());
   }).bounds(center - 100, height / 2 - 12, 200, 20).build());
-  addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> Minecraft.getInstance().setScreen(parent))
+  addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> Minecraft.getInstance().gui.setScreen(parent))
    .bounds(center - 100, height / 2 + 18, 200, 20).build());
  }
  @Override public void extractRenderState(GuiGraphicsExtractor g) {
