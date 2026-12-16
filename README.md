@@ -1,6 +1,7 @@
 # Universal Utility Belt (Minecraft Java 26.4 / Fabric)
 
-This project targets Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Java 25, Loom 1.19, and Gradle 9.8. Trinkets Updated 4.3.1+26.4 is required. This project enables the existing `legs/belt` slot for players through `data/trinkets/entities/universalutilitybelt.json` and adds the Utility Belt item to `data/trinkets/tags/item/legs/belt.json`.
+This project enables the existing `legs/belt` slot for players through `data/trinkets/entities/universalutilitybelt.json` and adds the Utility Belt item to `data/trinkets/tags/item/legs/belt.json`.
+Targets Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Java 25, Loom 1.19, and Gradle 9.8. Trinkets Updated 4.3.1+26.4 is required. 
 
 ## Current implementation
 - Shaped recipe: 3 leather + 1 iron ingot (`LIL` / ` L `).
