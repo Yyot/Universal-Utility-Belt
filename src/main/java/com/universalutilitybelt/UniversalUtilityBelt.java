@@ -132,7 +132,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active != null) {
             deactivateBeltItem(player, active);
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
             return;
         }
 
@@ -141,7 +141,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (held.isEmpty()) return;
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
             return;
         }
 
@@ -152,11 +152,11 @@ public class UniversalUtilityBelt implements ModInitializer {
                 player.getInventory().setItem(selected, ItemStack.EMPTY);
                 player.getInventory().setChanged();
                 player.containerMenu.broadcastChanges();
-                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
                 return;
             }
         }
-        player.displayClientMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
     }
 
     // Automatic mining selection keeps its original swap behavior; radial selection uses the active-slot path below.
@@ -170,7 +170,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
         if (isBucketStack(held)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
             return;
         }
         if (held.getItem() instanceof UtilityBeltItem) return;
@@ -219,12 +219,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
         ItemStack held = player.getInventory().getItem(selected);
         if (active == null && isBucketStack(held)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
             return;
         }
         if (active == null && isBucketStack(utility)) {
             if (!held.isEmpty() && !beltInventory.canPlaceItem(slot, held)) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Make room in your belt before equipping this bucket."), true);
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Make room in your belt before equipping this bucket."), true);
                 return;
             }
             // Buckets are deliberately not tracked as active belt items: the bucket
