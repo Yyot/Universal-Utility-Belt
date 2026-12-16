@@ -14,6 +14,8 @@ import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlags;
@@ -27,10 +29,15 @@ public class UniversalUtilityBelt implements ModInitializer {
     public static final String MOD_ID = "universalutilitybelt";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+    private static final Identifier UTILITY_BELT_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+
     public static final Item UTILITY_BELT = Registry.register(
             BuiltInRegistries.ITEM,
-            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt"),
-            new UtilityBeltItem(new Item.Properties().stacksTo(1))
+            UTILITY_BELT_ID,
+            new UtilityBeltItem(new Item.Properties()
+                    .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
+                    .stacksTo(1))
     );
 
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
