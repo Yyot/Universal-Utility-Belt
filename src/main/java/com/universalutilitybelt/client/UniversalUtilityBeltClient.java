@@ -67,6 +67,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
     private static int spyglassHoldTicks = 0;
+    private static Item lastProjectileItem = null;
+    private static int lastProjectileCount = -1;
+    private static int projectileQuietTicks = 0;
     private static int pendingToolUseSlot = -1;
     private static Item pendingToolUseExpectedItem = null;
     private static boolean pendingToolUseBorrowed = false;
@@ -340,6 +343,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         if (!held) {
             spyglassHoldTicks = 0;
+            lastProjectileItem = null;
+            lastProjectileCount = -1;
+            projectileQuietTicks = 0;
             if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
                 ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
             }
@@ -350,7 +356,25 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         if (!BeltClientConfig.spyglass()) {
             spyglassHoldTicks = 0;
+            lastProjectileItem = null;
+            lastProjectileCount = -1;
+            projectileQuietTicks = 0;
             return;
+        }
+
+        // Track actual projectile consumption before checking the crosshair.
+        // Each throw resets the quiet timer, so the spyglass cannot replace
+        // the held projectile until the configured delay has passed after the
+        // most recent item was thrown.
+        boolean holdingProjectile = isRightClickProjectile(mainHand);
+        if (holdingProjectile) {
+            Item projectileItem = mainHand.getItem();
+            int projectileCount = mainHand.getCount();
+            if (projectileItem != lastProjectileItem || projectileCount != lastProjectileCount) {
+                lastProjectileItem = projectileItem;
+                lastProjectileCount = projectileCount;
+                projectileQuietTicks = 0;
+            }
         }
 
         // Never borrow the spyglass while the crosshair is on a block or
@@ -361,9 +385,21 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // Let instant-use projectiles fire normally first. Unlike food or
-        // shields, they do not remain in the using-item state, so the normal
-        // spyglass delay can take over while right-click remains held.
+        // Wait for a full configured delay with no further projectile
+        // consumption. This is separate from the normal spyglass hold timer:
+        // it starts only after the last egg/snowball/etc. has been thrown.
+        if (holdingProjectile || lastProjectileItem != null) {
+            projectileQuietTicks++;
+            if (projectileQuietTicks < BeltClientConfig.spyglassDelayTicks()) {
+                spyglassHoldTicks = 0;
+                return;
+            }
+            spyglassHoldTicks = BeltClientConfig.spyglassDelayTicks();
+            lastProjectileItem = null;
+            lastProjectileCount = -1;
+            projectileQuietTicks = 0;
+        }
+
         // Items with a sustained use animation (eating, blocking, drawing a
         // bow, etc.) keep priority until vanilla finishes using them.
         if (client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS)) {
