@@ -294,6 +294,21 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
 
         int targetSlot = player.getInventory().getSelectedSlot();
+        boolean returnThisItem = autoReturnEnabled(player, slot);
+
+        // With Auto Return enabled for both tools, replace the currently held
+        // borrowed tool in-place. Returning it first restores its displaced stack
+        // to this same hotbar slot, which becomes the new tool's previous stack.
+        ActiveBeltSelection selectedActive = active.get(targetSlot);
+        if (selectedActive != null
+                && returnThisItem
+                && autoReturnEnabled(player, selectedActive.beltSlot())) {
+            deactivateBeltItem(player, selectedActive);
+            active = activeSelections(player);
+        }
+
+        // Auto Return OFF keeps the multi-slot behavior: preserve the currently
+        // borrowed tool and place the next one in another available hotbar slot.
         if (active.containsKey(targetSlot)) {
             targetSlot = -1;
             for (int i = 0; i < 9; i++) if (!active.containsKey(i) && player.getInventory().getItem(i).isEmpty()) { targetSlot = i; break; }
@@ -306,7 +321,6 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         ItemStack held = player.getInventory().getItem(targetSlot);
         ItemStack previous = held.copy();
-        boolean returnThisItem = autoReturnEnabled(player, slot);
         if (!returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held)) previous = ItemStack.EMPTY;
 
         ItemStack heldUtility;
