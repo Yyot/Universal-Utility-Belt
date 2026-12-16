@@ -61,6 +61,7 @@ public class BeltSettingsScreen extends Screen {
         }).bounds(settingStart + settingWidth + settingGap, 30, settingWidth, 20).build());
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
+            sendUseOptions();
             b.setMessage(dirtToolLabel());
         }).bounds(settingStart + (settingWidth + settingGap) * 2, 30, settingWidth, 20).build());
         addRenderableWidget(new AbstractSliderButton(center - 100, 76, 200, 18,
