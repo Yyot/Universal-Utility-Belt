@@ -191,7 +191,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, blockHit);
                         pendingToolUseInteractionSent = true;
                     } else if (client.hitResult instanceof EntityHitResult entityHit) {
-                        client.gameMode.interact(client.player, entityHit.getEntity(), InteractionHand.MAIN_HAND);
+                        client.gameMode.interact(client.player, entityHit.getEntity(), entityHit, InteractionHand.MAIN_HAND);
                         pendingToolUseInteractionSent = true;
                     }
                 }
