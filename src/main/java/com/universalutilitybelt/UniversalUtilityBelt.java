@@ -239,16 +239,12 @@ public class UniversalUtilityBelt implements ModInitializer {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
             return;
         }
-        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
-        if (!beltInventory.getItem(beltSlot).isEmpty() || !beltInventory.canPlaceItem(beltSlot, held)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("That belt slot is occupied or cannot hold this item."), true);
-            return;
-        }
-
-        ItemStack deposited = held.copy();
-        CustomData.update(DataComponents.CUSTOM_DATA, deposited, tag -> tag.remove(BORROWED_TRACKING_KEY));
-        beltInventory.setItem(beltSlot, deposited);
+        // The clicked empty radial slot is a return gesture, not a destination.
+        // Always restore the borrowed item to the belt slot it originally came from.
+        ItemStack returned = held.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA, returned, tag -> tag.remove(BORROWED_TRACKING_KEY));
         player.getInventory().setItem(selected, ItemStack.EMPTY);
+        syncActiveItemToBelt(borrowed, player, returned);
 
         Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         selections.remove(borrowed.hotbarSlot());
@@ -261,7 +257,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         saveSelections(player);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to belt slot " + (beltSlot + 1) + "."), true);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
