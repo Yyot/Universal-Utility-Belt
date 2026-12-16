@@ -51,3 +51,10 @@
 - Implemented: durability remains the tie-breaker among belt tools within 5% of the fastest effective speed.
 - Needs in-game testing: confirm Efficiency V diamond beats unenchanted netherite when its effective mining speed is higher, and confirm equivalent-speed tools prefer the healthier tool.
 - Build/CI: not yet verified for this commit.
+
+
+## Crop harvest tool stability
+
+- Implemented: a 12-tick grace period prevents the farmland beneath a just-harvested crop from triggering an immediate shovel swap while attack remains held.
+- Protection clears when attack is released, the crosshair leaves the protected soil, or the grace period expires.
+- Needs in-game testing: harvest mature crops while holding attack and confirm the hoe stays selected; then deliberately mine nearby dirt/farmland and confirm shovel selection still works.
