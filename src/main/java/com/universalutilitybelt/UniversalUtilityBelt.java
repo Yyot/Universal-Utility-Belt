@@ -168,46 +168,50 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player) {
         ItemStack activeStack = player.getInventory().getItem(active.hotbarSlot()).copy();
+        if (activeStack.isEmpty()) return;
+
         BeltInventory beltInventory = new BeltInventory(active.beltStack());
-        ItemStack storedStack = beltInventory.getItem(active.beltSlot()).copy();
-        if (storedStack.isEmpty()) {
-            beltInventory.setItem(active.beltSlot(), activeStack);
-        } else if (!activeStack.isEmpty()
-                && ItemStack.isSameItemSameComponents(storedStack, activeStack)) {
-            int room = storedStack.getMaxStackSize() - storedStack.getCount();
-            int moved = Math.min(room, activeStack.getCount());
-            storedStack.grow(moved);
-            activeStack.shrink(moved);
-            beltInventory.setItem(active.beltSlot(), storedStack);
-            if (!activeStack.isEmpty()) {
-                // Defensive fallback for malformed/over-limit stacks: never silently discard remainder.
-                for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
-                    if (i == active.beltSlot()) continue;
-                    ItemStack target = beltInventory.getItem(i);
-                    if (target.isEmpty()) {
-                        beltInventory.setItem(i, activeStack.copy());
-                        activeStack = ItemStack.EMPTY;
-                    } else if (ItemStack.isSameItemSameComponents(target, activeStack)) {
-                        int extraRoom = target.getMaxStackSize() - target.getCount();
-                        int extraMoved = Math.min(extraRoom, activeStack.getCount());
-                        if (extraMoved > 0) {
-                            target.grow(extraMoved);
-                            activeStack.shrink(extraMoved);
-                            beltInventory.setItem(i, target);
-                        }
-                    }
+        // Prefer the original slot. A bucket may change contents while held,
+        // making it incompatible with the remainder (for example empty -> water).
+        ItemStack original = beltInventory.getItem(active.beltSlot()).copy();
+        if (original.isEmpty()) {
+            beltInventory.setItem(active.beltSlot(), activeStack.copy());
+            return;
+        }
+        if (ItemStack.isSameItemSameComponents(original, activeStack)) {
+            int moved = Math.min(original.getMaxStackSize() - original.getCount(), activeStack.getCount());
+            if (moved > 0) {
+                original.grow(moved);
+                activeStack.shrink(moved);
+                beltInventory.setItem(active.beltSlot(), original);
+            }
+            if (activeStack.isEmpty()) return;
+        }
+
+        // Merge into compatible stacks elsewhere before using an empty radial slot.
+        for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
+            if (i == active.beltSlot()) continue;
+            ItemStack target = beltInventory.getItem(i).copy();
+            if (!target.isEmpty() && ItemStack.isSameItemSameComponents(target, activeStack)) {
+                int moved = Math.min(target.getMaxStackSize() - target.getCount(), activeStack.getCount());
+                if (moved > 0) {
+                    target.grow(moved);
+                    activeStack.shrink(moved);
+                    beltInventory.setItem(i, target);
                 }
             }
-        } else if (!activeStack.isEmpty()) {
-            for (int i = 0; i < beltInventory.getContainerSize(); i++) {
-                if (i == active.beltSlot()) continue;
-                if (beltInventory.getItem(i).isEmpty()) {
-                    beltInventory.setItem(i, activeStack);
-                    activeStack = ItemStack.EMPTY;
-                    break;
-                }
+        }
+        for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
+            if (i == active.beltSlot()) continue;
+            if (beltInventory.getItem(i).isEmpty()) {
+                beltInventory.setItem(i, activeStack.copy());
+                activeStack = ItemStack.EMPTY;
             }
-            if (!activeStack.isEmpty()) player.getInventory().add(activeStack);
+        }
+        // If the radial graph has no compatible/empty slot, preserve the remainder in inventory.
+        if (!activeStack.isEmpty()) {
+            player.getInventory().add(activeStack);
+            if (!activeStack.isEmpty()) player.drop(activeStack, false);
         }
     }
 
@@ -219,7 +223,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
-    private static void toggleActiveBeltItem(ServerPlayer player, int slot) {
+    private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
         ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active != null && active.beltSlot() == slot) {
@@ -266,7 +270,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Buckets are used one at a time. Keep the rest of a stack in its radial
         // slot instead of letting the hotbar's max-stack limit silently discard it.
         ItemStack heldUtility;
-        if (isBucketStack(utility) && utility.getCount() > 1) {
+        if (!takeWholeStack && isBucketStack(utility) && utility.getCount() > 1) {
             heldUtility = utility.split(1);
             beltInventory.setItem(slot, utility);
         } else {
@@ -310,7 +314,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                         ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
                         if (active != null) deactivateBeltItem(context.player(), active);
                     } else {
-                        toggleActiveBeltItem(context.player(), payload.slot());
+                        toggleActiveBeltItem(context.player(), payload.slot(), payload.takeWholeStack());
                     }
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
