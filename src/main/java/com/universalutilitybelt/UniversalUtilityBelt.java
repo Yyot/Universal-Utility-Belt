@@ -80,6 +80,20 @@ public class UniversalUtilityBelt implements ModInitializer {
                 net.minecraft.network.chat.Component.translatable("container.universalutilitybelt.belt")));
     }
 
+    private static void swapInventoryTool(ServerPlayer player, int inventorySlot) {
+        var inventory = player.getInventory();
+        if (inventorySlot < 9 || inventorySlot >= inventory.getContainerSize()) return;
+        int selected = inventory.getSelectedSlot();
+        ItemStack selectedStack = inventory.getItem(selected);
+        ItemStack inventoryStack = inventory.getItem(inventorySlot);
+        if (inventoryStack.isEmpty() || selectedStack.getItem() instanceof UtilityBeltItem) return;
+
+        inventory.setItem(selected, inventoryStack);
+        inventory.setItem(inventorySlot, selectedStack);
+        inventory.setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     private static void selectBeltItem(ServerPlayer player, int slot) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
         BeltLocation location = findBelt(player);
