@@ -7,13 +7,26 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.Minecraft;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
 public class RadialMenuScreen extends Screen {
     private final BeltInventory inventory;
     private static final int RADIUS = 82;
     private static final int BOX = 38;
-    public RadialMenuScreen(BeltInventory inventory) { super(Component.translatable("screen.universalutilitybelt.radial")); this.inventory = inventory; }
+    private static int activeSlot = -1;
+    private static int activeHotbarSlot = -1;
+    private static ItemStack activeStack = ItemStack.EMPTY;
+    public RadialMenuScreen(BeltInventory inventory) {
+        super(Component.translatable("screen.universalutilitybelt.radial"));
+        this.inventory = inventory;
+        Minecraft client = Minecraft.getInstance();
+        if (activeSlot >= 0 && client.player != null && client.player.getInventory().getSelectedSlot() != activeHotbarSlot) {
+            activeSlot = -1;
+            activeHotbarSlot = -1;
+            activeStack = ItemStack.EMPTY;
+        }
+    }
     @Override public boolean isPauseScreen() { return false; }
 
     private int centerX() { return this.width / 2; }
@@ -29,7 +42,7 @@ public class RadialMenuScreen extends Screen {
             int x = xFor(i), y = yFor(i);
             graphics.fill(x, y, x + BOX, y + BOX, 0xDD202020);
             graphics.fill(x, y, x + BOX, y + 1, 0xFFE0B96A);
-            ItemStack stack = inventory.getItem(i);
+            ItemStack stack = i == activeSlot ? activeStack : inventory.getItem(i);
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 3);
                 graphics.text(this.font, stack.getHoverName(), x + 3, y + 23, 0xFFFFFFFF, false);
@@ -46,7 +59,18 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                if (!inventory.getItem(i).isEmpty()) ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
+                if (i == activeSlot) {
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
+                    activeSlot = -1;
+                    activeHotbarSlot = -1;
+                    activeStack = ItemStack.EMPTY;
+                } else if (!inventory.getItem(i).isEmpty()) {
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
+                    activeSlot = i;
+                    activeStack = inventory.getItem(i).copy();
+                    Minecraft client = Minecraft.getInstance();
+                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                }
                 this.onClose();
                 return true;
             }
