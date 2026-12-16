@@ -48,7 +48,6 @@
     "minecraft:flint",
     "minecraft:fire_charge",
     "minecraft:map",
-    "minecraft:filled_map",
-    "minecraft:empty_map"
+    "minecraft:filled_map"
   ]
 }
