@@ -35,5 +35,13 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
         // 26.4: render background via GuiGraphicsExtractor
         graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, 132, this.imageWidth, 132, 176, 132);
         super.extractRenderState(graphics);
+
+        // Repaint only the two GUI labels in a high-contrast color for the dark leather background.
+        graphics.text(this.font, this.title,
+                this.leftPos + this.titleLabelX, this.topPos + this.titleLabelY,
+                0xFFFFFFFF, true);
+        graphics.text(this.font, Component.translatable("container.inventory"),
+                this.leftPos + 8, this.topPos + this.inventoryLabelY,
+                0xFFFFFFFF, true);
     }
 }
