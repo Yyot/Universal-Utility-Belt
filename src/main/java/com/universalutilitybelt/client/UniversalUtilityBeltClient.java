@@ -31,6 +31,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -42,6 +43,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BucketItem;
@@ -523,9 +526,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         int selectedSlot = playerInventory.getSelectedSlot();
         ItemStack held = playerInventory.getItem(selectedSlot);
 
-        // Keep the currently held item if it is already suitable.
-        if (isSuitableTool(held, state)) return;
-
         // Move a tool already in another hotbar slot into the working slot first
         // when that slot is empty. This preserves the user's normal tool instead
         // of leaving it stranded while the belt supplies the next tool.
@@ -550,12 +550,23 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // The server knows whether this replaces an existing borrowed tool, so
         // the client does not need to rely on a synchronized tracking marker.
         BeltInventory belt = findBelt(client);
-        int best = belt == null ? -1 : findBestTool(belt, state);
+        int best = belt == null ? -1 : findBestTool(belt, state, client);
         if (best >= 0) {
+            ItemStack beltCandidate = belt.getItem(best);
+            // Don't replace a suitable tool already in hand unless the belt
+            // offers a meaningfully faster option. This comparison uses the
+            // same Efficiency-adjusted speed calculation as belt ranking.
+            if (isSuitableTool(held, state)
+                    && getEffectiveDestroySpeed(held, state, client)
+                    >= getEffectiveDestroySpeed(beltCandidate, state, client) * 0.95F) {
+                return;
+            }
             ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
             autoCooldown = 8;
             return;
         }
+        // A suitable held tool remains the fallback when the belt has no match.
+        if (isSuitableTool(held, state)) return;
 
         // If the belt has no matching tool, fall back to the player's inventory.
         // Prefer a suitable tool already in the hotbar.
@@ -615,18 +626,24 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     }
 
     /**
-     * Select the fastest suitable tool. When tools are within 5% of the fastest
-     * mining speed, prefer the one with more durability remaining so a nearly
-     * broken tool is not chosen over a practically equivalent replacement.
+     * Select the fastest suitable tool using Minecraft's Efficiency mining-speed
+     * bonus. Efficiency adds level^2 + 1 when the tool's base destroy speed is
+     * greater than 1, matching vanilla's block-breaking speed calculation.
+     * When tools are within 5% of the fastest speed, prefer remaining durability.
      */
-    public static int findBestTool(BeltInventory belt, BlockState state) {
-        if (belt == null || state == null) return -1;
+    public static int findBestTool(BeltInventory belt, BlockState state, Minecraft client) {
+        if (belt == null || state == null || client == null || client.level == null) return -1;
+
+        var efficiency = client.level.registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.EFFICIENCY);
 
         float fastestSpeed = 0.0F;
         for (int i = 0; i < belt.getContainerSize(); i++) {
             ItemStack candidate = belt.getItem(i);
             if (!isSuitableTool(candidate, state)) continue;
-            fastestSpeed = Math.max(fastestSpeed, candidate.getDestroySpeed(state));
+            fastestSpeed = Math.max(fastestSpeed,
+                    getEffectiveDestroySpeed(candidate, state, efficiency));
         }
         if (fastestSpeed <= 0.0F) return -1;
 
@@ -638,7 +655,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ItemStack candidate = belt.getItem(i);
             if (!isSuitableTool(candidate, state)) continue;
 
-            float speed = candidate.getDestroySpeed(state);
+            float speed = getEffectiveDestroySpeed(candidate, state, efficiency);
             if (speed < comparableSpeedFloor) continue;
 
             float durability = getRemainingDurability(candidate);
@@ -648,6 +665,26 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
         }
         return bestSlot;
+    }
+
+    private static float getEffectiveDestroySpeed(ItemStack stack, BlockState state, Minecraft client) {
+        if (client == null || client.level == null) return stack.getDestroySpeed(state);
+        var efficiency = client.level.registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.EFFICIENCY);
+        return getEffectiveDestroySpeed(stack, state, efficiency);
+    }
+
+    private static float getEffectiveDestroySpeed(
+            ItemStack stack,
+            BlockState state,
+            net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> efficiency) {
+        float speed = stack.getDestroySpeed(state);
+        int level = EnchantmentHelper.getItemEnchantmentLevel(efficiency, stack);
+        if (speed > 1.0F && level > 0) {
+            speed += level * level + 1;
+        }
+        return speed;
     }
 
     /** Non-damageable tools are treated as having full durability. */
