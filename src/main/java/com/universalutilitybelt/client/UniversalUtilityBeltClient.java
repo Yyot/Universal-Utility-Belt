@@ -155,9 +155,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
 
     /**
-     * Temporarily borrow the matching belt tool into the selected hand so the
-     * normal vanilla right-click path performs the action. The existing active
-     * selection cache restores whatever was held before when right-click ends.
+     * Borrow the matching belt tool into the selected hand so the normal vanilla
+     * right-click path performs the action. Releasing right-click leaves the tool
+     * selected; the existing active-selection system returns it when the player
+     * switches tools or explicitly puts it away.
      */
     private static void tickBeltToolUse(Minecraft client) {
         if (client.player == null || client.level == null || client.gameMode == null) {
@@ -169,9 +170,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         boolean held = client.options.keyUse.isDown();
         if (!held) {
-            if (pendingToolUseSlot >= 0 && pendingToolUseBorrowed) {
-                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingToolUseSlot, false));
-            }
+            // Releasing right-click ends only the click, not the tool selection.
+            // Keep the borrowed tool in the selected hand; the normal active
+            // selection system returns it when the player switches tools or
+            // explicitly puts it away.
             pendingToolUseSlot = -1;
             pendingToolUseBorrowed = false;
             pendingToolUseInteractionSent = false;
