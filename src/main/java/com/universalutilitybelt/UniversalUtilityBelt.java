@@ -6,8 +6,13 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
+import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import eu.pb4.trinkets.api.TrinketsApi;
@@ -48,6 +53,8 @@ public class UniversalUtilityBelt implements ModInitializer {
     );
 
     private record BeltLocation(ItemStack stack, Runnable update) {}
+    private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, ItemStack previousStack) {}
+    private static final Map<UUID, ActiveBeltSelection> ACTIVE_BELT_SELECTIONS = new HashMap<>();
 
     private static BeltLocation findBelt(ServerPlayer player) {
         var attachment = TrinketsApi.getAttachment(player);
@@ -95,20 +102,44 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
-    private static void selectBeltItem(ServerPlayer player, int slot) {
+    private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player) {
+        ItemStack activeStack = player.getInventory().getItem(active.hotbarSlot()).copy();
+        BeltInventory beltInventory = new BeltInventory(active.beltStack());
+        beltInventory.setItem(active.beltSlot(), activeStack);
+    }
+
+    private static void deactivateBeltItem(ServerPlayer player, ActiveBeltSelection active) {
+        syncActiveItemToBelt(active, player);
+        player.getInventory().setItem(active.hotbarSlot(), active.previousStack().copy());
+        player.getInventory().setChanged();
+        ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+        player.containerMenu.broadcastChanges();
+    }
+
+    private static void toggleActiveBeltItem(ServerPlayer player, int slot) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
+        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null && active.beltSlot() == slot) {
+            deactivateBeltItem(player, active);
+            return;
+        }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
-        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
-        ItemStack utility = inventory.getItem(slot);
-        if (utility.isEmpty() || !inventory.canPlaceItem(slot, utility)) return;
-        int selected = player.getInventory().getSelectedSlot();
-        ItemStack held = player.getInventory().getItem(selected);
-        if (held.getItem() instanceof UtilityBeltItem) return;
-        inventory.setItem(slot, held.copy());
+        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        ItemStack utility = beltInventory.getItem(slot);
+        if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
+        int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
+        ItemStack previous = active == null ? player.getInventory().getItem(selected).copy() : active.previousStack().copy();
+        if (active != null) syncActiveItemToBelt(active, player);
         player.getInventory().setItem(selected, utility.copy());
         player.getInventory().setChanged();
+        ACTIVE_BELT_SELECTIONS.put(player.getUUID(), new ActiveBeltSelection(location.stack(), slot, selected, previous));
         player.containerMenu.broadcastChanges();
+    }
+
+    private static void clearActiveIfHotbarChanged(ServerPlayer player) {
+        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null && player.getInventory().getSelectedSlot() != active.hotbarSlot()) deactivateBeltItem(player, active);
     }
 
     @Override
@@ -124,6 +155,11 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> selectBeltItem(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapInventoryTool(context.player(), payload.slot())));
+        ServerPlayNetworking.registerGlobalReceiver(ToggleActiveBeltSlotPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot())));
+
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+                server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
         LOGGER.info("Universal Utility Belt initialized.");
     }
 }
