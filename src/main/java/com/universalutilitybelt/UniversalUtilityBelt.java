@@ -233,18 +233,20 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // If this is a borrowed tool, detach its live tracking record before
-        // placing it in the chosen slot. Its displaced hotbar stack is restored.
-        String trackingId = null;
+        // Radial deposits are specifically for borrowed belt items. Ordinary
+        // inventory items stay in the player's inventory; use the belt inventory
+        // screen or shulkers for general storage.
         CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
-        if (heldData != null) trackingId = heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        String trackingId = heldData == null ? "" : heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return;
         ActiveBeltSelection borrowed = null;
-        if (trackingId != null && !trackingId.isEmpty()) {
-            for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
-                if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
-            }
+        for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
         }
+        if (borrowed == null) return;
 
+        // Detach the live tracking record and place the borrowed item in its
+        // chosen belt slot. Its displaced hotbar stack is restored.
         ItemStack deposited = held.copy();
         if (trackingId != null && !trackingId.isEmpty()) {
             CustomData.update(DataComponents.CUSTOM_DATA, deposited, tag -> tag.remove(BORROWED_TRACKING_KEY));
