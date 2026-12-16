@@ -68,18 +68,15 @@ public class RadialMenuScreen extends Screen {
                 } else if (!inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
                     ItemStack chosen = inventory.getItem(i);
-                    if (chosen.getItem() instanceof BucketItem || chosen.is(Items.MILK_BUCKET)) {
-                        // A bucket stays in the hand and is manually deposited with Ctrl+B.
-                        // Never cache it as an active belt item: that would resurrect a stale radial icon.
-                        activeSlot = -1;
-                        activeHotbarSlot = -1;
-                        activeStack = ItemStack.EMPTY;
-                    } else {
-                        activeSlot = i;
-                        activeStack = chosen.copy();
-                        Minecraft client = Minecraft.getInstance();
-                        activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
-                    }
+                    // Mark the selected slot as active, but hide its cached icon for
+                    // buckets: the bucket is now in the hand and the belt slot is empty.
+                    // The server cache restores the bucket (with its current contents)
+                    // and the displaced held item when the player changes hotbar slots.
+                    activeSlot = i;
+                    activeStack = (chosen.getItem() instanceof BucketItem || chosen.is(Items.MILK_BUCKET))
+                            ? ItemStack.EMPTY : chosen.copy();
+                    Minecraft client = Minecraft.getInstance();
+                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 }
                 this.onClose();
                 return true;
