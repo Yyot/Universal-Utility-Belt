@@ -59,8 +59,6 @@ public class RadialMenuScreen extends Screen {
                 graphics.fill(x + 17, y + 17, x + 21, y + 21, 0xFF777777);
             }
         }
-        ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
-                : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
         Component hint = carried.isEmpty()
                 ? Component.translatable("screen.universalutilitybelt.radial_hint")
                 : Component.literal("Click an empty slot to deposit the held item");
