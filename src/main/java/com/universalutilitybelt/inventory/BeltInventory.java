@@ -84,7 +84,8 @@ public class BeltInventory extends SimpleContainer {
                 || stack.is(net.minecraft.world.item.Items.BRUSH)
                 || stack.is(net.minecraft.world.item.Items.SPYGLASS)
                 || stack.is(net.minecraft.world.item.Items.CARROT_ON_A_STICK)
-                || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
+                || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK)
+                || UniversalUtilityBelt.isBucketStack(stack);
     }
 
     @Override public int getMaxStackSize() { return 64; }
