@@ -24,6 +24,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -124,6 +125,19 @@ public final class BeltRightClickHandler {
                 || isRightClickProjectile(stack));
     }
 
+    /**
+     * Preserve vanilla placement only when the held BlockItem can actually
+     * place on this click. A BlockItem that cannot be placed here (for example,
+     * seeds aimed at ordinary dirt) must not block belt-tool fallback.
+     */
+    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
+                                                  Level level, BlockHitResult hit, ItemStack heldStack) {
+        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
+        BlockPlaceContext context = new BlockPlaceContext(
+                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
+        return context.canPlace() && blockItem.getBlock().getStateForPlacement(context) != null;
+    }
+
     private static boolean isShearableTarget(Entity entity) {
         return entity instanceof Sheep || entity instanceof MushroomCow || entity instanceof SnowGolem;
     }
@@ -148,9 +162,9 @@ public final class BeltRightClickHandler {
             // try to use a separate copy from the belt instead (breaking native
             // interactions such as hoe tilling).
             if (isRelevantBlockTool(heldStack, level, hit, player)) return InteractionResult.PASS;
-            // Never let a belt tool consume a click intended to place the
-            // BlockItem currently held by the player.
-            if (heldStack.getItem() instanceof BlockItem) return InteractionResult.PASS;
+            // Preserve a held block item only when it can actually be placed
+            // at this target. Otherwise allow the belt's matching tool to act.
+            if (canHeldBlockItemPlace(player, level, hit, heldStack)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit, player);
             if (slot < 0) return InteractionResult.PASS;
