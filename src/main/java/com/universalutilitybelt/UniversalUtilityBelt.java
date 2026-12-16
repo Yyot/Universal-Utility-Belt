@@ -211,7 +211,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // If the radial graph has no compatible/empty slot, preserve the remainder in inventory.
         if (!activeStack.isEmpty()) {
             player.getInventory().add(activeStack);
-            if (!activeStack.isEmpty()) player.drop(activeStack, false);
+            if (!activeStack.isEmpty()) player.spawnAtLocation(activeStack);
         }
     }
 
@@ -314,7 +314,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                         ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
                         if (active != null) deactivateBeltItem(context.player(), active);
                     } else {
-                        toggleActiveBeltItem(context.player(), payload.slot(), payload.takeWholeStack());
+                        toggleActiveBeltItem(context.player(), payload.slot(), false);
                     }
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
@@ -322,7 +322,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapHotbarTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(ToggleActiveBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot())));
+                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot(), false)));
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
