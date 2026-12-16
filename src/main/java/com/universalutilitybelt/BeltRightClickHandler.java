@@ -170,8 +170,7 @@ public final class BeltRightClickHandler {
             ItemStack heldStack = player.getItemInHand(hand);
             // Preserve vanilla item use on entity targets too: food, buckets,
             // projectiles, shields, and other native actions always win.
-            if (player.isUsingItem() || hasNativeRightClickAction(heldStack)
-                    || heldStack.getItem() instanceof BlockItem) return InteractionResult.PASS;
+            if (player.isUsingItem() || hasNativeRightClickAction(heldStack)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findShears(belt);
             if (slot < 0) return InteractionResult.PASS;
