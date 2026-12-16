@@ -40,6 +40,8 @@ public final class BeltClientConfig {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
                 AUTO_RETURN[i] = Boolean.parseBoolean(p.getProperty("autoReturn." + i, "true"));
+            beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
+            spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
         } catch (IOException ignored) {}
     }
 
@@ -47,6 +49,8 @@ public final class BeltClientConfig {
         Properties p = new Properties();
         for (int i = 0; i < AUTO_RETURN.length; i++)
             p.setProperty("autoReturn." + i, Boolean.toString(AUTO_RETURN[i]));
+        p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
+        p.setProperty("spyglass", Boolean.toString(spyglass));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
