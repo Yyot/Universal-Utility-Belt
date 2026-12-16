@@ -77,14 +77,11 @@ public final class BeltRightClickHandler {
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
         var attachment = TrinketsApi.getAttachment(player);
         if (attachment != null) {
-            var legs = attachment.getInventory().get("legs");
-            if (legs != null) {
-                TrinketInventory slot = legs.get("belt");
-                if (slot != null && slot.getContainerSize() > 0) {
-                    ItemStack equipped = slot.getItem(0);
-                    if (equipped.getItem() instanceof UtilityBeltItem)
-                        return UtilityBeltItem.getInventory(equipped);
-                }
+            TrinketInventory slot = attachment.getInventory("legs/belt");
+            if (slot != null && slot.getContainerSize() > 0) {
+                ItemStack equipped = slot.getItem(0);
+                if (equipped.getItem() instanceof UtilityBeltItem)
+                    return UtilityBeltItem.getInventory(equipped);
             }
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
