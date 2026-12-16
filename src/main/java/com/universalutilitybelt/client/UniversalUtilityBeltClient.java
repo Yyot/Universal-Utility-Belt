@@ -100,6 +100,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
         BeltClientConfig.load();
+        enabled = BeltClientConfig.beltEnabled();
         PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
@@ -116,7 +117,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
-            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -152,7 +153,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 enabled = !enabled;
-                if (client.player != null) client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
+                BeltClientConfig.setBeltEnabled(enabled);
+                if (client.player != null) {
+                    ClientPlayNetworking.send(new SetUseOptionsPayload(enabled, BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+                    client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
+                }
             }
             tickBeltToolUse(client);
             tickBeltSpyglass(client);
@@ -169,6 +174,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
      */
     private static void tickBeltToolUse(Minecraft client) {
         if (client.player == null || client.level == null || client.gameMode == null) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
+
+        if (!enabled) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -335,6 +348,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
      */
     private static void tickBeltSpyglass(Minecraft client) {
         if (client.player == null || client.level == null || client.gameMode == null) {
+            pendingSpyglassSlot = -1;
+            spyglassUseStarted = false;
+            return;
+        }
+
+        if (!enabled) {
+            spyglassHoldTicks = 0;
+            lastProjectileItem = null;
+            lastProjectileCount = -1;
+            projectileQuietTicks = 0;
+            projectileWasConsumed = false;
+            if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
+                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+            }
             pendingSpyglassSlot = -1;
             spyglassUseStarted = false;
             return;
