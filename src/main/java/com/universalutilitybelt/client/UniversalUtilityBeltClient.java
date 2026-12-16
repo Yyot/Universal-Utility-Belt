@@ -61,6 +61,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
+    private static int pendingToolUseSlot = -1;
+    private static boolean pendingToolUseBorrowed = false;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -143,11 +145,81 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 enabled = !enabled;
                 if (client.player != null) client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
             }
+            tickBeltToolUse(client);
             tickBeltSpyglass(client);
             if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
         });
     }
 
+
+    /**
+     * Temporarily borrow the matching belt tool into the selected hand so the
+     * normal vanilla right-click path performs the action. The existing active
+     * selection cache restores whatever was held before when right-click ends.
+     */
+    private static void tickBeltToolUse(Minecraft client) {
+        if (client.player == null || client.level == null || client.gameMode == null) {
+            pendingToolUseSlot = -1;
+            pendingToolUseBorrowed = false;
+            return;
+        }
+
+        boolean held = client.options.keyUse.isDown();
+        if (!held) {
+            if (pendingToolUseSlot >= 0 && pendingToolUseBorrowed) {
+                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingToolUseSlot, false));
+            }
+            pendingToolUseSlot = -1;
+            pendingToolUseBorrowed = false;
+            return;
+        }
+        if (!BeltClientConfig.beltToolUse()) return;
+
+        if (pendingToolUseSlot >= 0) {
+            ItemStack hand = client.player.getMainHandItem();
+            if (isToolUseStack(hand)) pendingToolUseBorrowed = true;
+            return;
+        }
+
+        // If the held item already supports this interaction, leave vanilla alone.
+        if (isToolUseStack(client.player.getMainHandItem())) return;
+
+        BeltInventory belt = findBelt(client);
+        int slot = findRightClickTool(belt, client);
+        if (slot < 0) return;
+
+        pendingToolUseSlot = slot;
+        pendingToolUseBorrowed = false;
+        ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
+    }
+
+    private static boolean isToolUseStack(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
+                || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+    }
+
+    private static int findRightClickTool(BeltInventory belt, Minecraft client) {
+        if (belt == null || client.hitResult == null) return -1;
+        if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState state = client.level.getBlockState(hit.getBlockPos());
+            for (int i = 0; i < belt.getContainerSize(); i++) {
+                ItemStack tool = belt.getItem(i);
+                if (tool.is(ItemTags.HOES)
+                        && (state.is(BlockTags.DIRT) || state.is(BlockTags.MINEABLE_WITH_HOE))) return i;
+                if (tool.is(ItemTags.AXES)
+                        && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
+                if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return i;
+            }
+        }
+        if (client.hitResult instanceof EntityHitResult hit) {
+            Entity target = hit.getEntity();
+            if (target instanceof Sheep || target instanceof MushroomCow || target instanceof SnowGolem) {
+                for (int i = 0; i < belt.getContainerSize(); i++)
+                    if (belt.getItem(i).is(Items.SHEARS)) return i;
+            }
+        }
+        return -1;
+    }
 
     /**
      * Borrow the belt spyglass only while right-click is held. Once the normal
@@ -193,7 +265,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // A valid belt-tool target takes priority over the spyglass. This keeps
         // right-click tilling, stripping, brushing and shearing from being
         // swallowed by the spyglass hold-to-zoom handler.
-        if (hasBeltToolTarget(client)) return;
+        if (hasBeltToolTarget(client) || pendingToolUseSlot >= 0) return;
 
         BeltInventory belt = findBelt(client);
         if (belt == null) return;
