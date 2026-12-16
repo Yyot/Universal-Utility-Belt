@@ -11,6 +11,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class BeltClientConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("universalutilitybelt.properties");
     private static final boolean[] AUTO_RETURN = new boolean[9];
+    private static boolean beltToolUse = true;
+    private static boolean spyglass = true;
     private BeltClientConfig() {}
 
     public static boolean autoReturn(int slot) {
@@ -23,9 +25,17 @@ public final class BeltClientConfig {
         save();
     }
 
+    public static boolean beltToolUse() { return beltToolUse; }
+    public static boolean spyglass() { return spyglass; }
+
+    public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
+    public static void setSpyglass(boolean enabled) { spyglass = enabled; save(); }
+
     public static void load() {
         Properties p = new Properties();
         for (int i = 0; i < AUTO_RETURN.length; i++) AUTO_RETURN[i] = true;
+        beltToolUse = true;
+        spyglass = true;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
