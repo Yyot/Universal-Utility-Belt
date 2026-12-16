@@ -214,7 +214,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Preserve vanilla block placement: a held BlockItem means this click
         // belongs to the block in the player's hand, not a belt tool.
-        if (held && client.player.getMainHandItem().getItem() instanceof BlockItem) {
+        if (held && client.player.getMainHandItem().getItem() instanceof BlockItem
+                && client.hitResult instanceof BlockHitResult blockHit
+                && blockHit.getType() == HitResult.Type.BLOCK) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
