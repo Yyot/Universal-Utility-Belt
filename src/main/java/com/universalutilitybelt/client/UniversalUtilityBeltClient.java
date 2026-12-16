@@ -44,6 +44,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
+    private static int lastObservedSelectedSlot = -1;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -77,6 +78,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Notify the server immediately when the player scrolls to another
+            // hotbar slot, so an automatically borrowed belt item is returned
+            // and the displaced stack is restored without waiting for a server tick.
+            if (client.player == null) {
+                lastObservedSelectedSlot = -1;
+            } else {
+                int selectedSlot = client.player.getInventory().getSelectedSlot();
+                if (lastObservedSelectedSlot == -1) {
+                    lastObservedSelectedSlot = selectedSlot;
+                } else if (selectedSlot != lastObservedSelectedSlot) {
+                    lastObservedSelectedSlot = selectedSlot;
+                    ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
+                }
+            }
             while (OPEN_BELT.consumeClick()) {
                 if (InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
                         || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)) {
