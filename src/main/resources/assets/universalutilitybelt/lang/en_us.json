@@ -1,7 +1,7 @@
 {
   "item.universalutilitybelt.utility_belt": "Utility Belt",
   "container.universalutilitybelt.belt": "Utility Belt",
-  "key.universalutilitybelt.open_belt": "Open Belt Inventory",
+  "key.universalutilitybelt.open_belt": "Open Belt Inventory / Ctrl+B to Deposit Held Item",
   "key.universalutilitybelt.radial_menu": "Open Radial Menu",
   "key.universalutilitybelt.cycle_mode": "Cycle Belt Mode",
   "mode.universalutilitybelt.automatic": "Automatic",
