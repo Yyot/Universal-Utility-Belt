@@ -205,6 +205,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
         ItemStack utility = beltInventory.getItem(slot);
         if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
+        if (active != null && active.beltSlot() != slot && isBucketStack(utility)) {
+            // Finish the previous non-bucket selection first. The bucket then
+            // becomes a normal held item and is never tracked for auto-return.
+            deactivateBeltItem(player, active);
+            active = null;
+            location = findBelt(player);
+            if (location == null || location.stack().isEmpty()) return;
+            beltInventory = new BeltInventory(location.stack(), location.update());
+            utility = beltInventory.getItem(slot);
+            if (utility.isEmpty()) return;
+        }
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
         ItemStack held = player.getInventory().getItem(selected);
         if (active == null && isBucketStack(held)) {
