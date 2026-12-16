@@ -360,7 +360,9 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> {
                     if (payload.slot() < 0) {
                         ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
-                        if (active != null) deactivateBeltItem(context.player(), active);
+                        if (active != null && (active.automaticToolSelection() || autoReturnEnabled(context.player()))) {
+                            deactivateBeltItem(context.player(), active);
+                        }
                     } else {
                         toggleActiveBeltItem(context.player(), payload.slot(), false, true);
                     }
