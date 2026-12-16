@@ -36,7 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * logical server, so durability and item components are written back in place.
  */
 public final class BeltRightClickHandler {
-    private record UseOptions(boolean toolUse, boolean shovelMode) {}
+    private record UseOptions(boolean beltEnabled, boolean toolUse, boolean shovelMode) {}
     private static final Map<UUID, UseOptions> USE_OPTIONS = new ConcurrentHashMap<>();
     private BeltRightClickHandler() {}
 
@@ -48,16 +48,16 @@ public final class BeltRightClickHandler {
 
     public static void clearOptions(ServerPlayer player) { USE_OPTIONS.remove(player.getUUID()); }
 
-    public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass, boolean shovelMode) {
-        USE_OPTIONS.put(player.getUUID(), new UseOptions(toolUse, shovelMode));
+    public static void setOptions(ServerPlayer player, boolean beltEnabled, boolean toolUse, boolean spyglass, boolean shovelMode) {
+        USE_OPTIONS.put(player.getUUID(), new UseOptions(beltEnabled, toolUse, shovelMode));
     }
 
     private static UseOptions options(net.minecraft.world.entity.player.Player player) {
-        return USE_OPTIONS.getOrDefault(player.getUUID(), new UseOptions(true, false));
+        return USE_OPTIONS.getOrDefault(player.getUUID(), new UseOptions(true, true, false));
     }
 
     private static boolean toolUseEnabled(net.minecraft.world.entity.player.Player player) {
-        return options(player).toolUse();
+        return options(player).beltEnabled() && options(player).toolUse();
     }
 
     private static boolean isHoeTarget(BlockState state, Level level, BlockHitResult hit) {
@@ -119,6 +119,8 @@ public final class BeltRightClickHandler {
 
     private static boolean hasNativeRightClickAction(ItemStack stack) {
         return !stack.isEmpty() && (stack.getUseAnimation() != ItemUseAnimation.NONE
+                || stack.getItem() instanceof net.minecraft.world.item.BucketItem
+                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
                 || isRightClickProjectile(stack));
     }
 
@@ -165,6 +167,11 @@ public final class BeltRightClickHandler {
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player) || !isShearableTarget(entity))
                 return InteractionResult.PASS;
+            ItemStack heldStack = player.getItemInHand(hand);
+            // Preserve vanilla item use on entity targets too: food, buckets,
+            // projectiles, shields, and other native actions always win.
+            if (player.isUsingItem() || hasNativeRightClickAction(heldStack)
+                    || heldStack.getItem() instanceof BlockItem) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findShears(belt);
             if (slot < 0) return InteractionResult.PASS;
