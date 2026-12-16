@@ -23,6 +23,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -31,7 +34,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * logical server, so durability and item components are written back in place.
  */
 public final class BeltRightClickHandler {
-    private static final Map<UUID, Boolean> TOOL_USE_ENABLED = new ConcurrentHashMap<>();
+    private record UseOptions(boolean toolUse, boolean shovelMode) {}
+    private static final Map<UUID, UseOptions> USE_OPTIONS = new ConcurrentHashMap<>();
     private BeltRightClickHandler() {}
 
     private static final class BeltToolUseContext extends UseOnContext {
@@ -40,14 +44,33 @@ public final class BeltRightClickHandler {
         }
     }
 
-    public static void clearOptions(ServerPlayer player) { TOOL_USE_ENABLED.remove(player.getUUID()); }
+    public static void clearOptions(ServerPlayer player) { USE_OPTIONS.remove(player.getUUID()); }
 
-    public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass) {
-        TOOL_USE_ENABLED.put(player.getUUID(), toolUse);
+    public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass, boolean shovelMode) {
+        USE_OPTIONS.put(player.getUUID(), new UseOptions(toolUse, shovelMode));
+    }
+
+    private static UseOptions options(net.minecraft.world.entity.player.Player player) {
+        return USE_OPTIONS.getOrDefault(player.getUUID(), new UseOptions(true, false));
     }
 
     private static boolean toolUseEnabled(net.minecraft.world.entity.player.Player player) {
-        return TOOL_USE_ENABLED.getOrDefault(player.getUUID(), true);
+        return options(player).toolUse();
+    }
+
+    private static boolean isHoeTarget(BlockState state, Level level, BlockHitResult hit) {
+        return hit.getDirection() != Direction.DOWN
+                && level.getBlockState(hit.getBlockPos().above()).isAir()
+                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT));
+    }
+
+    private static boolean isShovelTarget(BlockState state, Level level, BlockHitResult hit) {
+        return hit.getDirection() != Direction.DOWN
+                && level.getBlockState(hit.getBlockPos().above()).isAir()
+                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT));
     }
 
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
@@ -71,19 +94,19 @@ public final class BeltRightClickHandler {
         return null;
     }
 
-    private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit) {
-        var state = level.getBlockState(hit.getBlockPos());
+    private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
+        BlockState state = level.getBlockState(hit.getBlockPos());
         if (stack.is(ItemTags.AXES))
             return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
-        if (stack.is(ItemTags.HOES))
-            return state.is(BlockTags.MINEABLE_WITH_HOE) || state.is(BlockTags.DIRT);
-        return stack.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK);
+        if (options(player).shovelMode())
+            return stack.is(ItemTags.SHOVELS) && isShovelTarget(state, level, hit);
+        return stack.is(ItemTags.HOES) && isHoeTarget(state, level, hit);
     }
 
-    private static int findBlockTool(BeltInventory belt, Level level, BlockHitResult hit) {
+    private static int findBlockTool(BeltInventory belt, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
         if (belt == null) return -1;
         for (int i = 0; i < belt.getContainerSize(); i++)
-            if (isRelevantBlockTool(belt.getItem(i), level, hit)) return i;
+            if (isRelevantBlockTool(belt.getItem(i), level, hit, player)) return i;
         return -1;
     }
 
@@ -102,7 +125,7 @@ public final class BeltRightClickHandler {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
-            int slot = findBlockTool(belt, level, hit);
+            int slot = findBlockTool(belt, level, hit, player);
             if (slot < 0) return InteractionResult.PASS;
 
             // The client consumes this click only to ensure the matching server
