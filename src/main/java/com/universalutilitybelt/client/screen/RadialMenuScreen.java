@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.client.Minecraft;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
@@ -65,10 +67,19 @@ public class RadialMenuScreen extends Screen {
                     activeStack = ItemStack.EMPTY;
                 } else if (!inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
-                    activeSlot = i;
-                    activeStack = inventory.getItem(i).copy();
-                    Minecraft client = Minecraft.getInstance();
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    ItemStack chosen = inventory.getItem(i);
+                    if (chosen.getItem() instanceof BucketItem || chosen.is(Items.MILK_BUCKET)) {
+                        // A bucket stays in the hand and is manually deposited with Ctrl+B.
+                        // Never cache it as an active belt item: that would resurrect a stale radial icon.
+                        activeSlot = -1;
+                        activeHotbarSlot = -1;
+                        activeStack = ItemStack.EMPTY;
+                    } else {
+                        activeSlot = i;
+                        activeStack = chosen.copy();
+                        Minecraft client = Minecraft.getInstance();
+                        activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    }
                 }
                 this.onClose();
                 return true;
