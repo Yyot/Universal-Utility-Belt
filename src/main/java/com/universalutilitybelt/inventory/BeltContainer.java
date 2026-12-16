@@ -86,13 +86,16 @@ public class BeltContainer extends AbstractContainerMenu {
 
     /** Slot that enforces belt filtering rules. */
     static class BeltSlot extends Slot {
+        private final int beltIndex;
+
         public BeltSlot(BeltInventory inv, int index, int x, int y) {
             super(inv, index, x, y, Slot.Section.CONTAINER);
+            this.beltIndex = index;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return ((BeltInventory) this.container).canPlaceItem(this.getSlotIndex(), stack);
+            return ((BeltInventory) this.container).canPlaceItem(this.beltIndex, stack);
         }
     }
 }
