@@ -1,6 +1,7 @@
 package com.universalutilitybelt;
 
 import com.universalutilitybelt.item.UtilityBeltItem;
+import com.universalutilitybelt.client.BeltRightClickHandler;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
@@ -561,6 +562,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::returnAllBorrowed));
+        BeltRightClickHandler.register();
         LOGGER.info("Universal Utility Belt initialized.");
     }
 }
