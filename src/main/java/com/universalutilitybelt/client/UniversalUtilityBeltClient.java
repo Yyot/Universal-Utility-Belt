@@ -36,6 +36,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.InteractionHand;
@@ -530,7 +532,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (held.isEmpty()) {
             for (int slot = 0; slot < 9; slot++) {
                 if (slot == selectedSlot) continue;
-                if (isToolStack(playerInventory.getItem(slot))) {
+                ItemStack candidate = playerInventory.getItem(slot);
+                if (isToolStack(candidate) && !isBorrowedBeltStack(candidate)) {
+                    // Keep the selected slot as the one working slot. Move an
+                    // ordinary hotbar tool into it rather than changing the
+                    // player's selection to a different hotbar position.
                     ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
                     lastTarget = null;
                     autoCooldown = 8;
@@ -555,8 +561,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Prefer a suitable tool already in the hotbar.
         for (int slot = 0; slot < 9; slot++) {
             if (slot == selectedSlot) continue;
-            if (isSuitableTool(playerInventory.getItem(slot), state)) {
-                playerInventory.setSelectedSlot(slot);
+            ItemStack candidate = playerInventory.getItem(slot);
+            if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
+                // A suitable tool already in another hotbar slot still moves
+                // into the fixed working slot; never switch the working slot.
+                ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
+                lastTarget = null;
                 autoCooldown = 8;
                 return;
             }
@@ -574,6 +584,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
         }
 
+    }
+
+    /** Borrowed stacks are tracked by the server; don't move them with a plain inventory swap. */
+    private static boolean isBorrowedBeltStack(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag()
+                .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
     }
 
     private static boolean isToolStack(ItemStack stack) {
