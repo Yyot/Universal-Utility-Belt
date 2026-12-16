@@ -328,14 +328,22 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active == null || active.isEmpty()) return;
+        int selectedSlot = player.getInventory().getSelectedSlot();
+
+        // Switching directly between borrowed belt items is not a return action.
+        // Keep both out so radial selection and automatic tool changes don't
+        // repeatedly return and resummon the same tools.
+        if (active.containsKey(selectedSlot)) return;
+
+        // Switching to a normal hotbar slot applies each item's own Auto Return
+        // preference, including items borrowed by automatic tool selection.
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
             ItemStack borrowedSlot = player.getInventory().getItem(selection.hotbarSlot());
             if (!selection.automaticToolSelection() && borrowedSlot.isEmpty()) {
                 deactivateBeltItem(player, selection);
                 continue;
             }
-            if (player.getInventory().getSelectedSlot() != selection.hotbarSlot()
-                    && (selection.automaticToolSelection() || autoReturnEnabled(player, selection.beltSlot()))) {
+            if (autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
             }
         }
@@ -365,10 +373,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     if (payload.slot() < 0) {
-                        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
-                        if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
-                            if (selection.automaticToolSelection() || autoReturnEnabled(context.player(), selection.beltSlot())) deactivateBeltItem(context.player(), selection);
-                        }
+                        clearActiveIfHotbarChanged(context.player());
                     } else {
                         toggleActiveBeltItem(context.player(), payload.slot(), false, true);
                     }
