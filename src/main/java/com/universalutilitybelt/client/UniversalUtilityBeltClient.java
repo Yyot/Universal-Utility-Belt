@@ -338,6 +338,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
+        // The belt spyglass is an empty-hand action. Never replace an item
+        // whose right-click behavior belongs to vanilla (blocks, food, eggs,
+        // snowballs, buckets, tools, etc.).
+        if (pendingSpyglassSlot < 0 && !mainHand.isEmpty()) {
+            spyglassHoldTicks = 0;
+            return;
+        }
+
         // Give right-click tool actions priority, and only borrow the spyglass
         // after the configured hold delay has elapsed.
         // Work actions always take priority over the spyglass. Mining uses
