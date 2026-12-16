@@ -72,6 +72,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection) {}
     private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
     private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
+    private static final Map<UUID, Boolean> BELT_POWER_SETTINGS = new HashMap<>();
     /** Saved copy of one selection. The belt is found again when the player rejoins. */
     private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection) {
         static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -111,7 +112,10 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) {
-        return AUTO_RETURN_SETTINGS.getOrDefault(player.getUUID(), Map.of()).getOrDefault(beltSlot, true);
+        // Master power OFF is a manual mode: borrowed items stay in the hotbar
+        // until the player explicitly returns them or re-enables belt automation.
+        return BELT_POWER_SETTINGS.getOrDefault(player.getUUID(), true)
+                && AUTO_RETURN_SETTINGS.getOrDefault(player.getUUID(), Map.of()).getOrDefault(beltSlot, true);
     }
 
     private static Map<Integer, ActiveBeltSelection> activeSelections(ServerPlayer player) {
@@ -543,8 +547,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
         ServerPlayNetworking.registerGlobalReceiver(SetUseOptionsPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> BeltRightClickHandler.setOptions(context.player(), payload.beltEnabled(),
-                        payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel())));
+                context.server().execute(() -> {
+                    BELT_POWER_SETTINGS.put(context.player().getUUID(), payload.beltEnabled());
+                    BeltRightClickHandler.setOptions(context.player(), payload.beltEnabled(),
+                            payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel());
+                }));
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
@@ -555,6 +562,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                     ServerPlayer player = handler.player;
                     returnAllBorrowed(player);
                     AUTO_RETURN_SETTINGS.remove(player.getUUID());
+                    BELT_POWER_SETTINGS.remove(player.getUUID());
                     BeltRightClickHandler.clearOptions(player);
                 }));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
