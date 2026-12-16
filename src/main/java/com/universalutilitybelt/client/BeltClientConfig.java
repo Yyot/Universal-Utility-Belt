@@ -14,6 +14,7 @@ public final class BeltClientConfig {
     private static boolean beltToolUse = true;
     private static boolean spyglass = true;
     private static boolean dirtRightClickShovel = false;
+    private static int spyglassDelayTicks = 8;
     private BeltClientConfig() {}
 
     public static boolean autoReturn(int slot) {
@@ -29,10 +30,12 @@ public final class BeltClientConfig {
     public static boolean beltToolUse() { return beltToolUse; }
     public static boolean spyglass() { return spyglass; }
     public static boolean dirtRightClickShovel() { return dirtRightClickShovel; }
+    public static int spyglassDelayTicks() { return spyglassDelayTicks; }
 
     public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
     public static void setSpyglass(boolean enabled) { spyglass = enabled; save(); }
     public static void setDirtRightClickShovel(boolean enabled) { dirtRightClickShovel = enabled; save(); }
+    public static void setSpyglassDelayTicks(int ticks) { spyglassDelayTicks = Math.max(0, Math.min(40, ticks)); save(); }
 
     public static void load() {
         Properties p = new Properties();
@@ -40,6 +43,7 @@ public final class BeltClientConfig {
         beltToolUse = true;
         spyglass = true;
         dirtRightClickShovel = false;
+        spyglassDelayTicks = 8;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
@@ -47,6 +51,8 @@ public final class BeltClientConfig {
             beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
+            try { spyglassDelayTicks = Math.max(0, Math.min(40, Integer.parseInt(p.getProperty("spyglassDelayTicks", "8")))); }
+            catch (NumberFormatException ignored) { spyglassDelayTicks = 8; }
         } catch (IOException ignored) {}
     }
 
@@ -57,6 +63,7 @@ public final class BeltClientConfig {
         p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
         p.setProperty("spyglass", Boolean.toString(spyglass));
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
+        p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
