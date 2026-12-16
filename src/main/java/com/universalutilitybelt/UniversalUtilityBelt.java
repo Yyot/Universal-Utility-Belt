@@ -540,24 +540,26 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active == null || active.isEmpty()) return;
-        int selectedSlot = player.getInventory().getSelectedSlot();
 
-        // Switching directly to a hotbar slot that still contains its tracked
-        // borrowed item is not a return action. If the player moved that item
-        // elsewhere, the old slot no longer suppresses Auto Return.
-        ActiveBeltSelection selectedActive = active.get(selectedSlot);
-        if (selectedActive != null) {
-            ItemStack current = player.getInventory().getItem(selectedSlot);
-            if (hasTrackingId(current, selectedActive.trackingId())) return;
-            if (isBucketItem(selectedActive.borrowedItem()) && isBucketStack(current)) {
-                markBorrowed(current, selectedActive.trackingId());
-                return;
-            }
-        }
-
-        // Switching to a normal hotbar slot applies each item's own Auto Return
-        // preference, including items borrowed by automatic tool selection.
+        // Check each borrowed item's original hotbar slot, not just the newly
+        // selected slot. A bucket can lose its tracking component when vanilla
+        // transforms it (water bucket -> empty bucket); repairing it here must
+        // happen even if the player switches slots during the same server tick.
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            ItemStack current = player.getInventory().getItem(selection.hotbarSlot());
+            if (hasTrackingId(current, selection.trackingId())) continue;
+
+            // Only accept a bucket whose item type actually changed from the
+            // borrowed item. This avoids tagging an unrelated same-type bucket
+            // that was manually swapped into the working slot.
+            if (isBucketItem(selection.borrowedItem())
+                    && isBucketStack(current)
+                    && !current.is(selection.borrowedItem())) {
+                markBorrowed(current, selection.trackingId());
+                continue;
+            }
+
+            // Auto Return is per borrowed belt slot, including automatic tools.
             if (autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
             }
