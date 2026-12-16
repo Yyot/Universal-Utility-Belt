@@ -7,11 +7,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record ToggleActiveBeltSlotPayload(int slot) implements CustomPacketPayload {
+public record ToggleActiveBeltSlotPayload(int slot, boolean takeWholeStack) implements CustomPacketPayload {
     public static final Type<ToggleActiveBeltSlotPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "toggle_active_belt_slot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ToggleActiveBeltSlotPayload> CODEC =
-            StreamCodec.composite(ByteBufCodecs.VAR_INT, ToggleActiveBeltSlotPayload::slot, ToggleActiveBeltSlotPayload::new);
+            StreamCodec.composite(ByteBufCodecs.VAR_INT, ToggleActiveBeltSlotPayload::slot, ByteBufCodecs.BOOL, ToggleActiveBeltSlotPayload::takeWholeStack, ToggleActiveBeltSlotPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
