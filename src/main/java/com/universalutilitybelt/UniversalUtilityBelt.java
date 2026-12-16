@@ -1,7 +1,6 @@
 package com.universalutilitybelt;
 
 import com.universalutilitybelt.item.UtilityBeltItem;
-import com.universalutilitybelt.client.BeltRightClickHandler;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
