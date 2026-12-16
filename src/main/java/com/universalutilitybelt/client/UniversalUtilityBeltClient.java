@@ -85,7 +85,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientPlayNetworking.send(new SetAutoReturnPayload(BeltClientConfig.autoReturn)));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Notify the server immediately when the player scrolls to another
@@ -110,7 +112,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 else ClientPlayNetworking.send(new OpenBeltPayload());
             }
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
-            while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null));
+            while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             }
