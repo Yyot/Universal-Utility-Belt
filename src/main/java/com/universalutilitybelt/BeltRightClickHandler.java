@@ -34,6 +34,8 @@ public final class BeltRightClickHandler {
     private static final Map<UUID, Boolean> TOOL_USE_ENABLED = new ConcurrentHashMap<>();
     private BeltRightClickHandler() {}
 
+    public static void clearOptions(ServerPlayer player) { TOOL_USE_ENABLED.remove(player.getUUID()); }
+
     public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass) {
         TOOL_USE_ENABLED.put(player.getUUID(), toolUse);
     }
