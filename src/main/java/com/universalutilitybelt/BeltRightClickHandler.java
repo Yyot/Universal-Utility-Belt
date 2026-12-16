@@ -68,9 +68,7 @@ public final class BeltRightClickHandler {
     private static boolean isShovelTarget(BlockState state, Level level, BlockHitResult hit) {
         return hit.getDirection() != Direction.DOWN
                 && level.getBlockState(hit.getBlockPos().above()).isAir()
-                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
-                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
-                || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT));
+                && state.is(BlockTags.SHOVEL_FLATTENABLE);
     }
 
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
