@@ -44,10 +44,9 @@ public class RadialMenuScreen extends Screen {
             graphics.fill(x, y, x + BOX, y + 1, 0xFFE0B96A);
             ItemStack stack = i == activeSlot ? activeStack : inventory.getItem(i);
             if (!stack.isEmpty()) {
-                graphics.item(stack, x + 11, y + 3);
-                graphics.text(this.font, stack.getHoverName(), x + 3, y + 23, 0xFFFFFFFF, false);
+                graphics.item(stack, x + 11, y + 11);
             } else {
-                graphics.text(this.font, "-", x + 17, y + 14, 0xFF777777, false);
+                graphics.fill(x + 17, y + 17, x + 21, y + 21, 0xFF777777);
             }
         }
         Component hint = Component.translatable("screen.universalutilitybelt.radial_hint");
