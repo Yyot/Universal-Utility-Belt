@@ -47,6 +47,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -66,6 +67,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
+    private static BlockPos recentlyHarvestedCropSoil = null;
+    private static int cropSoilProtectionTicks = 0;
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
@@ -513,15 +516,45 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Looking at a block alone must never switch the selected tool.
         if (!client.options.keyAttack.isDown()) {
             lastTarget = null;
+            recentlyHarvestedCropSoil = null;
+            cropSoilProtectionTicks = 0;
             return;
         }
 
-        if (autoCooldown > 0) { autoCooldown--; return; }
-        if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
-        if (hit.getBlockPos().equals(lastTarget)) return;
-        lastTarget = hit.getBlockPos();
+        if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            lastTarget = null;
+            recentlyHarvestedCropSoil = null;
+            cropSoilProtectionTicks = 0;
+            return;
+        }
 
-        BlockState state = client.level.getBlockState(hit.getBlockPos());
+        BlockPos targetPos = hit.getBlockPos();
+        BlockState state = client.level.getBlockState(targetPos);
+
+        // Harvesting a crop can make the crosshair fall onto its farmland while
+        // attack is still held. Remember the crop's soil briefly so that this
+        // incidental target change does not immediately replace the hoe with
+        // a shovel. The protection expires quickly, allowing deliberate digging.
+        if (state.getBlock() instanceof CropBlock) {
+            recentlyHarvestedCropSoil = targetPos.below().immutable();
+            cropSoilProtectionTicks = 12;
+        } else if (cropSoilProtectionTicks > 0) {
+            cropSoilProtectionTicks--;
+            if (targetPos.equals(recentlyHarvestedCropSoil) && state.is(Blocks.FARMLAND)) {
+                lastTarget = targetPos;
+                if (autoCooldown > 0) autoCooldown--;
+                return;
+            }
+            if (!targetPos.equals(recentlyHarvestedCropSoil) || cropSoilProtectionTicks == 0) {
+                recentlyHarvestedCropSoil = null;
+                cropSoilProtectionTicks = 0;
+            }
+        }
+
+        if (autoCooldown > 0) { autoCooldown--; return; }
+        if (targetPos.equals(lastTarget)) return;
+        lastTarget = targetPos;
+
         Inventory playerInventory = client.player.getInventory();
         int selectedSlot = playerInventory.getSelectedSlot();
         ItemStack held = playerInventory.getItem(selectedSlot);
