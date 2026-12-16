@@ -1,0 +1,391 @@
+diff --git a/src/main/resources/assets/universalutilitybelt/models/item/utility_belt.json b/src/main/resources/assets/universalutilitybelt/models/item/utility_belt.json
+index 44c4392..c4da2dd 100644
+--- a/src/main/resources/assets/universalutilitybelt/models/item/utility_belt.json
++++ b/src/main/resources/assets/universalutilitybelt/models/item/utility_belt.json
+@@ -1,6 +1,6 @@
+ {
+   "textures": {
+-    "front": "universalutilitybelt:item/utility_belt",
++    "front": "universalutilitybelt:item/utility_belt_solid",
+     "back": "universalutilitybelt:item/utility_belt_back",
+     "trim": "universalutilitybelt:item/utility_belt_trim",
+     "particle": "universalutilitybelt:item/utility_belt"
+@@ -95,6 +95,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -154,6 +163,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -213,6 +231,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -272,6 +299,15 @@
+           ],
+           "texture": "#back"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -331,6 +367,15 @@
+           ],
+           "texture": "#back"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -390,6 +435,15 @@
+           ],
+           "texture": "#trim"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            1.0,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -449,6 +503,15 @@
+           ],
+           "texture": "#trim"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            1.0,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -567,7 +630,7 @@
+     "firstperson_righthand": {
+       "rotation": [
+         0,
+-        90,
++        0,
+         0
+       ],
+       "translation": [
+@@ -584,7 +647,7 @@
+     "firstperson_lefthand": {
+       "rotation": [
+         0,
+-        90,
++        0,
+         0
+       ],
+       "translation": [
+diff --git a/src/main/resources/assets/universalutilitybelt/models/item/utility_belt_worn.json b/src/main/resources/assets/universalutilitybelt/models/item/utility_belt_worn.json
+index 9e29491..9cf1422 100644
+--- a/src/main/resources/assets/universalutilitybelt/models/item/utility_belt_worn.json
++++ b/src/main/resources/assets/universalutilitybelt/models/item/utility_belt_worn.json
+@@ -1,6 +1,6 @@
+ {
+   "textures": {
+-    "front": "universalutilitybelt:item/utility_belt",
++    "front": "universalutilitybelt:item/utility_belt_solid",
+     "back": "universalutilitybelt:item/utility_belt_back",
+     "trim": "universalutilitybelt:item/utility_belt_trim",
+     "particle": "universalutilitybelt:item/utility_belt"
+@@ -95,6 +95,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -154,6 +163,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -213,6 +231,15 @@
+           ],
+           "texture": "#front"
+         },
++        "north": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -272,6 +299,15 @@
+           ],
+           "texture": "#back"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -331,6 +367,15 @@
+           ],
+           "texture": "#back"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            0.5,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -390,6 +435,15 @@
+           ],
+           "texture": "#trim"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            1.0,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+@@ -449,6 +503,15 @@
+           ],
+           "texture": "#trim"
+         },
++        "south": {
++          "uv": [
++            0.0,
++            14.0,
++            1.0,
++            16.0
++          ],
++          "texture": "#trim"
++        },
+         "east": {
+           "uv": [
+             0.0,
+diff --git a/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt_back.png b/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt_back.png
+index 1f7ed768f23df1fe36d90a31a3baca534e0e4715..d7faf4e26a390ad68c0429847b18edc37d90103d 100644
+GIT binary patch
+delta 1660
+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
+GLSTZAAtH(Z
+
+delta 1779
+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
+VeWrs@gC_t0002ovPDHLkV1j)cUDp5r
+
+diff --git a/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt_solid.png b/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt_solid.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6091073d72ddaf39a2f3aa40f346caf27cb35bbc
+GIT binary patch
+literal 2118
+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
+
+literal 0
+HcmV?d00001
+
