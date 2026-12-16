@@ -124,8 +124,15 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
-    private static boolean isBucketStack(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof BucketItem || stack.is(Items.MILK_BUCKET));
+    /**
+     * All bucket containers are treated as held utility items, not just water/lava.
+     * BucketItem covers empty buckets and filled mob/fish buckets; milk and powder
+     * snow use dedicated item classes, so include those explicitly.
+     */
+    public static boolean isBucketStack(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem() instanceof BucketItem
+                || stack.is(Items.MILK_BUCKET)
+                || stack.is(Items.POWDER_SNOW_BUCKET));
     }
 
     private static void depositHeldItem(ServerPlayer player) {
