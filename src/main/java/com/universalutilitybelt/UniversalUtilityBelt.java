@@ -546,6 +546,9 @@ public class UniversalUtilityBelt implements ModInitializer {
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
+        ServerPlayNetworking.registerGlobalReceiver(SetUseOptionsPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> BeltRightClickHandler.setOptions(context.player(),
+                        payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel())));
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
