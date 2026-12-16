@@ -38,6 +38,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
@@ -219,12 +222,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
     }
 
-    private static boolean isHoeTarget(BlockState state) {
-        return state.is(BlockTags.HOE_TILLABLE);
+    private static boolean isHoeTarget(BlockState state, Minecraft client, BlockHitResult hit) {
+        if (client.player == null || hit.getDirection() == net.minecraft.core.Direction.DOWN) return false;
+        UseOnContext context = new UseOnContext(client.player, InteractionHand.MAIN_HAND, hit);
+        return HoeItem.canTillFarmland(context)
+                || (state.is(Blocks.ROOTED_DIRT)
+                && client.level.getBlockState(hit.getBlockPos().above()).isAir());
     }
 
-    private static boolean isShovelTarget(BlockState state) {
-        return state.is(BlockTags.SHOVEL_FLATTENABLE);
+    private static boolean isShovelTarget(BlockState state, Minecraft client, BlockHitResult hit) {
+        return hit.getDirection() != net.minecraft.core.Direction.DOWN
+                && client.level.getBlockState(hit.getBlockPos().above()).isAir()
+                && ShovelItem.getShovelPathingState(state) != null;
     }
 
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
@@ -234,11 +243,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             for (int i = 0; i < belt.getContainerSize(); i++) {
                 ItemStack tool = belt.getItem(i);
                 if (BeltClientConfig.dirtRightClickShovel()) {
-                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state)) return i;
+                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state, client, hit)) return i;
                 } else {
-                    if (tool.is(ItemTags.HOES) && isHoeTarget(state)) return i;
+                    if (tool.is(ItemTags.HOES) && isHoeTarget(state, client, hit)) return i;
                 }
-                if (tool.is(ItemTags.HOES) && !isHoeTarget(state)
+                if (!BeltClientConfig.dirtRightClickShovel()
+                        && tool.is(ItemTags.HOES) && !isHoeTarget(state, client, hit)
                         && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
@@ -337,7 +347,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 } else {
                     if (tool.is(ItemTags.HOES) && isHoeTarget(state)) return true;
                 }
-                if (tool.is(ItemTags.HOES) && !isHoeTarget(state)
+                if (!BeltClientConfig.dirtRightClickShovel()
+                        && tool.is(ItemTags.HOES) && !isHoeTarget(state, client, hit)
                         && state.is(BlockTags.MINEABLE_WITH_HOE)) return true;
                 if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return true;
             }
