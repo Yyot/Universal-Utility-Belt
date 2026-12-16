@@ -403,9 +403,26 @@ public class UniversalUtilityBelt implements ModInitializer {
         // borrowed tool in-place. Returning it first restores its displaced stack
         // to this same hotbar slot, which becomes the new tool's previous stack.
         ActiveBeltSelection selectedActive = active.get(targetSlot);
+
+        // The client can briefly report the previous hotbar selection while a
+        // radial choice is being processed. If the selected slot has no tracked
+        // borrowed tool, fall back to an existing Auto Return-enabled tool so
+        // the very first tool-to-tool change replaces it instead of placing the
+        // next tool into another inventory slot.
+        if (selectedActive == null && returnThisItem) {
+            for (ActiveBeltSelection candidate : active.values()) {
+                if (autoReturnEnabled(player, candidate.beltSlot())) {
+                    selectedActive = candidate;
+                    targetSlot = candidate.hotbarSlot();
+                    break;
+                }
+            }
+        }
+
         if (selectedActive != null
                 && returnThisItem
                 && autoReturnEnabled(player, selectedActive.beltSlot())) {
+            targetSlot = selectedActive.hotbarSlot();
             deactivateBeltItem(player, selectedActive);
             active = activeSelections(player);
 
