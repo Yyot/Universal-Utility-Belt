@@ -98,6 +98,8 @@ public final class BeltRightClickHandler {
         BlockState state = level.getBlockState(hit.getBlockPos());
         if (stack.is(ItemTags.AXES))
             return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
+        if (stack.is(Items.BRUSH))
+            return state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK);
         if (options(player).shovelMode())
             return stack.is(ItemTags.SHOVELS) && isShovelTarget(state, level, hit);
         return stack.is(ItemTags.HOES) && isHoeTarget(state, level, hit);
