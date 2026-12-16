@@ -46,6 +46,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.BrushableBlock;
@@ -209,11 +210,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // Preserve vanilla block placement: a held BlockItem means this click
-        // belongs to the block in the player's hand, not a belt tool.
-        if (held && client.player.getMainHandItem().getItem() instanceof BlockItem
-                && client.hitResult instanceof BlockHitResult blockHit
-                && blockHit.getType() == HitResult.Type.BLOCK) {
+        // Preserve vanilla placement only when the held block item can
+        // actually be placed at this target. Seeds aimed at ordinary dirt
+        // must fall through so the belt hoe can be borrowed.
+        if (held && client.hitResult instanceof BlockHitResult blockHit
+                && blockHit.getType() == HitResult.Type.BLOCK
+                && canHeldBlockItemPlace(client.player, client.level, blockHit, heldStack)) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -236,6 +238,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     } else if (client.hitResult instanceof EntityHitResult entityHit) {
                         client.gameMode.interact(client.player, entityHit.getEntity(), entityHit, InteractionHand.MAIN_HAND);
                         pendingToolUseInteractionSent = true;
+                    }
+                    // The click has now been replayed with the borrowed tool.
+                    // Clear the pending state so the next right-click can start
+                    // a fresh borrow/use cycle instead of being swallowed.
+                    if (pendingToolUseInteractionSent) {
+                        pendingToolUseSlot = -1;
+                        pendingToolUseExpectedItem = null;
+                        pendingToolUseBorrowed = false;
+                        pendingToolUseInteractionSent = false;
                     }
                 }
             }
@@ -267,6 +278,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
+    }
+
+    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
+                                                   net.minecraft.world.level.Level level,
+                                                   BlockHitResult hit, ItemStack heldStack) {
+        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
+        BlockPlaceContext context = new BlockPlaceContext(
+                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
+        if (!context.canPlace()) return false;
+        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
+        BlockPos placementPos = context.replacingClickedOnBlock()
+                ? context.getClickedPos()
+                : context.getClickedPos().relative(context.getClickedFace());
+        return placementState != null && placementState.canSurvive(level, placementPos);
     }
 
     private static boolean isRightClickProjectile(ItemStack stack) {
