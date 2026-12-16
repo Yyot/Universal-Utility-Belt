@@ -44,12 +44,42 @@ public class BeltInventory extends SimpleContainer {
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
-        return stack.is(ALLOWED) || isUtilityItem(stack);
+
+        // Keep the datapack tag extensible, but explicitly recognize the vanilla
+        // tool families as a safety net so they remain insertable if a pack or
+        // resource reload fails to resolve the allow tag.
+        return stack.is(ALLOWED) || isVanillaTool(stack);
     }
 
-    private static boolean isUtilityItem(ItemStack stack) {
-        // The allow tag is the authoritative list. Modpacks can extend it for modded tools.
-        return stack.is(ALLOWED);
+    private static boolean isVanillaTool(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.WOODEN_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.STONE_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.IRON_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.GOLDEN_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.DIAMOND_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.NETHERITE_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.COPPER_PICKAXE)
+                || stack.is(net.minecraft.world.item.Items.WOODEN_AXE)
+                || stack.is(net.minecraft.world.item.Items.STONE_AXE)
+                || stack.is(net.minecraft.world.item.Items.IRON_AXE)
+                || stack.is(net.minecraft.world.item.Items.GOLDEN_AXE)
+                || stack.is(net.minecraft.world.item.Items.DIAMOND_AXE)
+                || stack.is(net.minecraft.world.item.Items.NETHERITE_AXE)
+                || stack.is(net.minecraft.world.item.Items.COPPER_AXE)
+                || stack.is(net.minecraft.world.item.Items.WOODEN_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.STONE_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.IRON_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.GOLDEN_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.DIAMOND_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.NETHERITE_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.COPPER_SHOVEL)
+                || stack.is(net.minecraft.world.item.Items.WOODEN_HOE)
+                || stack.is(net.minecraft.world.item.Items.STONE_HOE)
+                || stack.is(net.minecraft.world.item.Items.IRON_HOE)
+                || stack.is(net.minecraft.world.item.Items.GOLDEN_HOE)
+                || stack.is(net.minecraft.world.item.Items.DIAMOND_HOE)
+                || stack.is(net.minecraft.world.item.Items.NETHERITE_HOE)
+                || stack.is(net.minecraft.world.item.Items.COPPER_HOE);
     }
 
     @Override public int getMaxStackSize() { return 64; }
