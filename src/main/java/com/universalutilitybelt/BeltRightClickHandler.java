@@ -21,6 +21,7 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -110,6 +111,17 @@ public final class BeltRightClickHandler {
         return -1;
     }
 
+    private static boolean isRightClickProjectile(ItemStack stack) {
+        return stack.is(Items.EGG) || stack.is(Items.SNOWBALL)
+                || stack.is(Items.ENDER_PEARL) || stack.is(Items.EXPERIENCE_BOTTLE)
+                || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION);
+    }
+
+    private static boolean hasNativeRightClickAction(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getUseAnimation() != UseAnim.NONE
+                || isRightClickProjectile(stack));
+    }
+
     private static boolean isShearableTarget(Entity entity) {
         return entity instanceof Sheep || entity instanceof MushroomCow || entity instanceof SnowGolem;
     }
@@ -124,9 +136,14 @@ public final class BeltRightClickHandler {
     public static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player)) return InteractionResult.PASS;
+            ItemStack heldStack = player.getItemInHand(hand);
+            // Let vanilla own right-click actions from the held item: eating,
+            // drinking, shield blocking, bow/crossbow use, and thrown items.
+            // These checks run before the held item's own use callback starts.
+            if (player.isUsingItem() || hasNativeRightClickAction(heldStack)) return InteractionResult.PASS;
             // Never let a belt tool consume a click intended to place the
             // BlockItem currently held by the player.
-            if (player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
+            if (heldStack.getItem() instanceof BlockItem) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit, player);
             if (slot < 0) return InteractionResult.PASS;
