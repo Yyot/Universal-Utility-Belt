@@ -415,6 +415,22 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Locate the borrowed stack by its identity, not by its old hotbar index.
         // This also collects every piece if the player split the stack while moving it.
         List<ItemStack> borrowedStacks = takeTrackedStacks(player, active.trackingId());
+
+        // Radial returns can arrive while the client/server stack copy is missing
+        // its custom tracking component. The active server record is still
+        // authoritative for its hotbar slot, so recover the held item by type
+        // rather than clearing the selection and leaving the tool stranded.
+        if (borrowedStacks.isEmpty() && active.hotbarSlot() >= 0 && active.hotbarSlot() < 9) {
+            ItemStack held = inventory.getItem(active.hotbarSlot());
+            if (!held.isEmpty() && held.is(active.borrowedItem())) {
+                ItemStack recovered = held.copy();
+                CustomData.update(DataComponents.CUSTOM_DATA, recovered,
+                        tag -> tag.remove(BORROWED_TRACKING_KEY));
+                borrowedStacks.add(recovered);
+                inventory.setItem(active.hotbarSlot(), ItemStack.EMPTY);
+            }
+        }
+
         // Restore the displaced stack before leftovers can claim its original slot.
         ItemStack previous = active.previousStack().copy();
         if (inventory.getItem(active.hotbarSlot()).isEmpty()) {
