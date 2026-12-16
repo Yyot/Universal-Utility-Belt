@@ -72,3 +72,6 @@ The GitHub Actions workflow builds the project with Java 25 and Gradle 9.9.4 and
 The project has been built successfully in GitHub Actions, but a successful build is not a substitute for in-game verification. Please test item return/persistence, bucket and map transformations, right-click priority, death/disconnect recovery, multiplayer synchronization, and model alignment with the resource packs and player-model mods you use.
 
 Modded tools depend on their item/block tags or Minecraft's correct-tool behavior.
+
+
+Automatic tool priority ranks suitable belt tools by effective mining speed, including the vanilla Efficiency bonus, then uses remaining durability as a tie-breaker for tools within 5% of the fastest speed. A suitable tool already in hand is kept unless a belt tool is meaningfully faster.
