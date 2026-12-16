@@ -5,7 +5,7 @@
 - Trinkets Updated `legs/belt` equipment slot and belt item registration.
 - Nine-slot belt inventory stored in the owning belt ItemStack's vanilla container component.
 - Belt inventory GUI and nine-position radial selector.
-- Manual item borrowing/return, per-slot Auto Return, bucket-stack handling, cached-item recovery, and selection restoration on death/disconnect/server shutdown.
+- Manual item borrowing/return, per-slot Auto Return, bucket-stack handling, cached-item recovery, and selection restoration on death/disconnect/server shutdown. Borrowed items carry a tracking identity when moved within the inventory; the radial menu can deposit them into a chosen compatible empty belt slot and restore their displaced hotbar stack.
 - Automatic block-tool selection with Automatic / Manual / Passive modes.
 - Right-click belt tool support for axes, hoes, shovels, brushes, and shears on supported targets.
 - Protection for held-item native right-click actions, including eating, drinking, shields, projectiles, and buckets.
@@ -16,8 +16,8 @@
 
 ## Latest verification
 
-- The latest pre-change projectile fix passed GitHub Actions.
-- Changes in the current implementation pass still require a fresh Actions build.
+- The borrowed-item tracking change passed GitHub Actions.
+- The radial chosen-slot deposit implementation is awaiting its Actions build.
 - No claim of in-game verification is made here. The developer should test the feature checklist below in a live 26.4 Fabric instance.
 
 ## In-game test checklist
@@ -27,6 +27,8 @@
 - Verify held food, potions, shields, bows/crossbows, projectiles, buckets, and blocks retain vanilla right-click priority.
 - Verify belt shears work on sheep, mooshrooms, and snow golems while holding ordinary items and placeable blocks (e.g. oak planks), but never override buckets or other native right-click actions.
 - Test rapid projectile sequences and the configured spyglass delay.
+- Move a borrowed tool to hotbar slot 9, open R while holding it, and deposit it into a chosen empty belt slot; verify the tool is tracked from the new slot and the original displaced hotbar stack is restored.
+- Repeat chosen-slot deposits with master power ON and OFF, and with ordinary untracked inventory items; verify occupied/incompatible belt slots cannot be overwritten.
 - Test hoe/shovel switching, durability updates, buckets/maps, Auto Return ON/OFF, inventory-full behavior, death, disconnect/rejoin, and server shutdown.
 - Check belt model alignment with different skins, player model mods, and Punchy enabled.
 
