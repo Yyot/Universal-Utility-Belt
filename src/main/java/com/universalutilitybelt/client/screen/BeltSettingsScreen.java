@@ -23,9 +23,9 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
-    private Component toolUseLabel() { return Component.literal("Belt Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
-    private Component spyglassLabel() { return Component.literal("Belt Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
-    private Component dirtToolLabel() { return Component.literal("Dirt Right-Click: " + (BeltClientConfig.dirtRightClickShovel() ? "Shovel / Path" : "Hoe / Farmland")); }
+    private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
+    private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
+    private Component dirtToolLabel() { return Component.literal("Dirt: " + (BeltClientConfig.dirtRightClickShovel() ? "Shovel / Path" : "Hoe / Farm")); }
     private static Component spyglassDelayLabel() {
         return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Delay: %.1fs", BeltClientConfig.spyglassDelayTicks() / 20.0));
     }
@@ -46,20 +46,23 @@ public class BeltSettingsScreen extends Screen {
         int startY = Math.max(94, height / 2 - 96);
         // Tighten the rows on short screens so the Done button stays visible.
         int rowStep = Math.min(18, (height - startY - 24) / 9);
-        Button toolUseButton = addRenderableWidget(Button.builder(toolUseLabel(), b -> {
+        int settingWidth = 96;
+        int settingGap = 3;
+        int settingStart = center - (settingWidth * 3 + settingGap * 2) / 2;
+        addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
             sendUseOptions();
             b.setMessage(toolUseLabel());
-        }).bounds(center - 145, 30, 140, 18).build());
-        Button spyglassButton = addRenderableWidget(Button.builder(spyglassLabel(), b -> {
+        }).bounds(settingStart, 30, settingWidth, 20).build());
+        addRenderableWidget(Button.builder(spyglassLabel(), b -> {
             BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
             sendUseOptions();
             b.setMessage(spyglassLabel());
-        }).bounds(center + 5, 30, 140, 18).build());
+        }).bounds(settingStart + settingWidth + settingGap, 30, settingWidth, 20).build());
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
             b.setMessage(dirtToolLabel());
-        }).bounds(center - 100, 51, 200, 18).build());
+        }).bounds(settingStart + (settingWidth + settingGap) * 2, 30, settingWidth, 20).build());
         addRenderableWidget(new AbstractSliderButton(center - 100, 72, 200, 18,
                 spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
             @Override protected void updateMessage() {
