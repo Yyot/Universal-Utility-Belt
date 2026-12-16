@@ -13,6 +13,7 @@ public final class BeltClientConfig {
     private static final boolean[] AUTO_RETURN = new boolean[9];
     private static boolean beltToolUse = true;
     private static boolean spyglass = true;
+    private static boolean dirtRightClickShovel = false;
     private BeltClientConfig() {}
 
     public static boolean autoReturn(int slot) {
@@ -27,21 +28,25 @@ public final class BeltClientConfig {
 
     public static boolean beltToolUse() { return beltToolUse; }
     public static boolean spyglass() { return spyglass; }
+    public static boolean dirtRightClickShovel() { return dirtRightClickShovel; }
 
     public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
     public static void setSpyglass(boolean enabled) { spyglass = enabled; save(); }
+    public static void setDirtRightClickShovel(boolean enabled) { dirtRightClickShovel = enabled; save(); }
 
     public static void load() {
         Properties p = new Properties();
         for (int i = 0; i < AUTO_RETURN.length; i++) AUTO_RETURN[i] = true;
         beltToolUse = true;
         spyglass = true;
+        dirtRightClickShovel = false;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
                 AUTO_RETURN[i] = Boolean.parseBoolean(p.getProperty("autoReturn." + i, "true"));
             beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
+            dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
         } catch (IOException ignored) {}
     }
 
@@ -51,6 +56,7 @@ public final class BeltClientConfig {
             p.setProperty("autoReturn." + i, Boolean.toString(AUTO_RETURN[i]));
         p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
         p.setProperty("spyglass", Boolean.toString(spyglass));
+        p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
