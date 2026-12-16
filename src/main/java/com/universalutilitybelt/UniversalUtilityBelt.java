@@ -42,16 +42,21 @@ public class UniversalUtilityBelt implements ModInitializer {
     private record BeltLocation(ItemStack stack, Runnable update) {}
 
     private static BeltLocation findBelt(ServerPlayer player) {
-        BeltLocation equipped = java.util.Optional.ofNullable(TrinketsApi.getAttachment(player)).map(component -> {
-            var groups = component.getInventory();
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            var groups = attachment.getInventory();
             var legs = groups.get("legs");
-            if (legs == null) return null;
-            TrinketInventory beltSlot = legs.get("belt");
-            if (beltSlot == null || beltSlot.size() == 0) return null;
-            ItemStack stack = beltSlot.getItem(0);
-            return stack.getItem() instanceof UtilityBeltItem ? new BeltLocation(stack, component::update) : null;
-        }).orElse(null);
-        if (equipped != null) return equipped;
+            if (legs != null) {
+                TrinketInventory beltSlot = legs.get("belt");
+                if (beltSlot != null && beltSlot.getContainerSize() > 0) {
+                    ItemStack stack = beltSlot.getItem(0);
+                    if (stack.getItem() instanceof UtilityBeltItem) {
+                        // BeltInventory writes its container component directly to this stack.
+                        return new BeltLocation(stack, () -> {});
+                    }
+                }
+            }
+        }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
@@ -89,7 +94,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
                 .register(output -> output.accept(UTILITY_BELT));
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> openBelt(context.player())));
