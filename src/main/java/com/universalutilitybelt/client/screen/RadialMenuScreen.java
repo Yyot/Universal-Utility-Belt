@@ -1,14 +1,13 @@
 package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.client.Minecraft;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
@@ -73,7 +72,7 @@ public class RadialMenuScreen extends Screen {
                     // The server cache restores the bucket (with its current contents)
                     // and the displaced held item when the player changes hotbar slots.
                     activeSlot = i;
-                    activeStack = (chosen.getItem() instanceof BucketItem || chosen.is(Items.MILK_BUCKET))
+                    activeStack = UniversalUtilityBelt.isBucketStack(chosen)
                             ? ItemStack.EMPTY : chosen.copy();
                     Minecraft client = Minecraft.getInstance();
                     activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
