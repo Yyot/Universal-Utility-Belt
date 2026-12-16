@@ -5,6 +5,7 @@ import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
+import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -121,6 +122,8 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> openBelt(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> selectBeltItem(context.player(), payload.slot())));
+        ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> swapInventoryTool(context.player(), payload.slot())));
         LOGGER.info("Universal Utility Belt initialized.");
     }
 }
