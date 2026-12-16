@@ -361,15 +361,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // The spyglass may be borrowed with any held item, but only while
-        // aiming into air (MISS). If vanilla has started an item-use action,
-        // let it complete first. Repeated-use projectiles stay in vanilla's
-        // hands while right-click is held; release and press again to use the
-        // spyglass afterward.
-        if (isRightClickProjectile(mainHand)) {
-            spyglassHoldTicks = 0;
-            return;
-        }
+        // Let instant-use projectiles fire normally first. Unlike food or
+        // shields, they do not remain in the using-item state, so the normal
+        // spyglass delay can take over while right-click remains held.
+        // Items with a sustained use animation (eating, blocking, drawing a
+        // bow, etc.) keep priority until vanilla finishes using them.
         if (client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS)) {
             spyglassHoldTicks = 0;
             return;
