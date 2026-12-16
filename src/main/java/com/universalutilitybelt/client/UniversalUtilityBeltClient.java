@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
 import com.universalutilitybelt.client.screen.BeltSettingsScreen;
+import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
@@ -79,6 +80,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
         BeltClientConfig.load();
+        PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         CYCLE_MODE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.cycle_mode", InputConstants.KEY_G, CATEGORY));
