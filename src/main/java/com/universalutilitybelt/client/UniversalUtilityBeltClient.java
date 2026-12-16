@@ -220,33 +220,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             pendingToolUseInteractionSent = false;
             return;
         }
-        if (!held) {
-            // Releasing right-click ends only the click, not the tool selection.
-            // Keep the borrowed tool in the selected hand; the normal active
-            // selection system returns it when the player switches tools or
-            // explicitly puts it away.
-            pendingToolUseSlot = -1;
-            pendingToolUseBorrowed = false;
-            pendingToolUseInteractionSent = false;
-            return;
-        }
-        if (!BeltClientConfig.beltToolUse()) return;
 
-        // Wheat itself is not a BlockItem, so it does not use vanilla's
-        // placement path. When it is held over valid hoe soil, leave the click
-        // to the server-side belt right-click handler instead of borrowing the
-        // hoe into the player's hand. This makes the till action instantaneous.
-        if (held && heldStack.is(Items.WHEAT)
-                && client.hitResult instanceof BlockHitResult hoeHit
-                && hoeHit.getType() == HitResult.Type.BLOCK
-                && isHoeTarget(client.level.getBlockState(hoeHit.getBlockPos()), client, hoeHit)) {
-            pendingToolUseSlot = -1;
-            pendingToolUseExpectedItem = null;
-            pendingToolUseBorrowed = false;
-            pendingToolUseInteractionSent = false;
-            return;
-        }
-
+        // A belt tool swap is asynchronous. Keep the original right-click
+        // pending even if the player has already released the mouse button,
+        // then perform the interaction as soon as the borrowed tool arrives.
         if (pendingToolUseSlot >= 0) {
             ItemStack hand = client.player.getMainHandItem();
             if (pendingToolUseExpectedItem != null && hand.is(pendingToolUseExpectedItem)) {
@@ -264,6 +241,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             return;
         }
+        if (!held) {
+            // Releasing right-click ends only the click, not the tool selection.
+            // Keep the borrowed tool in the selected hand; the normal active
+            // selection system returns it when the player switches tools or
+            // explicitly puts it away.
+            pendingToolUseSlot = -1;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
+        if (!BeltClientConfig.beltToolUse()) return;
 
         // Only leave the interaction to vanilla when the held tool matches the
         // action selected for this target. A hoe left in hand must not override
