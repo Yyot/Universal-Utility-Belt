@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +26,9 @@ public class BeltSettingsScreen extends Screen {
     private Component toolUseLabel() { return Component.literal("Belt Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Belt Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal("Dirt Right-Click: " + (BeltClientConfig.dirtRightClickShovel() ? "Shovel / Path" : "Hoe / Farmland")); }
+    private static Component spyglassDelayLabel() {
+        return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Delay: %.1fs", BeltClientConfig.spyglassDelayTicks() / 20.0));
+    }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass()));
@@ -39,7 +43,7 @@ public class BeltSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int startY = Math.max(70, height / 2 - 96);
+        int startY = Math.max(94, height / 2 - 96);
         // Tighten the rows on short screens so the Done button stays visible.
         int rowStep = Math.min(18, (height - startY - 24) / 9);
         Button toolUseButton = addRenderableWidget(Button.builder(toolUseLabel(), b -> {
@@ -56,6 +60,16 @@ public class BeltSettingsScreen extends Screen {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
             b.setMessage(dirtToolLabel());
         }).bounds(center - 100, 51, 200, 18).build());
+        addRenderableWidget(new AbstractSliderButton(center - 100, 72, 200, 18,
+                spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
+            @Override protected void updateMessage() {
+                setMessage(spyglassDelayLabel());
+            }
+            @Override protected void applyValue() {
+                BeltClientConfig.setSpyglassDelayTicks((int) Math.round(value * 40.0));
+                updateMessage();
+            }
+        });
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -77,7 +91,7 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Toggle right-click tools, choose hoe or shovel for dirt, and configure Auto Return below.");
+        Component hint = Component.literal("Toggle right-click tools, choose hoe or shovel, set spyglass delay, and configure Auto Return below.");
         g.text(font, hint, width / 2 - font.width(hint) / 2, 25, 0xFFCCCCCC, false);
     }
 
