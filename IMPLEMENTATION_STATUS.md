@@ -10,7 +10,7 @@
 - Right-click belt tool support for axes, hoes, shovels, brushes, and shears on supported targets.
 - Protection for held-item native right-click actions, including eating, drinking, shields, projectiles, and buckets.
 - Spyglass activation while aiming into open air, configurable delay, and a quiet period after projectile throws.
-- Master belt power switch in settings and on the H key. Power off pauses automatic tool selection, right-click belt tools, and automatic spyglass activation; manual belt access remains available.
+- Master belt power switch in settings and on the H key. Power off pauses automatic tool selection, right-click belt tools, automatic spyglass activation, and Auto Return; manually borrowed items remain in the hotbar until explicitly returned or power is restored. Manual belt access remains available.
 - Punchy rendering compatibility path.
 - GitHub Actions build workflow using Java 25.
 
@@ -23,9 +23,9 @@
 ## In-game test checklist
 
 - Confirm power defaults ON, persists after restart, and can be toggled from both settings and H.
-- With power OFF, verify no automatic tool swaps, belt right-click tool actions, or spyglass swaps occur; B/R/manual access should still work.
+- With power OFF, verify no automatic tool swaps, belt right-click tool actions, spyglass swaps, or Auto Return occur; B/R/manual borrowing should still work and borrowed items should stay in the hotbar when switching slots.
 - Verify held food, potions, shields, bows/crossbows, projectiles, buckets, and blocks retain vanilla right-click priority.
-- Verify belt shears work on sheep, mooshrooms, and snow golems only when the held item does not own a native right-click action.
+- Verify belt shears work on sheep, mooshrooms, and snow golems while holding ordinary items and placeable blocks (e.g. oak planks), but never override buckets or other native right-click actions.
 - Test rapid projectile sequences and the configured spyglass delay.
 - Test hoe/shovel switching, durability updates, buckets/maps, Auto Return ON/OFF, inventory-full behavior, death, disconnect/rejoin, and server shutdown.
 - Check belt model alignment with different skins, player model mods, and Punchy enabled.
