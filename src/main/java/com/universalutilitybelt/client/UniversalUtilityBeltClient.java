@@ -110,7 +110,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 else ClientPlayNetworking.send(new OpenBeltPayload());
             }
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
-            while (OPEN_SETTINGS.consumeClick()) client.setScreen(new BeltSettingsScreen(client.screen));
+            while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null));
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             }
