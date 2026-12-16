@@ -240,6 +240,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Radial return is deliberately just an entry point into the shared
         // return handler. The clicked empty slot is not the destination.
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
+        if (borrowed == null) {
+            ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
+                    .getOrDefault(player.getUUID(), Map.of())
+                    .get(player.getInventory().getSelectedSlot());
+            if (selected != null && repairTransformedBucketTracking(selected, held)) borrowed = selected;
+        }
         if (borrowed == null) return;
         deactivateBeltItem(player, borrowed);
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -250,7 +256,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
         ActiveBeltSelection active = findActiveSelection(player, held);
-        if (active == null) active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).get(selected);
+        if (active == null) {
+            ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
+                    .getOrDefault(player.getUUID(), Map.of()).get(selected);
+            if (selectedActive != null && repairTransformedBucketTracking(selectedActive, held)) active = selectedActive;
+        }
         if (active != null) {
             deactivateBeltItem(player, active);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
@@ -302,6 +312,18 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (stack.isEmpty() || trackingId == null || trackingId.isEmpty()) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && trackingId.equals(data.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+    }
+
+    /**
+     * Vanilla bucket use replaces the ItemStack and can discard custom data.
+     * Reattach the borrow identity only when the bucket item type changed from
+     * the borrowed item, rather than claiming an unrelated matching bucket.
+     */
+    private static boolean repairTransformedBucketTracking(ActiveBeltSelection selection, ItemStack current) {
+        if (current.isEmpty() || !isBucketItem(selection.borrowedItem())
+                || !isBucketStack(current) || current.is(selection.borrowedItem())) return false;
+        markBorrowed(current, selection.trackingId());
+        return true;
     }
 
     /** Find and remove every piece carrying this borrow identity, including split stacks. */
@@ -552,12 +574,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             // Only accept a bucket whose item type actually changed from the
             // borrowed item. This avoids tagging an unrelated same-type bucket
             // that was manually swapped into the working slot.
-            if (isBucketItem(selection.borrowedItem())
-                    && isBucketStack(current)
-                    && !current.is(selection.borrowedItem())) {
-                markBorrowed(current, selection.trackingId());
-                continue;
-            }
+            if (repairTransformedBucketTracking(selection, current)) continue;
 
             // Auto Return is per borrowed belt slot, including automatic tools.
             if (autoReturnEnabled(player, selection.beltSlot())) {
