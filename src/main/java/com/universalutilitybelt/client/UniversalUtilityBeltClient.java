@@ -40,6 +40,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.cow.MushroomCow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
@@ -178,8 +183,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // Don't steal a right-click that belongs to another held item.
-        if (!mainHand.isEmpty()) return;
+        // A valid belt-tool target takes priority over the spyglass. This keeps
+        // right-click tilling, stripping, brushing and shearing from being
+        // swallowed by the spyglass hold-to-zoom handler.
+        if (hasBeltToolTarget(client)) return;
 
         BeltInventory belt = findBelt(client);
         if (belt == null) return;
@@ -190,6 +197,33 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 return;
             }
         }
+    }
+
+    private static boolean hasBeltToolTarget(Minecraft client) {
+        if (!BeltClientConfig.beltToolUse() || client.player == null || client.level == null) return false;
+        BeltInventory belt = findBelt(client);
+        if (belt == null) return false;
+
+        if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState state = client.level.getBlockState(hit.getBlockPos());
+            for (int i = 0; i < belt.getContainerSize(); i++) {
+                ItemStack tool = belt.getItem(i);
+                if (tool.is(ItemTags.AXES)
+                        && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return true;
+                if (tool.is(ItemTags.HOES)
+                        && (state.is(BlockTags.MINEABLE_WITH_HOE) || state.is(BlockTags.DIRT))) return true;
+                if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return true;
+            }
+        }
+
+        if (client.hitResult instanceof EntityHitResult hit) {
+            Entity target = hit.getEntity();
+            if (target instanceof Sheep || target instanceof MushroomCow || target instanceof SnowGolem) {
+                for (int i = 0; i < belt.getContainerSize(); i++)
+                    if (belt.getItem(i).is(Items.SHEARS)) return true;
+            }
+        }
+        return false;
     }
 
     private static void tickAutomatic(Minecraft client) {
