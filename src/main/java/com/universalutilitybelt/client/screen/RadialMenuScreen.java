@@ -1,7 +1,6 @@
 package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -67,13 +66,12 @@ public class RadialMenuScreen extends Screen {
                 } else if (!inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
                     ItemStack chosen = inventory.getItem(i);
-                    // Mark the selected slot as active, but hide its cached icon for
-                    // buckets: the bucket is now in the hand and the belt slot is empty.
-                    // The server cache restores the bucket (with its current contents)
-                    // and the displaced held item when the player changes hotbar slots.
+                    // The selected item is now cached as the live held stack on the
+                    // server, so keep its radial slot visually empty for every item.
+                    // Switching hotbar slots returns the used stack (including updated
+                    // bucket contents/durability) to this exact belt slot.
                     activeSlot = i;
-                    activeStack = UniversalUtilityBelt.isBucketStack(chosen)
-                            ? ItemStack.EMPTY : chosen.copy();
+                    activeStack = ItemStack.EMPTY;
                     Minecraft client = Minecraft.getInstance();
                     activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 }
