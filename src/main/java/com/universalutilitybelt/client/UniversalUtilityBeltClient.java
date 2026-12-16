@@ -78,8 +78,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_BELT.consumeClick()) {
-                if (InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_LCONTROL)
-                        || InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_RCONTROL)) {
+                if (InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                        || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)) {
                     ClientPlayNetworking.send(new DepositHeldItemPayload());
                 }
                 else ClientPlayNetworking.send(new OpenBeltPayload());
