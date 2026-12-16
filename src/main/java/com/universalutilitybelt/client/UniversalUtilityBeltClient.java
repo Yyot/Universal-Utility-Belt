@@ -173,9 +173,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        if (!BeltClientConfig.spyglass() || client.player.isUsingItem()) {
-            if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) spyglassUseStarted = true;
-            return;
+        if (!BeltClientConfig.spyglass()) return;
+        if (client.player.isUsingItem()) {
+            if (mainHand.is(Items.SPYGLASS)) {
+                spyglassUseStarted = true;
+                return;
+            }
+            // Borrowing the spyglass replaces the currently held stack through
+            // the normal active-item cache. End any in-progress use first (food,
+            // bows, shields, etc.) so the belt spyglass can enter vanilla use.
+            client.player.stopUsingItem();
         }
 
         if (pendingSpyglassSlot >= 0) {
