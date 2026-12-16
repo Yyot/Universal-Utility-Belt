@@ -509,14 +509,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
     }
 
-    private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
-
-    private static boolean isTrackedBorrowed(ItemStack stack) {
-        net.minecraft.world.item.component.CustomData data =
-                stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
-    }
-
     private static void tickAutomatic(Minecraft client) {
         if (client.player == null || client.level == null) return;
 
@@ -542,24 +534,36 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Keep the currently held item if it is already suitable.
         if (isSuitableTool(held, state)) return;
-        // When the current hand contains a borrowed belt tool, prefer another
-        // suitable belt tool before looking through the player's other slots.
-        // This keeps automatic tool changes within the belt's working slot
-        // instead of silently abandoning the belt selection.
-        if (isTrackedBorrowed(held)) {
-            BeltInventory activeBelt = findBelt(client);
-            int beltTool = activeBelt == null ? -1 : findBestTool(activeBelt, state);
-            if (beltTool >= 0) {
-                ClientPlayNetworking.send(new SelectBeltSlotPayload(beltTool));
-                autoCooldown = 8;
-                return;
+
+        // Move a tool already in another hotbar slot into the working slot first
+        // when that slot is empty. This preserves the user's normal tool instead
+        // of leaving it stranded while the belt supplies the next tool.
+        if (held.isEmpty()) {
+            for (int slot = 0; slot < 9; slot++) {
+                if (slot == selectedSlot) continue;
+                if (isToolStack(playerInventory.getItem(slot))) {
+                    ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
+                    lastTarget = null;
+                    autoCooldown = 8;
+                    return;
+                }
             }
         }
 
+        // The belt is the source of truth for automatic tool changes. Always ask
+        // for a matching belt tool before scanning the rest of the inventory.
+        // The server knows whether this replaces an existing borrowed tool, so
+        // the client does not need to rely on a synchronized tracking marker.
+        BeltInventory belt = findBelt(client);
+        int best = belt == null ? -1 : findBestTool(belt, state);
+        if (best >= 0) {
+            ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
+            autoCooldown = 8;
+            return;
+        }
 
-        // Prefer a suitable tool already in the hotbar. This avoids needlessly
-        // swapping a belt item into the selected slot when the player owns the
-        // right tool in another hotbar slot.
+        // If the belt has no matching tool, fall back to the player's inventory.
+        // Prefer a suitable tool already in the hotbar.
         for (int slot = 0; slot < 9; slot++) {
             if (slot == selectedSlot) continue;
             if (isSuitableTool(playerInventory.getItem(slot), state)) {
@@ -580,30 +584,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
         }
 
-        // No suitable tool in the hotbar or main inventory: pull from the belt.
-        BeltInventory belt = findBelt(client);
-        if (belt == null) return;
-        int best = findBestTool(belt, state);
-        if (best >= 0) {
-            // If the selected working slot is empty, first move an existing
-            // hotbar tool (for example, the shovel just used) into it. On the
-            // next pass the belt tool replaces that tool in the same slot,
-            // returning the displaced tool to its belt slot.
-            if (held.isEmpty()) {
-                for (int slot = 0; slot < 9; slot++) {
-                    if (slot == selectedSlot) continue;
-                    ItemStack candidate = playerInventory.getItem(slot);
-                    if (isToolStack(candidate)) {
-                        ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
-                        lastTarget = null;
-                        autoCooldown = 8;
-                        return;
-                    }
-                }
-            }
-            ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
-            autoCooldown = 8;
-        }
     }
 
     private static boolean isToolStack(ItemStack stack) {
