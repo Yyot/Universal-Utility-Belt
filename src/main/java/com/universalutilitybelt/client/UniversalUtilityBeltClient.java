@@ -90,6 +90,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static void tickAutomatic(Minecraft client) {
         if (client.player == null || client.level == null) return;
+
+        // Wait until the player actually holds the mine/attack control.
+        // Looking at a block alone must never switch the selected tool.
+        if (!client.options.keyAttack.isDown()) {
+            lastTarget = null;
+            return;
+        }
+
         if (autoCooldown > 0) { autoCooldown--; return; }
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
         if (hit.getBlockPos().equals(lastTarget)) return;
