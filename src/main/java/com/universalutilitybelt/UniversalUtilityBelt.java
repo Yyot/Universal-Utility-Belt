@@ -237,6 +237,15 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Radial return is deliberately just an entry point into the shared
         // return handler. The clicked empty slot is not the destination.
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
+        // The selected hotbar slot is also authoritative server-side state.
+        // This fallback covers a borrowed stack whose custom tracking component
+        // has not synchronized to the client/server copy yet.
+        if (borrowed == null) {
+            ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
+                    .getOrDefault(player.getUUID(), Map.of())
+                    .get(player.getInventory().getSelectedSlot());
+            if (selected != null && held.is(selected.borrowedItem())) borrowed = selected;
+        }
         if (borrowed == null) return;
         deactivateBeltItem(player, borrowed);
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
