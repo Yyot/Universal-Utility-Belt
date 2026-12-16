@@ -135,7 +135,12 @@ public final class BeltRightClickHandler {
         if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
         BlockPlaceContext context = new BlockPlaceContext(
                 new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
-        return context.canPlace() && blockItem.getBlock().getStateForPlacement(context) != null;
+        if (!context.canPlace()) return false;
+        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
+        // Some BlockItems (notably crop seeds) produce a placement state even
+        // when the clicked support block is invalid. Check survival as well,
+        // otherwise seeds aimed at dirt incorrectly suppress the belt hoe.
+        return placementState != null && placementState.canSurvive(level, context.getClickedPos());
     }
 
     private static boolean isShearableTarget(Entity entity) {
