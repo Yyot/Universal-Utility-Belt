@@ -66,9 +66,7 @@ public class RadialMenuScreen extends Screen {
         }
         Component hint = carried.isEmpty()
                 ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : isTrackedBorrowed(carried)
-                    ? Component.literal("Click an empty slot to return this borrowed item")
-                    : Component.translatable("screen.universalutilitybelt.radial_hint");
+                : Component.literal("Click an empty slot to deposit this item");
         graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
     }
 
