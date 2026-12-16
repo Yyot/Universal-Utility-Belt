@@ -202,8 +202,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // If the held item already supports this interaction, leave vanilla alone.
-        if (isToolUseStack(client.player.getMainHandItem())) return;
+        // Only leave the interaction to vanilla when the held tool matches the
+        // action selected for this target. A hoe left in hand must not override
+        // Shovel/Path mode (and vice versa) after the player changes the toggle.
+        if (isCurrentHandToolForTarget(client)) return;
 
         BeltInventory belt = findBelt(client);
         int slot = findRightClickTool(belt, client);
@@ -218,6 +220,32 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean isToolUseStack(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
                 || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+    }
+
+    private static boolean isCurrentHandToolForTarget(Minecraft client) {
+        ItemStack hand = client.player.getMainHandItem();
+        if (hand.isEmpty() || client.hitResult == null) return false;
+
+        if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState state = client.level.getBlockState(hit.getBlockPos());
+
+            if (BeltClientConfig.dirtRightClickShovel()) {
+                if (isShovelTarget(state, client, hit) && hand.is(ItemTags.SHOVELS)) return true;
+            } else if (isHoeTarget(state, client, hit) && hand.is(ItemTags.HOES)) {
+                return true;
+            }
+
+            if ((state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))
+                    && hand.is(ItemTags.AXES)) return true;
+            return state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK) && hand.is(Items.BRUSH);
+        }
+
+        if (client.hitResult instanceof EntityHitResult hit) {
+            Entity target = hit.getEntity();
+            return (target instanceof Sheep || target instanceof MushroomCow || target instanceof SnowGolem)
+                    && hand.is(Items.SHEARS);
+        }
+        return false;
     }
 
     // Use explicit vanilla block checks so this remains compatible with 26.4 mappings.
