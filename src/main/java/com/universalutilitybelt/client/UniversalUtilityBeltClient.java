@@ -509,6 +509,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
     }
 
+    private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+
+    private static boolean isTrackedBorrowed(ItemStack stack) {
+        net.minecraft.world.item.component.CustomData data =
+                stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+    }
+
     private static void tickAutomatic(Minecraft client) {
         if (client.player == null || client.level == null) return;
 
@@ -534,6 +542,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Keep the currently held item if it is already suitable.
         if (isSuitableTool(held, state)) return;
+        // When the current hand contains a borrowed belt tool, prefer another
+        // suitable belt tool before looking through the player's other slots.
+        // This keeps automatic tool changes within the belt's working slot
+        // instead of silently abandoning the belt selection.
+        if (isTrackedBorrowed(held)) {
+            BeltInventory activeBelt = findBelt(client);
+            int beltTool = activeBelt == null ? -1 : findBestTool(activeBelt, state);
+            if (beltTool >= 0) {
+                ClientPlayNetworking.send(new SelectBeltSlotPayload(beltTool));
+                autoCooldown = 8;
+                return;
+            }
+        }
+
 
         // Prefer a suitable tool already in the hotbar. This avoids needlessly
         // swapping a belt item into the selected slot when the player owns the
