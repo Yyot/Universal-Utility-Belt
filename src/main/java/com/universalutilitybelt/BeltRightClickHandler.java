@@ -143,6 +143,11 @@ public final class BeltRightClickHandler {
             // drinking, shield blocking, bow/crossbow use, and thrown items.
             // These checks run before the held item's own use callback starts.
             if (player.isUsingItem() || hasNativeRightClickAction(heldStack)) return InteractionResult.PASS;
+            // If the player already holds a tool that matches this block action,
+            // let vanilla handle it. Intercepting here would steal the click and
+            // try to use a separate copy from the belt instead (breaking native
+            // interactions such as hoe tilling).
+            if (isRelevantBlockTool(heldStack, level, hit, player)) return InteractionResult.PASS;
             // Never let a belt tool consume a click intended to place the
             // BlockItem currently held by the player.
             if (heldStack.getItem() instanceof BlockItem) return InteractionResult.PASS;
