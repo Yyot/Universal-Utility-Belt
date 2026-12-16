@@ -289,9 +289,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
-        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
-        ItemStack utility = beltInventory.getItem(slot);
-        if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
 
         int targetSlot = player.getInventory().getSelectedSlot();
         boolean returnThisItem = autoReturnEnabled(player, slot);
@@ -305,6 +302,13 @@ public class UniversalUtilityBelt implements ModInitializer {
                 && autoReturnEnabled(player, selectedActive.beltSlot())) {
             deactivateBeltItem(player, selectedActive);
             active = activeSelections(player);
+
+            // Deactivation writes the returned tool into the belt's container.
+            // Re-find the belt and create a fresh inventory snapshot only now;
+            // using the snapshot from before deactivation would overwrite that
+            // returned tool when the newly selected item is removed.
+            location = findBelt(player);
+            if (location == null || location.stack().isEmpty()) return;
         }
 
         // Auto Return OFF keeps the multi-slot behavior: preserve the currently
@@ -318,6 +322,11 @@ public class UniversalUtilityBelt implements ModInitializer {
                 return;
             }
         }
+
+        // Always load the belt contents after any return/cache operation above.
+        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        ItemStack utility = beltInventory.getItem(slot);
+        if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
 
         ItemStack held = player.getInventory().getItem(targetSlot);
         ItemStack previous = held.copy();
