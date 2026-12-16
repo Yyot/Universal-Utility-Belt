@@ -58,3 +58,9 @@
 - Implemented: after a crop is targeted, a 12-tick grace period suppresses ALL automatic tool swaps, regardless of which block the crosshair lands on after the crop breaks.
 - Protection clears when attack is released or the grace period expires; brief crosshair misses do not cancel it.
 - Needs in-game testing: harvest mature crops while holding attack and confirm the hoe stays selected; then deliberately mine nearby dirt/farmland and confirm shovel selection still works.
+
+
+## Brush target detection
+
+- Implemented: belt brush matching now checks Minecraft's `BrushableBlock` type instead of the unrelated Sniffer-diggable block tag. This covers suspicious sand and suspicious gravel.
+- Needs in-game testing: hold right-click while targeting suspicious sand and suspicious gravel with a brush stored in the belt; verify the brush is borrowed and the vanilla brushing interaction progresses normally.
