@@ -3,6 +3,7 @@ package com.universalutilitybelt.client;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
+import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
@@ -16,15 +17,18 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Registry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
@@ -38,13 +42,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
-        ItemStack equipped = java.util.Optional.ofNullable(TrinketsApi.getAttachment(client.player)).map(component -> {
-            var groups = component.getInventory();
+        ItemStack equipped = ItemStack.EMPTY;
+        var attachment = TrinketsApi.getAttachment(client.player);
+        if (attachment != null) {
+            var groups = attachment.getInventory();
             var legs = groups.get("legs");
-            if (legs == null) return ItemStack.EMPTY;
-            TrinketInventory beltSlot = legs.get("belt");
-            return beltSlot != null && beltSlot.size() > 0 ? beltSlot.getItem(0) : ItemStack.EMPTY;
-        }).orElse(ItemStack.EMPTY);
+            if (legs != null) {
+                TrinketInventory beltSlot = legs.get("belt");
+                if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
+            }
+        }
         if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
@@ -54,7 +61,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
-        Registry.register(BuiltInClientRegistries.MENU_SCREEN, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"), BeltScreen::new);
+        Registry.register(
+                BuiltInClientRegistries.MENU_SCREEN,
+                Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"),
+                (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
+        );
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         CYCLE_MODE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.cycle_mode", InputConstants.KEY_G, CATEGORY));
@@ -67,18 +78,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             while (CYCLE_MODE.consumeClick()) {
                 mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
-                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()));
+                if (client.player != null) client.player.sendOverlayMessage(Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()));
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 enabled = !enabled;
-                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
+                if (client.player != null) client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
             }
             if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
         });
     }
 
     private static void tickAutomatic(Minecraft client) {
-        if (client.player == null || client.level == null || client.getScreen() != null) return;
+        if (client.player == null || client.level == null) return;
         if (autoCooldown > 0) { autoCooldown--; return; }
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
         if (hit.getBlockPos().equals(lastTarget)) return;
