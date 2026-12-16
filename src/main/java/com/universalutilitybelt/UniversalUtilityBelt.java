@@ -218,8 +218,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
         ItemStack held = player.getInventory().getItem(selected);
-        if (active == null && isBucketStack(held)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
+        if (active == null && isBucketStack(held) && !isBucketStack(utility)) {
+            // A bucket stays in the hand after use, but choosing another radial item
+            // is an explicit swap: store the bucket in the chosen item's belt slot
+            // and bring the chosen item into the hand. Its contents are preserved.
+            beltInventory.setItem(slot, held.copy());
+            player.getInventory().setItem(selected, utility.copy());
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
             return;
         }
         if (active == null && isBucketStack(utility)) {
