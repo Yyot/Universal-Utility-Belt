@@ -45,9 +45,7 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
 
         var attachment = TrinketsApi.getAttachment(serverPlayer);
         if (attachment == null) return InteractionResult.PASS;
-        var legs = attachment.getInventory().get("legs");
-        if (legs == null) return InteractionResult.PASS;
-        TrinketInventory beltInventory = legs.get("belt");
+        TrinketInventory beltInventory = attachment.getInventory("legs/belt");
         if (beltInventory == null || beltInventory.getContainerSize() == 0
                 || !beltInventory.getItem(0).isEmpty()) {
             return InteractionResult.PASS;
