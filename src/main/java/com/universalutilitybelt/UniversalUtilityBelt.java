@@ -200,24 +200,44 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (activeStack.isEmpty()) return;
 
         BeltInventory beltInventory = new BeltInventory(active.beltStack());
-        // Prefer the original slot. A bucket may change contents while held,
-        // making it incompatible with the remainder (for example empty -> water).
-        ItemStack original = beltInventory.getItem(active.beltSlot()).copy();
-        if (original.isEmpty()) {
-            beltInventory.setItem(active.beltSlot(), activeStack.copy());
-            return;
-        }
-        if (ItemStack.isSameItemSameComponents(original, activeStack)) {
-            int moved = Math.min(original.getMaxStackSize() - original.getCount(), activeStack.getCount());
-            if (moved > 0) {
-                original.grow(moved);
-                activeStack.shrink(moved);
-                beltInventory.setItem(active.beltSlot(), original);
+
+        // Buckets should consolidate into an existing compatible radial stack
+        // before considering the slot they were withdrawn from. This ensures
+        // a single bucket returned from a solo slot joins (for example) a stack
+        // of 11 buckets elsewhere instead of recreating a second stack.
+        if (isBucketStack(activeStack)) {
+            for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
+                ItemStack target = beltInventory.getItem(i).copy();
+                if (!target.isEmpty() && isBucketStack(target)
+                        && ItemStack.isSameItemSameComponents(target, activeStack)) {
+                    int moved = Math.min(target.getMaxStackSize() - target.getCount(), activeStack.getCount());
+                    if (moved > 0) {
+                        target.grow(moved);
+                        activeStack.shrink(moved);
+                        beltInventory.setItem(i, target);
+                    }
+                }
             }
-            if (activeStack.isEmpty()) return;
         }
 
-        // Merge into compatible stacks elsewhere before using an empty radial slot.
+        // For non-buckets (and any bucket remainder after compatible stacks
+        // are full), prefer the original slot to preserve the normal return path.
+        if (!activeStack.isEmpty()) {
+            ItemStack original = beltInventory.getItem(active.beltSlot()).copy();
+            if (original.isEmpty()) {
+                beltInventory.setItem(active.beltSlot(), activeStack.copy());
+                activeStack = ItemStack.EMPTY;
+            } else if (ItemStack.isSameItemSameComponents(original, activeStack)) {
+                int moved = Math.min(original.getMaxStackSize() - original.getCount(), activeStack.getCount());
+                if (moved > 0) {
+                    original.grow(moved);
+                    activeStack.shrink(moved);
+                    beltInventory.setItem(active.beltSlot(), original);
+                }
+            }
+        }
+
+        // Merge any remaining items into compatible stacks elsewhere.
         for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
             if (i == active.beltSlot()) continue;
             ItemStack target = beltInventory.getItem(i).copy();
@@ -233,8 +253,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
             if (i == active.beltSlot()) continue;
             if (beltInventory.getItem(i).isEmpty()) {
-                beltInventory.setItem(i, activeStack.copy());
-                activeStack = ItemStack.EMPTY;
+                int moved = Math.min(activeStack.getCount(), activeStack.getMaxStackSize());
+                beltInventory.setItem(i, activeStack.copyWithCount(moved));
+                activeStack.shrink(moved);
             }
         }
         // If the radial graph has no compatible/empty slot, preserve the remainder in inventory.
