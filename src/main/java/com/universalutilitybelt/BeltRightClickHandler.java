@@ -21,7 +21,7 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -118,7 +118,7 @@ public final class BeltRightClickHandler {
     }
 
     private static boolean hasNativeRightClickAction(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getUseAnimation() != UseAnim.NONE
+        return !stack.isEmpty() && (stack.getUseAnimation() != ItemUseAnimation.NONE
                 || isRightClickProjectile(stack));
     }
 
