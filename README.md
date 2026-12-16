@@ -20,7 +20,7 @@ A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt,
 - **Automatic tool selection:** In Automatic mode, targeting a block can select a suitable tool from the belt when one is not already available.
 - **Right-click belt tools:** Belt-stored hoes, shovels, axes, brushes, and shears can perform supported right-click actions without permanently moving them into the hand. Dirt can be configured for hoe or shovel behavior.
 - **Spyglass support:** The belt can supply a spyglass while aiming into open air. Its delay is configurable; projectile throws receive an additional quiet period so repeated throws are not interrupted.
-- **Power switch:** The settings screen includes a master power button. Turning it off pauses automatic tool selection, belt right-click tools, and automatic spyglass activation while leaving manual inventory/radial access available.
+- **Power switch:** The settings screen includes a master power button. Turning it off pauses automatic tool selection, belt right-click tools, automatic spyglass activation, and per-slot Auto Return. This makes manual borrowing practical: borrowed items stay in the hotbar until manually returned or power is restored. Manual inventory/radial access remains available.
 - **Per-slot Auto Return:** Configure whether each belt slot's borrowed item returns automatically.
 - **Punchy compatibility:** Includes an optional compatibility adjustment for belt rendering when Punchy is installed.
 - **Extensible item tags:** Datapack item tags control allowed and denied belt contents; vanilla utility tools are also accepted by built-in checks.
