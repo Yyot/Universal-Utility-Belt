@@ -218,30 +218,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
         ItemStack held = player.getInventory().getItem(selected);
-        if (active == null && isBucketStack(held) && !isBucketStack(utility)) {
-            // A bucket stays in the hand after use, but choosing another radial item
-            // is an explicit swap: store the bucket in the chosen item's belt slot
-            // and bring the chosen item into the hand. Its contents are preserved.
-            beltInventory.setItem(slot, held.copy());
-            player.getInventory().setItem(selected, utility.copy());
-            player.getInventory().setChanged();
-            player.containerMenu.broadcastChanges();
-            return;
-        }
-        if (active == null && isBucketStack(utility)) {
-            if (!held.isEmpty() && !beltInventory.canPlaceItem(slot, held)) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Make room in your belt before equipping this bucket."), true);
-                return;
-            }
-            // Buckets are deliberately not tracked as active belt items: the bucket
-            // remains in the player's hand after filling/emptying. The displaced
-            // held stack, if any, occupies the bucket's former belt slot.
-            beltInventory.setItem(slot, held.copy());
-            player.getInventory().setItem(selected, utility.copy());
-            player.getInventory().setChanged();
-            player.containerMenu.broadcastChanges();
-            return;
-        }
+        // Buckets use the same server-side cache as every other radial item.
+        // Their live stack remains in the selected hotbar slot while in use, so
+        // filling/emptying changes the real held stack. On hotbar switch (or
+        // selecting another radial item), deactivateBeltItem stores that exact
+        // current bucket stack back into its original belt slot and restores the
+        // previously held stack from previousStack.
         ItemStack previous = active == null ? held.copy() : active.previousStack().copy();
         if (active != null) {
             // Persist the currently active tool to its original belt slot first.
