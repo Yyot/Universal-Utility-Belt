@@ -75,3 +75,6 @@ Modded tools depend on their item/block tags or Minecraft's correct-tool behavio
 
 
 Automatic tool priority ranks suitable belt tools by effective mining speed, including the vanilla Efficiency bonus, then uses remaining durability as a tie-breaker for tools within 5% of the fastest speed. A suitable tool already in hand is kept unless a belt tool is meaningfully faster.
+
+
+Automatic mining briefly protects the farmland directly beneath a recently targeted crop (12 ticks) so harvesting does not immediately switch the working tool from hoe to shovel. Releasing attack or moving off that soil clears the protection.
