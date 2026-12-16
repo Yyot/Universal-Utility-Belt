@@ -538,12 +538,12 @@ public class UniversalUtilityBelt implements ModInitializer {
             heldUtility = utility.copy();
             beltInventory.setItem(slot, ItemStack.EMPTY);
         }
+        String trackingId = UUID.randomUUID().toString();
+        markBorrowed(heldUtility, trackingId);
         player.getInventory().setItem(targetSlot, heldUtility);
         player.getInventory().setSelectedSlot(targetSlot);
         ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(targetSlot));
         player.getInventory().setChanged();
-        String trackingId = UUID.randomUUID().toString();
-        markBorrowed(heldUtility, trackingId);
         active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
         saveSelections(player);
         player.containerMenu.broadcastChanges();
