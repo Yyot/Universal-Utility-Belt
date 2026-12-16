@@ -1,6 +1,7 @@
 package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.client.BeltClientConfig;
+import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
 import com.universalutilitybelt.network.SetUseOptionsPayload;
@@ -54,8 +55,7 @@ public class BeltSettingsScreen extends Screen {
         int settingStart = center - groupWidth / 2;
         addRenderableWidget(Button.builder(powerLabel(), b -> {
             boolean enabled = !BeltClientConfig.beltEnabled();
-            BeltClientConfig.setBeltEnabled(enabled);
-            sendUseOptions();
+            UniversalUtilityBeltClient.setBeltEnabled(enabled);
             b.setMessage(powerLabel());
         }).bounds(settingStart, 55, powerWidth, 20).build());
         int togglesStart = settingStart + powerWidth + settingGap;
