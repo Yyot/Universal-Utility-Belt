@@ -31,6 +31,8 @@ public class BeltSettingsScreen extends Screen {
     protected void init() {
         int center = width / 2;
         int startY = Math.max(34, height / 2 - 112);
+        // Tighten the rows on short screens so the Done button stays visible.
+        int rowStep = Math.min(22, (height - startY - 24) / 9);
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -40,12 +42,12 @@ public class BeltSettingsScreen extends Screen {
                 if (Minecraft.getInstance().player != null)
                     ClientPlayNetworking.send(new SetAutoReturnPayload(slot, enabled));
                 b.setMessage(slotLabel(slot, stack));
-            }).bounds(center - 145, startY + i * 22, 290, 20).build());
+            }).bounds(center - 145, startY + i * rowStep, 290, rowStep - 1).build());
             button.active = !stack.isEmpty();
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
                 b -> Minecraft.getInstance().gui.setScreen(parent))
-                .bounds(center - 100, startY + 202, 200, 20).build());
+                .bounds(center - 100, startY + 9 * rowStep + 2, 200, 20).build());
     }
 
     @Override
