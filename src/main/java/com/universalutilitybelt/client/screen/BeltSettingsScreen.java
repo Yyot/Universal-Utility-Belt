@@ -24,6 +24,7 @@ public class BeltSettingsScreen extends Screen {
 
     private Component toolUseLabel() { return Component.literal("Belt Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Belt Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
+    private Component dirtToolLabel() { return Component.literal("Dirt Right-Click: " + (BeltClientConfig.dirtRightClickShovel() ? "Shovel / Path" : "Hoe / Farmland")); }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass()));
@@ -51,6 +52,10 @@ public class BeltSettingsScreen extends Screen {
             sendUseOptions();
             b.setMessage(spyglassLabel());
         }).bounds(center + 5, 30, 140, 18).build());
+        addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
+            BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
+            b.setMessage(dirtToolLabel());
+        }).bounds(center - 100, 51, 200, 18).build());
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -72,7 +77,7 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Toggle right-click tools and spyglass above; configure Auto Return per slot below.");
+        Component hint = Component.literal("Toggle right-click tools, choose hoe or shovel for dirt, and configure Auto Return below.");
         g.text(font, hint, width / 2 - font.width(hint) / 2, 25, 0xFFCCCCCC, false);
     }
 
