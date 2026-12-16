@@ -217,59 +217,44 @@ public class UniversalUtilityBelt implements ModInitializer {
                 || stack.is(Items.POWDER_SNOW_BUCKET));
     }
 
+    /** Find the active borrow record from the identity carried by an item stack. */
+    private static ActiveBeltSelection findActiveSelection(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return null;
+        for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
+        return null;
+    }
+
     private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
-        int selected = player.getInventory().getSelectedSlot();
-        ItemStack held = player.getInventory().getItem(selected);
+        ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
 
-        // Only items borrowed from this belt can be returned through the radial
-        // menu. Ordinary inventory items remain ordinary inventory items.
-        CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
-        String trackingId = heldData == null ? "" : heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
-        if (trackingId.isEmpty()) return;
-        ActiveBeltSelection borrowed = null;
-        for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
-            if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
-        }
+        // Radial return is deliberately just an entry point into the shared
+        // return handler. The clicked empty slot is not the destination.
+        ActiveBeltSelection borrowed = findActiveSelection(player, held);
         if (borrowed == null) return;
-
-        BeltLocation location = findBelt(player);
-        if (location == null || location.stack().isEmpty()) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
-            return;
-        }
-        // The clicked empty radial slot is a return gesture, not a destination.
-        // Always restore the borrowed item to the belt slot it originally came from.
-        ItemStack returned = held.copy();
-        CustomData.update(DataComponents.CUSTOM_DATA, returned, tag -> tag.remove(BORROWED_TRACKING_KEY));
-        player.getInventory().setItem(selected, ItemStack.EMPTY);
-        syncActiveItemToBelt(borrowed, player, returned);
-
-        Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
-        selections.remove(borrowed.hotbarSlot());
-        if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
-        if (player.getInventory().getItem(borrowed.hotbarSlot()).isEmpty()) {
-            player.getInventory().setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
-        } else {
-            giveOrDrop(player, borrowed.previousStack().copy());
-        }
-        saveSelections(player);
-        player.getInventory().setChanged();
-        player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+        deactivateBeltItem(player, borrowed);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
-        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).get(player.getInventory().getSelectedSlot());
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        ActiveBeltSelection active = findActiveSelection(player, held);
+        if (active == null) active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).get(selected);
         if (active != null) {
             deactivateBeltItem(player, active);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
             return;
         }
 
-        int selected = player.getInventory().getSelectedSlot();
-        ItemStack held = player.getInventory().getItem(selected);
+
         if (held.isEmpty()) return;
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) {
@@ -460,7 +445,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (location == null || location.stack().isEmpty()) return;
 
         int targetSlot = player.getInventory().getSelectedSlot();
-        boolean returnThisItem = autoReturnEnabled(player, slot);
+        // Automatic tool selection is always a replacement operation: it must
+        // keep one stable working hotbar slot even when this belt slot has
+        // per-slot Auto Return disabled. Manual borrowing still honors the toggle.
+        boolean returnThisItem = automaticToolSelection || autoReturnEnabled(player, slot);
 
         // With Auto Return enabled for both tools, replace the currently held
         // borrowed tool in-place. Returning it first restores its displaced stack
