@@ -36,6 +36,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,6 +64,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean spyglassUseStarted = false;
     private static int pendingToolUseSlot = -1;
     private static boolean pendingToolUseBorrowed = false;
+    private static boolean pendingToolUseInteractionSent = false;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -161,6 +163,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (client.player == null || client.level == null || client.gameMode == null) {
             pendingToolUseSlot = -1;
             pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
             return;
         }
 
@@ -171,13 +174,26 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             pendingToolUseSlot = -1;
             pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
             return;
         }
         if (!BeltClientConfig.beltToolUse()) return;
 
         if (pendingToolUseSlot >= 0) {
             ItemStack hand = client.player.getMainHandItem();
-            if (isToolUseStack(hand)) pendingToolUseBorrowed = true;
+            if (isToolUseStack(hand)) {
+                pendingToolUseBorrowed = true;
+                if (!pendingToolUseInteractionSent) {
+                    if (client.hitResult instanceof BlockHitResult blockHit
+                            && blockHit.getType() == HitResult.Type.BLOCK) {
+                        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, blockHit);
+                        pendingToolUseInteractionSent = true;
+                    } else if (client.hitResult instanceof EntityHitResult entityHit) {
+                        client.gameMode.interact(client.player, entityHit.getEntity(), InteractionHand.MAIN_HAND);
+                        pendingToolUseInteractionSent = true;
+                    }
+                }
+            }
             return;
         }
 
@@ -190,6 +206,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         pendingToolUseSlot = slot;
         pendingToolUseBorrowed = false;
+        pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
     }
 
