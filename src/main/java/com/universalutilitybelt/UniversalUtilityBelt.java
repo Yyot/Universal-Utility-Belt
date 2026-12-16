@@ -169,7 +169,46 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player) {
         ItemStack activeStack = player.getInventory().getItem(active.hotbarSlot()).copy();
         BeltInventory beltInventory = new BeltInventory(active.beltStack());
-        beltInventory.setItem(active.beltSlot(), activeStack);
+        ItemStack storedStack = beltInventory.getItem(active.beltSlot()).copy();
+        if (storedStack.isEmpty()) {
+            beltInventory.setItem(active.beltSlot(), activeStack);
+        } else if (!activeStack.isEmpty()
+                && ItemStack.isSameItemSameComponents(storedStack, activeStack)) {
+            int room = storedStack.getMaxStackSize() - storedStack.getCount();
+            int moved = Math.min(room, activeStack.getCount());
+            storedStack.grow(moved);
+            activeStack.shrink(moved);
+            beltInventory.setItem(active.beltSlot(), storedStack);
+            if (!activeStack.isEmpty()) {
+                // Defensive fallback for malformed/over-limit stacks: never silently discard remainder.
+                for (int i = 0; i < beltInventory.getContainerSize() && !activeStack.isEmpty(); i++) {
+                    if (i == active.beltSlot()) continue;
+                    ItemStack target = beltInventory.getItem(i);
+                    if (target.isEmpty()) {
+                        beltInventory.setItem(i, activeStack.copy());
+                        activeStack = ItemStack.EMPTY;
+                    } else if (ItemStack.isSameItemSameComponents(target, activeStack)) {
+                        int extraRoom = target.getMaxStackSize() - target.getCount();
+                        int extraMoved = Math.min(extraRoom, activeStack.getCount());
+                        if (extraMoved > 0) {
+                            target.grow(extraMoved);
+                            activeStack.shrink(extraMoved);
+                            beltInventory.setItem(i, target);
+                        }
+                    }
+                }
+            }
+        } else if (!activeStack.isEmpty()) {
+            for (int i = 0; i < beltInventory.getContainerSize(); i++) {
+                if (i == active.beltSlot()) continue;
+                if (beltInventory.getItem(i).isEmpty()) {
+                    beltInventory.setItem(i, activeStack);
+                    activeStack = ItemStack.EMPTY;
+                    break;
+                }
+            }
+            if (!activeStack.isEmpty()) player.getInventory().placeItemBackInInventory(activeStack);
+        }
     }
 
     private static void deactivateBeltItem(ServerPlayer player, ActiveBeltSelection active) {
@@ -224,10 +263,19 @@ public class UniversalUtilityBelt implements ModInitializer {
             utility = beltInventory.getItem(slot);
             if (utility.isEmpty()) return;
         }
-        // Move the stack out of the belt while it is acting as the real held stack.
-        // It is returned to this exact slot, with all use/durability changes, on deactivation.
-        beltInventory.setItem(slot, ItemStack.EMPTY);
-        player.getInventory().setItem(selected, utility.copy());
+        // Buckets are used one at a time. Keep the rest of a stack in its radial
+        // slot instead of letting the hotbar's max-stack limit silently discard it.
+        ItemStack heldUtility;
+        if (isBucketStack(utility) && utility.getCount() > 1) {
+            heldUtility = utility.split(1);
+            beltInventory.setItem(slot, utility);
+        } else {
+            heldUtility = utility.copy();
+            beltInventory.setItem(slot, ItemStack.EMPTY);
+        }
+        // The live held copy is cached by ActiveBeltSelection and merged back into
+        // the remaining radial stack when the player switches away.
+        player.getInventory().setItem(selected, heldUtility);
         player.getInventory().setChanged();
         ACTIVE_BELT_SELECTIONS.put(player.getUUID(), new ActiveBeltSelection(location.stack(), slot, selected, previous));
         player.containerMenu.broadcastChanges();
