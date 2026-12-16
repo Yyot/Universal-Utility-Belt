@@ -16,8 +16,9 @@
 
 ## Latest verification
 
-- The borrowed-item tracking change passed GitHub Actions.
-- The shared radial/manual return handler and automatic same-hotbar-slot replacement changes are awaiting their Actions build.
+- Automatic selection now checks the belt before the rest of the inventory, so same-slot replacement is decided by server-side active-selection state rather than a client-synchronized tracking marker.
+- Radial return can also resolve the selected slot's active borrow record if the tracking component is temporarily missing.
+- These changes are awaiting GitHub Actions and in-game verification.
 - No claim of in-game verification is made here. The developer should test the feature checklist below in a live 26.4 Fabric instance.
 
 ## In-game test checklist
@@ -27,7 +28,8 @@
 - Verify held food, potions, shields, bows/crossbows, projectiles, buckets, and blocks retain vanilla right-click priority.
 - Verify belt shears work on sheep, mooshrooms, and snow golems while holding ordinary items and placeable blocks (e.g. oak planks), but never override buckets or other native right-click actions.
 - Test rapid projectile sequences and the configured spyglass delay.
-- Move a borrowed tool to another hotbar slot, open R while holding it, and click any empty radial slot; verify it returns to its original belt slot and the displaced hotbar stack is restored.
+- Repeatedly mine blocks requiring different tools stored in the belt; verify each new tool replaces the previous borrowed tool in the same working hotbar slot and the previous tool returns to its original belt slot.
+- Open R while holding a borrowed tool and click any empty radial slot; verify it returns to its original belt slot and the displaced hotbar stack is restored, including when the tracking component is temporarily unavailable.
 - Verify ordinary untracked inventory items cannot be deposited through the radial selector, and occupied/incompatible belt slots cannot be overwritten.
 - Test hoe/shovel switching, durability updates, buckets/maps, Auto Return ON/OFF, inventory-full behavior, death, disconnect/rejoin, and server shutdown.
 - Check belt model alignment with different skins, player model mods, and Punchy enabled.
