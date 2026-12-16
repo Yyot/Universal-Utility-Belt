@@ -166,26 +166,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
     }
 
-    // Automatic mining selection keeps its original swap behavior; radial selection uses the active-slot path below.
-    private static void selectBeltItem(ServerPlayer player, int slot) {
-        if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
-        BeltLocation location = findBelt(player);
-        if (location == null || location.stack().isEmpty()) return;
-        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
-        ItemStack utility = inventory.getItem(slot);
-        if (utility.isEmpty() || !inventory.canPlaceItem(slot, utility)) return;
-        int selected = player.getInventory().getSelectedSlot();
-        ItemStack held = player.getInventory().getItem(selected);
-        if (isBucketStack(held)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
-            return;
-        }
-        if (held.getItem() instanceof UtilityBeltItem) return;
-        inventory.setItem(slot, held.copy());
-        player.getInventory().setItem(selected, utility.copy());
-        player.getInventory().setChanged();
-        player.containerMenu.broadcastChanges();
-    }
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player) {
         ItemStack activeStack = player.getInventory().getItem(active.hotbarSlot()).copy();
         BeltInventory beltInventory = new BeltInventory(active.beltStack());
@@ -273,8 +253,11 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> openBelt(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositHeldItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositHeldItem(context.player())));
+        // Automatic tool selection uses the same temporary cache as radial selection.
+        // The displaced hotbar stack stays in ActiveBeltSelection.previousStack and
+        // is restored when the player switches hotbar slots; it never enters a belt slot.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> selectBeltItem(context.player(), payload.slot())));
+                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapInventoryTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
