@@ -45,13 +45,12 @@ public class BeltInventory extends SimpleContainer {
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
 
-        // Keep the datapack tag extensible, but explicitly recognize the vanilla
-        // tool families as a safety net so they remain insertable if a pack or
-        // resource reload fails to resolve the allow tag.
-        return stack.is(ALLOWED) || isVanillaTool(stack);
+        // Keep the datapack tag extensible, with explicit vanilla fallbacks for
+        // the built-in tools and utility items players expect to store here.
+        return stack.is(ALLOWED) || isVanillaUtilityItem(stack);
     }
 
-    private static boolean isVanillaTool(ItemStack stack) {
+    private static boolean isVanillaUtilityItem(ItemStack stack) {
         return stack.is(net.minecraft.world.item.Items.WOODEN_PICKAXE)
                 || stack.is(net.minecraft.world.item.Items.STONE_PICKAXE)
                 || stack.is(net.minecraft.world.item.Items.IRON_PICKAXE)
@@ -79,7 +78,13 @@ public class BeltInventory extends SimpleContainer {
                 || stack.is(net.minecraft.world.item.Items.GOLDEN_HOE)
                 || stack.is(net.minecraft.world.item.Items.DIAMOND_HOE)
                 || stack.is(net.minecraft.world.item.Items.NETHERITE_HOE)
-                || stack.is(net.minecraft.world.item.Items.COPPER_HOE);
+                || stack.is(net.minecraft.world.item.Items.COPPER_HOE)
+                || stack.is(net.minecraft.world.item.Items.SHEARS)
+                || stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL)
+                || stack.is(net.minecraft.world.item.Items.BRUSH)
+                || stack.is(net.minecraft.world.item.Items.SPYGLASS)
+                || stack.is(net.minecraft.world.item.Items.CARROT_ON_A_STICK)
+                || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK);
     }
 
     @Override public int getMaxStackSize() { return 64; }
