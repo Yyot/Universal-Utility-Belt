@@ -10,8 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.client.Minecraft;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
@@ -28,9 +26,6 @@ public class RadialMenuScreen extends Screen {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
     }
-    private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
-
-
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
