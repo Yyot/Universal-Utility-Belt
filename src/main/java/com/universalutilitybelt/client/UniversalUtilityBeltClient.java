@@ -565,7 +565,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // If the suitable tool is in the main inventory, swap it into
         // the currently selected hotbar slot before reaching for the belt.
         // This preserves the displaced stack in the tool's original slot.
-        for (int slot = 9; slot < playerInventory.getContainerSize(); slot++) {
+        // Main inventory occupies slots 9-35; 36+ are armor/offhand.
+        for (int slot = 9; slot < 36; slot++) {
             if (isSuitableTool(playerInventory.getItem(slot), state)) {
                 ClientPlayNetworking.send(new SwapInventoryToolPayload(slot));
                 autoCooldown = 8;
