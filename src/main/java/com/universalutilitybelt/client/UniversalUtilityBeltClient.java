@@ -38,8 +38,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.HoeItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BucketItem;
@@ -222,18 +220,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
     }
 
+    // Use explicit vanilla block checks so this remains compatible with 26.4 mappings.
+    // Grass blocks are valid for both actions; the setting below chooses one.
     private static boolean isHoeTarget(BlockState state, Minecraft client, BlockHitResult hit) {
-        if (client.player == null || hit.getDirection() == net.minecraft.core.Direction.DOWN) return false;
-        UseOnContext context = new UseOnContext(client.player, InteractionHand.MAIN_HAND, hit);
-        return HoeItem.canTillFarmland(context)
-                || (state.is(Blocks.ROOTED_DIRT)
-                && client.level.getBlockState(hit.getBlockPos().above()).isAir());
+        if (hit.getDirection() == net.minecraft.core.Direction.DOWN) return false;
+        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT);
     }
 
     private static boolean isShovelTarget(BlockState state, Minecraft client, BlockHitResult hit) {
         return hit.getDirection() != net.minecraft.core.Direction.DOWN
                 && client.level.getBlockState(hit.getBlockPos().above()).isAir()
-                && ShovelItem.getShovelPathingState(state) != null;
+                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT));
     }
 
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
@@ -343,9 +343,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return true;
                 if (BeltClientConfig.dirtRightClickShovel()) {
-                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state)) return true;
+                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state, client, hit)) return true;
                 } else {
-                    if (tool.is(ItemTags.HOES) && isHoeTarget(state)) return true;
+                    if (tool.is(ItemTags.HOES) && isHoeTarget(state, client, hit)) return true;
                 }
                 if (!BeltClientConfig.dirtRightClickShovel()
                         && tool.is(ItemTags.HOES) && !isHoeTarget(state, client, hit)
