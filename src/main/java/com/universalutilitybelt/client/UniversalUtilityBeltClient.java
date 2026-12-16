@@ -93,6 +93,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return null;
     }
 
+    /** Update the master power state from either the settings screen or keybind. */
+    public static void setBeltEnabled(boolean value) {
+        enabled = value;
+        BeltClientConfig.setBeltEnabled(value);
+        if (Minecraft.getInstance().player != null) {
+            ClientPlayNetworking.send(new SetUseOptionsPayload(value, BeltClientConfig.beltToolUse(),
+                    BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+        }
+    }
+
     @Override public void onInitializeClient() {
         Registry.register(
                 BuiltInClientRegistries.MENU_SCREEN,
@@ -152,12 +162,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 if (client.player != null) client.player.sendOverlayMessage(Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()));
             }
             while (TOGGLE_ENABLED.consumeClick()) {
-                enabled = !enabled;
-                BeltClientConfig.setBeltEnabled(enabled);
-                if (client.player != null) {
-                    ClientPlayNetworking.send(new SetUseOptionsPayload(enabled, BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+                setBeltEnabled(!enabled);
+                if (client.player != null)
                     client.player.sendOverlayMessage(Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
-                }
             }
             tickBeltToolUse(client);
             tickBeltSpyglass(client);
