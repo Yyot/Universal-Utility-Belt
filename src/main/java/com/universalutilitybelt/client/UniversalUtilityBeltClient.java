@@ -176,6 +176,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
 
         boolean held = client.options.keyUse.isDown();
+        ItemStack heldStack = client.player.getMainHandItem();
+
+        // Never swap in a belt tool while the player is actively using an item
+        // (shield blocking, eating, drinking, drawing a bow, etc.). Throwable
+        // items also own right-click, even though their use animation is brief.
+        if (client.player.isUsingItem() || isRightClickProjectile(heldStack)) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
+
         // Preserve vanilla block placement: a held BlockItem means this click
         // belongs to the block in the player's hand, not a belt tool.
         if (held && client.player.getMainHandItem().getItem() instanceof BlockItem) {
@@ -229,6 +242,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
+    }
+
+    private static boolean isRightClickProjectile(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(Items.EGG) || stack.is(Items.SNOWBALL)
+                || stack.is(Items.ENDER_PEARL) || stack.is(Items.EXPERIENCE_BOTTLE)
+                || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION));
     }
 
     private static boolean isToolUseStack(ItemStack stack) {
@@ -348,8 +367,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // The spyglass may be borrowed with any held item, but only while
         // aiming into air (MISS). If vanilla has started an item-use action,
-        // let it complete first: eating, drinking, bows, shields, etc. must
-        // never be interrupted by the belt spyglass.
+        // let it complete first. Repeated-use projectiles stay in vanilla's
+        // hands while right-click is held; release and press again to use the
+        // spyglass afterward.
+        if (isRightClickProjectile(mainHand)) {
+            spyglassHoldTicks = 0;
+            return;
+        }
         if (client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS)) {
             spyglassHoldTicks = 0;
             return;
@@ -387,6 +411,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static void tickAutomatic(Minecraft client) {
         if (client.player == null || client.level == null) return;
+
+        // Do not auto-switch mining tools while another item is being used.
+        if (client.player.isUsingItem()) return;
 
         // Wait until the player actually holds the mine/attack control.
         // Looking at a block alone must never switch the selected tool.
