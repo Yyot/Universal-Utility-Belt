@@ -1,8 +1,8 @@
 package com.universalutilitybelt.item;
 
 import com.universalutilitybelt.inventory.BeltInventory;
-import dev.emi.trinkets.api.TrinketCallback;
-import dev.emi.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.callback.TrinketCallback;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -12,6 +12,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -35,11 +37,11 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         BeltInventory inventory = getInventory(stack);
         int count = 0;
         for (int i = 0; i < inventory.getContainerSize(); i++) if (!inventory.getItem(i).isEmpty()) count++;
-        tooltip.add(count == 0 ? Component.translatable("tooltip.universalutilitybelt.empty")
+        tooltip.accept(count == 0 ? Component.translatable("tooltip.universalutilitybelt.empty")
                 : Component.translatable("tooltip.universalutilitybelt.contents", count));
     }
 }
