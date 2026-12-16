@@ -22,10 +22,7 @@ public class RadialMenuScreen extends Screen {
     private static ItemStack activeStack = ItemStack.EMPTY;
     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
 
-    private static boolean isTrackedBorrowed(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
-    }
+
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
@@ -82,7 +79,9 @@ public class RadialMenuScreen extends Screen {
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
-                if (inventory.getItem(i).isEmpty() && isTrackedBorrowed(carried)) {
+                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
+                        && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)
+                        && inventory.canPlaceItem(i, carried)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
                     return true;
