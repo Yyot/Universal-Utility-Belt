@@ -482,9 +482,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         // borrowed tool, fall back to an existing Auto Return-enabled tool so
         // the very first tool-to-tool change replaces it instead of placing the
         // next tool into another inventory slot.
-        if (selectedActive == null && returnThisItem) {
+        if (selectedActive == null && (returnThisItem || automaticToolSelection)) {
             for (ActiveBeltSelection candidate : active.values()) {
-                if (autoReturnEnabled(player, candidate.beltSlot())) {
+                if (automaticToolSelection || autoReturnEnabled(player, candidate.beltSlot())) {
                     selectedActive = candidate;
                     targetSlot = candidate.hotbarSlot();
                     break;
@@ -492,9 +492,12 @@ public class UniversalUtilityBelt implements ModInitializer {
             }
         }
 
+        // Automatic tool selection always reuses the current borrowed-tool
+        // working slot. Per-slot Auto Return governs manual hotbar changes,
+        // not automatic swaps between tools needed for the block being mined.
         if (selectedActive != null
-                && returnThisItem
-                && autoReturnEnabled(player, selectedActive.beltSlot())) {
+                && (automaticToolSelection
+                    || (returnThisItem && autoReturnEnabled(player, selectedActive.beltSlot())))) {
             targetSlot = selectedActive.hotbarSlot();
             deactivateBeltItem(player, selectedActive);
             active = activeSelections(player);
