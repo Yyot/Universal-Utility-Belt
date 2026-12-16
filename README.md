@@ -15,7 +15,7 @@ A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt,
 
 - **Equippable belt:** Uses the `legs/belt` Trinkets Updated slot. The belt can also be used while carried in the player's inventory.
 - **Nine-slot storage:** Contents are stored in the belt ItemStack's vanilla container component and written back when inventory changes.
-- **Belt inventory screen:** Press **B** to open the belt inventory.
+- **Belt inventory screen:** Press **B** to open the belt inventory. Press **G** to deposit the held item directly into the belt inventory.
 - **Radial selector:** Press **R** to open the nine-position selector and borrow an item into the selected hotbar slot. When holding a borrowed belt item, the radial center previews it; click any empty radial slot to return it to the belt slot it originally came from. Ordinary inventory items cannot be deposited through the radial selector.
 - **Automatic tool selection:** When belt automation is enabled, the belt is checked first for a matching tool. The server replaces an existing borrowed tool in the same working hotbar slot; if the belt has no match, the player's inventory is checked.
 - **Right-click belt tools:** Belt-stored hoes, shovels, axes, brushes, and shears can perform supported right-click actions without permanently moving them into the hand. Dirt can be configured for hoe or shovel behavior.
@@ -30,12 +30,13 @@ A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt,
 | Key | Action |
 |---|---|
 | **B** | Open belt inventory |
+| **G** | Deposit held item into belt inventory |
 | **R** | Open radial selector |
 | **H** | Toggle belt power |
 | **V** | Recover cached/borrowed items |
 | **K** | Open belt settings |
 
-Key bindings can be changed in Minecraft's Controls menu.
+All key bindings, including **Deposit Held Item**, can be changed in Minecraft's Controls menu.
 
 ## Crafting
 
