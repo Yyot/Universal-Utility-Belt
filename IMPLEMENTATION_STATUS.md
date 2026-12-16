@@ -18,6 +18,7 @@
 
 - Automatic tool selection now keeps the selected hotbar slot fixed even when using a suitable tool already in another hotbar slot; ordinary hotbar tools are swapped into the working slot instead of changing the selected slot.
 - Plain hotbar swaps skip borrowed stacks so their server-side tracking identity and return record are not broken.
+- Automatic belt-tool selection now ranks suitable tools by actual block-breaking speed. Among tools within 5% of the fastest speed, it prefers the tool with the most remaining durability; non-damageable tools count as full durability.
 - Belt tools replace the current working-slot item in-place; the borrowed tool returns to its original belt slot when replaced or returned.
 - The latest fixed-working-slot change is committed, but no GitHub Actions run was reported for that commit. Compilation and in-game behavior still need verification.
 - No claim of in-game verification is made here. The developer should test the feature checklist below in a live 26.4 Fabric instance.
