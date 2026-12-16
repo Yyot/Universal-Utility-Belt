@@ -34,6 +34,12 @@ public final class BeltRightClickHandler {
     private static final Map<UUID, Boolean> TOOL_USE_ENABLED = new ConcurrentHashMap<>();
     private BeltRightClickHandler() {}
 
+    private static final class BeltToolUseContext extends UseOnContext {
+        private BeltToolUseContext(ServerPlayer player, InteractionHand hand, ItemStack tool, BlockHitResult hit) {
+            super(player.level(), player, hand, tool, hit);
+        }
+    }
+
     public static void clearOptions(ServerPlayer player) { TOOL_USE_ENABLED.remove(player.getUUID()); }
 
     public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass) {
@@ -104,7 +110,7 @@ public final class BeltRightClickHandler {
             if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
 
             ItemStack tool = belt.getItem(slot);
-            InteractionResult result = tool.useOn(new UseOnContext(serverPlayer, hand, hit));
+            InteractionResult result = tool.useOn(new BeltToolUseContext(serverPlayer, hand, tool, hit));
             if (result.consumesAction()) {
                 belt.setItem(slot, tool.copy());
                 serverPlayer.getInventory().setChanged();
