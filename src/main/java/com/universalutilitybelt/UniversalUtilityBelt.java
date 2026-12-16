@@ -237,7 +237,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // placing it in the chosen slot. Its displaced hotbar stack is restored.
         String trackingId = null;
         CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
-        if (heldData != null) trackingId = heldData.copyTag().getString(BORROWED_TRACKING_KEY);
+        if (heldData != null) trackingId = heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
         ActiveBeltSelection borrowed = null;
         if (trackingId != null && !trackingId.isEmpty()) {
             for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
