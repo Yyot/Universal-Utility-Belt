@@ -78,3 +78,6 @@ Automatic tool priority ranks suitable belt tools by effective mining speed, inc
 
 
 After a crop is targeted, automatic tool switching is suppressed for a brief 12-tick harvest grace period, regardless of the block the crosshair lands on next. Releasing attack clears the protection.
+
+
+- Brush detection targets Minecraft's actual brushable block type, so suspicious sand and suspicious gravel can trigger a belt-stored brush.
