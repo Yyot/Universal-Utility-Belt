@@ -8,6 +8,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
+import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
@@ -123,7 +124,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
         }
 
-        // No suitable hotbar tool: pull the matching tool from the belt.
+        // If the suitable tool is in the main inventory, swap it into
+        // the currently selected hotbar slot before reaching for the belt.
+        // This preserves the displaced stack in the tool's original slot.
+        for (int slot = 9; slot < playerInventory.getContainerSize(); slot++) {
+            if (isSuitableTool(playerInventory.getItem(slot), state)) {
+                ClientPlayNetworking.send(new SwapInventoryToolPayload(slot));
+                autoCooldown = 8;
+                return;
+            }
+        }
+
+        // No suitable tool in the hotbar or main inventory: pull from the belt.
         BeltInventory belt = findBelt(client);
         if (belt == null) return;
         int best = findBestTool(belt, state);
