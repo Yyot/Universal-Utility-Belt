@@ -77,12 +77,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         ItemStack equipped = ItemStack.EMPTY;
         var attachment = TrinketsApi.getAttachment(client.player);
         if (attachment != null) {
-            var groups = attachment.getInventory();
-            var legs = groups.get("legs");
-            if (legs != null) {
-                TrinketInventory beltSlot = legs.get("belt");
-                if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
-            }
+            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
+            if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
         }
         if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
