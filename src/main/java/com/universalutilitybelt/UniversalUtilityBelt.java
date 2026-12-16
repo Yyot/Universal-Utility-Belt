@@ -142,16 +142,12 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static BeltLocation findBelt(ServerPlayer player) {
         var attachment = TrinketsApi.getAttachment(player);
         if (attachment != null) {
-            var groups = attachment.getInventory();
-            var legs = groups.get("legs");
-            if (legs != null) {
-                TrinketInventory beltSlot = legs.get("belt");
-                if (beltSlot != null && beltSlot.getContainerSize() > 0) {
-                    ItemStack stack = beltSlot.getItem(0);
-                    if (stack.getItem() instanceof UtilityBeltItem) {
-                        // BeltInventory writes its container component directly to this stack.
-                        return new BeltLocation(stack, () -> {});
-                    }
+            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
+            if (beltSlot != null && beltSlot.getContainerSize() > 0) {
+                ItemStack stack = beltSlot.getItem(0);
+                if (stack.getItem() instanceof UtilityBeltItem) {
+                    // BeltInventory writes its container component directly to this stack.
+                    return new BeltLocation(stack, () -> {});
                 }
             }
         }
