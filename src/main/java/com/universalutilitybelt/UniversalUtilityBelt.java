@@ -62,11 +62,15 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private record BeltLocation(ItemStack stack, Runnable update) {}
     private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, ItemStack previousStack, boolean automaticToolSelection) {}
-    private static final Map<UUID, ActiveBeltSelection> ACTIVE_BELT_SELECTIONS = new HashMap<>();
-    private static final Map<UUID, Boolean> AUTO_RETURN_SETTINGS = new HashMap<>();
+    private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
+    private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
 
-    private static boolean autoReturnEnabled(ServerPlayer player) {
-        return AUTO_RETURN_SETTINGS.getOrDefault(player.getUUID(), true);
+    private static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) {
+        return AUTO_RETURN_SETTINGS.getOrDefault(player.getUUID(), Map.of()).getOrDefault(beltSlot, true);
+    }
+
+    private static Map<Integer, ActiveBeltSelection> activeSelections(ServerPlayer player) {
+        return ACTIVE_BELT_SELECTIONS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
     }
 
     /** Move a complete stack into one main-inventory slot; never split it. */
@@ -165,7 +169,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static void depositHeldItem(ServerPlayer player) {
-        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).get(player.getInventory().getSelectedSlot());
         if (active != null) {
             deactivateBeltItem(player, active);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
@@ -269,62 +273,42 @@ public class UniversalUtilityBelt implements ModInitializer {
         syncActiveItemToBelt(active, player);
         player.getInventory().setItem(active.hotbarSlot(), active.previousStack().copy());
         player.getInventory().setChanged();
-        ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+        Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (selections != null) {
+            selections.remove(active.hotbarSlot());
+            if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+        }
         player.containerMenu.broadcastChanges();
     }
 
     private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack, boolean automaticToolSelection) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
-        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
-        if (active != null && active.beltSlot() == slot) {
-            deactivateBeltItem(player, active);
-            return;
+        Map<Integer, ActiveBeltSelection> active = activeSelections(player);
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            if (selection.beltSlot() == slot) { deactivateBeltItem(player, selection); return; }
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
         ItemStack utility = beltInventory.getItem(slot);
         if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
-        if (active != null && active.beltSlot() != slot && isBucketStack(utility)) {
-            // Finish the previous non-bucket selection first. The bucket then
-            // becomes a normal held item and is never tracked for auto-return.
-            deactivateBeltItem(player, active);
-            active = null;
-            location = findBelt(player);
-            if (location == null || location.stack().isEmpty()) return;
-            beltInventory = new BeltInventory(location.stack(), location.update());
-            utility = beltInventory.getItem(slot);
-            if (utility.isEmpty()) return;
+
+        int targetSlot = player.getInventory().getSelectedSlot();
+        if (active.containsKey(targetSlot)) {
+            targetSlot = -1;
+            for (int i = 0; i < 9; i++) if (!active.containsKey(i) && player.getInventory().getItem(i).isEmpty()) { targetSlot = i; break; }
+            if (targetSlot < 0) for (int i = 0; i < 9; i++) if (!active.containsKey(i)) { targetSlot = i; break; }
+            if (targetSlot < 0) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("All hotbar slots are already holding borrowed belt items."), true);
+                return;
+            }
         }
-        int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
-        ItemStack held = player.getInventory().getItem(selected);
-        // Buckets use the same server-side cache as every other radial item.
-        // Their live stack remains in the selected hotbar slot while in use, so
-        // filling/emptying changes the real held stack. On hotbar switch (or
-        // selecting another radial item), deactivateBeltItem stores that exact
-        // current bucket stack back into its original belt slot and restores the
-        // previously held stack from previousStack.
-        ItemStack previous = active == null ? held.copy() : active.previousStack().copy();
-        // With Auto Return disabled, try one complete inventory slot before caching
-        // the displaced stack. Partial fits are deliberately rejected.
-        if (active == null && !autoReturnEnabled(player) && !held.isEmpty()
-                && moveWholeStackToMainInventory(player, held)) {
-            previous = ItemStack.EMPTY;
-        }
-        if (active != null) {
-            // Persist the currently active tool to its original belt slot first.
-            syncActiveItemToBelt(active, player);
-            // The BeltInventory above was created before that write and contains
-            // a stale snapshot of the belt contents. Rebuild it so removing the
-            // next selected item cannot overwrite the tool we just returned.
-            location = findBelt(player);
-            if (location == null || location.stack().isEmpty()) return;
-            beltInventory = new BeltInventory(location.stack(), location.update());
-            utility = beltInventory.getItem(slot);
-            if (utility.isEmpty()) return;
-        }
-        // Buckets are used one at a time. Keep the rest of a stack in its radial
-        // slot instead of letting the hotbar's max-stack limit silently discard it.
+
+        ItemStack held = player.getInventory().getItem(targetSlot);
+        ItemStack previous = held.copy();
+        boolean returnThisItem = autoReturnEnabled(player, slot);
+        if (!returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held)) previous = ItemStack.EMPTY;
+
         ItemStack heldUtility;
         if (!takeWholeStack && isBucketStack(utility) && utility.getCount() > 1) {
             heldUtility = utility.split(1);
@@ -333,27 +317,26 @@ public class UniversalUtilityBelt implements ModInitializer {
             heldUtility = utility.copy();
             beltInventory.setItem(slot, ItemStack.EMPTY);
         }
-        // The live held copy is cached by ActiveBeltSelection and merged back into
-        // the remaining radial stack when the player switches away.
-        player.getInventory().setItem(selected, heldUtility);
+        player.getInventory().setItem(targetSlot, heldUtility);
+        player.getInventory().setSelectedSlot(targetSlot);
         player.getInventory().setChanged();
-        ACTIVE_BELT_SELECTIONS.put(player.getUUID(), new ActiveBeltSelection(location.stack(), slot, selected, previous, automaticToolSelection));
+        active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, previous, automaticToolSelection));
         player.containerMenu.broadcastChanges();
     }
 
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
-        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
-        if (active == null) return;
-        ItemStack borrowedSlot = player.getInventory().getItem(active.hotbarSlot());
-        // If the player manually placed the borrowed item back into the belt,
-        // the original hotbar slot becomes empty. Restore the whole cached stack.
-        if (!active.automaticToolSelection() && borrowedSlot.isEmpty()) {
-            deactivateBeltItem(player, active);
-            return;
-        }
-        if (player.getInventory().getSelectedSlot() != active.hotbarSlot()
-                && (active.automaticToolSelection() || autoReturnEnabled(player))) {
-            deactivateBeltItem(player, active);
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active == null || active.isEmpty()) return;
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            ItemStack borrowedSlot = player.getInventory().getItem(selection.hotbarSlot());
+            if (!selection.automaticToolSelection() && borrowedSlot.isEmpty()) {
+                deactivateBeltItem(player, selection);
+                continue;
+            }
+            if (player.getInventory().getSelectedSlot() != selection.hotbarSlot()
+                    && (selection.automaticToolSelection() || autoReturnEnabled(player, selection.beltSlot()))) {
+                deactivateBeltItem(player, selection);
+            }
         }
     }
 
@@ -380,9 +363,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     if (payload.slot() < 0) {
-                        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
-                        if (active != null && (active.automaticToolSelection() || autoReturnEnabled(context.player()))) {
-                            deactivateBeltItem(context.player(), active);
+                        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                        if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                            if (selection.automaticToolSelection() || autoReturnEnabled(context.player(), selection.beltSlot())) deactivateBeltItem(context.player(), selection);
                         }
                     } else {
                         toggleActiveBeltItem(context.player(), payload.slot(), false, true);
@@ -397,19 +380,19 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(RecoverCachedItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
-                    if (active != null) deactivateBeltItem(context.player(), active);
+                    Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) deactivateBeltItem(context.player(), selection);
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> AUTO_RETURN_SETTINGS.put(context.player().getUUID(), payload.enabled())));
+                context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 server.execute(() -> {
                     ServerPlayer player = handler.player;
-                    ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
-                    if (active != null) deactivateBeltItem(player, active);
+                    Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) deactivateBeltItem(player, selection);
                     AUTO_RETURN_SETTINGS.remove(player.getUUID());
                 }));
         LOGGER.info("Universal Utility Belt initialized.");
