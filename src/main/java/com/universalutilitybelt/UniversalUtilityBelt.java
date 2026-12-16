@@ -212,9 +212,12 @@ public class UniversalUtilityBelt implements ModInitializer {
      * snow use dedicated item classes, so include those explicitly.
      */
     public static boolean isBucketStack(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof BucketItem
-                || stack.is(Items.MILK_BUCKET)
-                || stack.is(Items.POWDER_SNOW_BUCKET));
+        return !stack.isEmpty() && isBucketItem(stack.getItem());
+    }
+
+    /** Bucket identity is preserved across empty/full container transformations. */
+    private static boolean isBucketItem(Item item) {
+        return item instanceof BucketItem || item == Items.MILK_BUCKET || item == Items.POWDER_SNOW_BUCKET;
     }
 
     /** Find the active borrow record from the identity carried by an item stack. */
@@ -244,7 +247,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
                     .getOrDefault(player.getUUID(), Map.of())
                     .get(player.getInventory().getSelectedSlot());
-            if (selected != null && held.is(selected.borrowedItem())) borrowed = selected;
+            if (selected != null && (held.is(selected.borrowedItem())
+                    || (isBucketItem(selected.borrowedItem()) && isBucketStack(held)))) borrowed = selected;
         }
         if (borrowed == null) return;
         deactivateBeltItem(player, borrowed);
@@ -422,7 +426,8 @@ public class UniversalUtilityBelt implements ModInitializer {
         // rather than clearing the selection and leaving the tool stranded.
         if (borrowedStacks.isEmpty() && active.hotbarSlot() >= 0 && active.hotbarSlot() < 9) {
             ItemStack held = inventory.getItem(active.hotbarSlot());
-            if (!held.isEmpty() && held.is(active.borrowedItem())) {
+            if (!held.isEmpty() && (held.is(active.borrowedItem())
+                    || (isBucketItem(active.borrowedItem()) && isBucketStack(held)))) {
                 ItemStack recovered = held.copy();
                 CustomData.update(DataComponents.CUSTOM_DATA, recovered,
                         tag -> tag.remove(BORROWED_TRACKING_KEY));
