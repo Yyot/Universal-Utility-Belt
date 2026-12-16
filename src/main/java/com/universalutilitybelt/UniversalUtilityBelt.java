@@ -9,10 +9,10 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import dev.emi.trinkets.api.TrinketsApi;
-import dev.emi.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -42,7 +42,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     private record BeltLocation(ItemStack stack, Runnable update) {}
 
     private static BeltLocation findBelt(ServerPlayer player) {
-        BeltLocation equipped = TrinketsApi.getTrinketComponent(player).map(component -> {
+        BeltLocation equipped = java.util.Optional.ofNullable(TrinketsApi.getAttachment(player)).map(component -> {
             var groups = component.getInventory();
             var legs = groups.get("legs");
             if (legs == null) return null;
@@ -52,10 +52,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             return stack.getItem() instanceof UtilityBeltItem ? new BeltLocation(stack, component::update) : null;
         }).orElse(null);
         if (equipped != null) return equipped;
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
-        }
-        for (ItemStack stack : player.getInventory().offhand) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
         }
         return null;
@@ -88,9 +86,9 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(entries -> entries.accept(UTILITY_BELT));
-        PayloadTypeRegistry.playC2S().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(output -> output.accept(UTILITY_BELT));
+        PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
