@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
@@ -319,6 +320,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         player.getInventory().setItem(targetSlot, heldUtility);
         player.getInventory().setSelectedSlot(targetSlot);
+        player.connection.send(new ClientboundSetCarriedItemPacket(targetSlot));
         player.getInventory().setChanged();
         active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, previous, automaticToolSelection));
         player.containerMenu.broadcastChanges();
