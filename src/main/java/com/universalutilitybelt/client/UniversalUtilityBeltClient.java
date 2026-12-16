@@ -57,9 +57,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, RADIAL_MENU, CYCLE_MODE, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
-    public enum Mode { AUTOMATIC, MANUAL, PASSIVE }
-    private static Mode mode = Mode.AUTOMATIC;
+    public static KeyMapping OPEN_BELT, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -114,7 +112,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
-        CYCLE_MODE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.cycle_mode", InputConstants.KEY_G, CATEGORY));
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
@@ -157,10 +154,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             }
-            while (CYCLE_MODE.consumeClick()) {
-                mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
-                if (client.player != null) client.player.sendOverlayMessage(Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()));
-            }
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
                 if (client.player != null)
@@ -168,7 +161,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             tickBeltToolUse(client);
             tickBeltSpyglass(client);
-            if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
+            if (enabled) tickAutomatic(client);
         });
     }
 
