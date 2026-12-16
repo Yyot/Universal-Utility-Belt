@@ -36,6 +36,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -66,6 +67,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean spyglassUseStarted = false;
     private static int spyglassHoldTicks = 0;
     private static int pendingToolUseSlot = -1;
+    private static Item pendingToolUseExpectedItem = null;
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
 
@@ -112,7 +114,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
-            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass()));
+            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -166,6 +168,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static void tickBeltToolUse(Minecraft client) {
         if (client.player == null || client.level == null || client.gameMode == null) {
             pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
             pendingToolUseInteractionSent = false;
             return;
@@ -186,7 +189,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         if (pendingToolUseSlot >= 0) {
             ItemStack hand = client.player.getMainHandItem();
-            if (isToolUseStack(hand)) {
+            if (pendingToolUseExpectedItem != null && hand.is(pendingToolUseExpectedItem)) {
                 pendingToolUseBorrowed = true;
                 if (!pendingToolUseInteractionSent) {
                     if (client.hitResult instanceof BlockHitResult blockHit
@@ -212,6 +215,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (slot < 0) return;
 
         pendingToolUseSlot = slot;
+        pendingToolUseExpectedItem = belt.getItem(slot).getItem();
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
@@ -251,7 +255,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     // Use explicit vanilla block checks so this remains compatible with 26.4 mappings.
     // Grass blocks are valid for both actions; the setting below chooses one.
     private static boolean isHoeTarget(BlockState state, Minecraft client, BlockHitResult hit) {
-        if (hit.getDirection() == net.minecraft.core.Direction.DOWN) return false;
+        if (hit.getDirection() == net.minecraft.core.Direction.DOWN
+                || !client.level.getBlockState(hit.getBlockPos().above()).isAir()) return false;
         return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
                 || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT);
     }
