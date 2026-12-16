@@ -215,7 +215,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean isToolUseStack(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
-                || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+                || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
     }
 
     private static boolean isDirtToolTarget(BlockState state) {
