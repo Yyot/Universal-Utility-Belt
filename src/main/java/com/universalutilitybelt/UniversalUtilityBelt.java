@@ -240,16 +240,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Radial return is deliberately just an entry point into the shared
         // return handler. The clicked empty slot is not the destination.
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
-        // The selected hotbar slot is also authoritative server-side state.
-        // This fallback covers a borrowed stack whose custom tracking component
-        // has not synchronized to the client/server copy yet.
-        if (borrowed == null) {
-            ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
-                    .getOrDefault(player.getUUID(), Map.of())
-                    .get(player.getInventory().getSelectedSlot());
-            if (selected != null && (held.is(selected.borrowedItem())
-                    || (isBucketItem(selected.borrowedItem()) && isBucketStack(held)))) borrowed = selected;
-        }
         if (borrowed == null) return;
         deactivateBeltItem(player, borrowed);
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -420,22 +410,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         // This also collects every piece if the player split the stack while moving it.
         List<ItemStack> borrowedStacks = takeTrackedStacks(player, active.trackingId());
 
-        // Radial returns can arrive while the client/server stack copy is missing
-        // its custom tracking component. The active server record is still
-        // authoritative for its hotbar slot, so recover the held item by type
-        // rather than clearing the selection and leaving the tool stranded.
-        if (borrowedStacks.isEmpty() && active.hotbarSlot() >= 0 && active.hotbarSlot() < 9) {
-            ItemStack held = inventory.getItem(active.hotbarSlot());
-            if (!held.isEmpty() && (held.is(active.borrowedItem())
-                    || (isBucketItem(active.borrowedItem()) && isBucketStack(held)))) {
-                ItemStack recovered = held.copy();
-                CustomData.update(DataComponents.CUSTOM_DATA, recovered,
-                        tag -> tag.remove(BORROWED_TRACKING_KEY));
-                borrowedStacks.add(recovered);
-                inventory.setItem(active.hotbarSlot(), ItemStack.EMPTY);
-            }
-        }
-
         // Restore the displaced stack before leftovers can claim its original slot.
         ItemStack previous = active.previousStack().copy();
         if (inventory.getItem(active.hotbarSlot()).isEmpty()) {
@@ -572,7 +546,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         // borrowed item is not a return action. If the player moved that item
         // elsewhere, the old slot no longer suppresses Auto Return.
         ActiveBeltSelection selectedActive = active.get(selectedSlot);
-        if (selectedActive != null && hasTrackingId(player.getInventory().getItem(selectedSlot), selectedActive.trackingId())) return;
+        if (selectedActive != null) {
+            ItemStack current = player.getInventory().getItem(selectedSlot);
+            if (hasTrackingId(current, selectedActive.trackingId())) return;
+            if (isBucketItem(selectedActive.borrowedItem()) && isBucketStack(current)) {
+                markBorrowed(current, selectedActive.trackingId());
+                return;
+            }
+        }
 
         // Switching to a normal hotbar slot applies each item's own Auto Return
         // preference, including items borrowed by automatic tool selection.
