@@ -334,8 +334,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // the attack key; right-click tools use the use key and may already be
         // selected in the hand rather than waiting for a belt-tool swap.
         boolean usingWorkTool = client.options.keyUse.isDown()
-                && (isToolUseStack(mainHand) || isCurrentHandToolForTarget(client));
-        boolean activelyUsingWorkTool = client.player.isUsingItem() && isToolUseStack(mainHand);
+                && isCurrentHandToolForTarget(client);
+        boolean activelyUsingWorkTool = client.player.isUsingItem()
+                && isCurrentHandToolForTarget(client);
         if (client.options.keyAttack.isDown() || pendingToolUseSlot >= 0
                 || hasBeltToolTarget(client) || usingWorkTool || activelyUsingWorkTool) {
             spyglassHoldTicks = 0;
