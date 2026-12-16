@@ -8,6 +8,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.client.Minecraft;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
@@ -18,6 +20,12 @@ public class RadialMenuScreen extends Screen {
     private static int activeSlot = -1;
     private static int activeHotbarSlot = -1;
     private static ItemStack activeStack = ItemStack.EMPTY;
+    private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+
+    private static boolean isTrackedBorrowed(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+    }
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
@@ -61,7 +69,9 @@ public class RadialMenuScreen extends Screen {
         }
         Component hint = carried.isEmpty()
                 ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to deposit the held item");
+                : isTrackedBorrowed(carried)
+                    ? Component.literal("Click an empty slot to return this borrowed item")
+                    : Component.translatable("screen.universalutilitybelt.radial_hint");
         graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
     }
 
@@ -72,7 +82,7 @@ public class RadialMenuScreen extends Screen {
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
-                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()) {
+                if (inventory.getItem(i).isEmpty() && isTrackedBorrowed(carried)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
                     return true;
