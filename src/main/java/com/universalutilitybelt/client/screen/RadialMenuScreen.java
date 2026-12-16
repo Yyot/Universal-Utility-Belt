@@ -1,7 +1,7 @@
 package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.network.SelectBeltSlotPayload;
+import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -46,7 +46,7 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                if (!inventory.getItem(i).isEmpty()) ClientPlayNetworking.send(new SelectBeltSlotPayload(i));
+                if (!inventory.getItem(i).isEmpty()) ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
                 this.onClose();
                 return true;
             }
