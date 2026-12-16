@@ -42,3 +42,12 @@
 - Multiplayer behavior and all listed edge cases require in-game testing.
 - Modded tool support depends on compatible item/block tags or vanilla correct-tool behavior.
 - Exact model alignment can vary with player model, animation, and resource-pack combinations.
+
+
+## Smart tool priority update
+
+- Implemented: automatic belt-tool ranking includes the vanilla Efficiency mining-speed bonus (`level² + 1` when base destroy speed exceeds 1).
+- Implemented: a suitable tool already in the working hand is only kept when it is within 5% of the best belt tool's effective speed.
+- Implemented: durability remains the tie-breaker among belt tools within 5% of the fastest effective speed.
+- Needs in-game testing: confirm Efficiency V diamond beats unenchanted netherite when its effective mining speed is higher, and confirm equivalent-speed tools prefer the healthier tool.
+- Build/CI: not yet verified for this commit.
