@@ -48,6 +48,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -298,7 +299,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
             if ((state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))
                     && hand.is(ItemTags.AXES)) return true;
-            return state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK) && hand.is(Items.BRUSH);
+            return state.getBlock() instanceof BrushableBlock && hand.is(Items.BRUSH);
         }
 
         if (client.hitResult instanceof EntityHitResult hit) {
@@ -342,7 +343,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
-                if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return i;
+                if (tool.is(Items.BRUSH) && state.getBlock() instanceof BrushableBlock) return i;
             }
         }
         if (client.hitResult instanceof EntityHitResult hit) {
