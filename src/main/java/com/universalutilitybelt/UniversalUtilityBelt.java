@@ -130,7 +130,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static boolean moveWholeStackToMainInventory(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return true;
         var inventory = player.getInventory();
-        for (int slot = 9; slot < inventory.getContainerSize(); slot++) {
+        for (int slot = 9; slot < 36; slot++) {
             ItemStack target = inventory.getItem(slot);
             if (target.isEmpty() && stack.getCount() <= stack.getMaxStackSize()) {
                 inventory.setItem(slot, stack.copy());
@@ -177,7 +177,9 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static void swapInventoryTool(ServerPlayer player, int inventorySlot) {
         var inventory = player.getInventory();
-        if (inventorySlot < 9 || inventorySlot >= inventory.getContainerSize()) return;
+        // Player inventory indices 9-35 are the main inventory. Keep armor
+        // (36-39) and offhand (40) out of tool swapping.
+        if (inventorySlot < 9 || inventorySlot >= 36) return;
         int selected = inventory.getSelectedSlot();
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack inventoryStack = inventory.getItem(inventorySlot);
@@ -569,15 +571,28 @@ public class UniversalUtilityBelt implements ModInitializer {
         // happen even if the player switches slots during the same server tick.
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
             ItemStack current = player.getInventory().getItem(selection.hotbarSlot());
-            if (hasTrackingId(current, selection.trackingId())) continue;
+            boolean tracked = hasTrackingId(current, selection.trackingId());
 
-            // Only accept a bucket whose item type actually changed from the
-            // borrowed item. This avoids tagging an unrelated same-type bucket
-            // that was manually swapped into the working slot.
-            if (repairTransformedBucketTracking(selection, current)) continue;
+            // Vanilla bucket use can replace the stack and discard its custom
+            // tracking data. Repair it before deciding whether the player has
+            // switched away, so a same-tick bucket transformation is returned.
+            if (!tracked && repairTransformedBucketTracking(selection, current)) {
+                tracked = true;
+            }
 
-            // Auto Return is per borrowed belt slot, including automatic tools.
-            if (autoReturnEnabled(player, selection.beltSlot())) {
+            // Auto Return is triggered by leaving the borrowed tool's working
+            // hotbar slot, not by the tracking marker disappearing. The marker
+            // can still be present in the old slot after the player switches.
+            boolean switchedAway = player.getInventory().getSelectedSlot() != selection.hotbarSlot();
+            if (switchedAway && autoReturnEnabled(player, selection.beltSlot())) {
+                deactivateBeltItem(player, selection);
+                continue;
+            }
+
+            // Also recover if the borrowed item was replaced while its slot
+            // remains selected. With Auto Return disabled, preserve the
+            // existing manual-retention behavior.
+            if (!tracked && autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
             }
         }
