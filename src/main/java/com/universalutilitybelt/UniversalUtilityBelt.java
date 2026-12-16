@@ -207,7 +207,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                     break;
                 }
             }
-            if (!activeStack.isEmpty()) player.getInventory().placeItemBackInInventory(activeStack);
+            if (!activeStack.isEmpty()) player.getInventory().add(activeStack);
         }
     }
 
