@@ -45,6 +45,7 @@ public class RadialMenuScreen extends Screen {
             ItemStack stack = i == activeSlot ? activeStack : inventory.getItem(i);
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 11);
+                graphics.itemDecorations(this.font, stack, x + 11, y + 11);
             } else {
                 graphics.fill(x + 17, y + 17, x + 21, y + 21, 0xFF777777);
             }
