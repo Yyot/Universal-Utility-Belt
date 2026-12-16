@@ -222,6 +222,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
@@ -233,22 +234,20 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // Radial deposits are specifically for borrowed belt items. Ordinary
-        // inventory items stay in the player's inventory; use the belt inventory
-        // screen or shulkers for general storage.
+        // The radial menu supports ordinary inventory items as well as borrowed
+        // belt tools. If this is a borrowed item, detach its tracking record and
+        // restore the stack that was displaced when it was originally selected.
         CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
         String trackingId = heldData == null ? "" : heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
-        if (trackingId.isEmpty()) return;
         ActiveBeltSelection borrowed = null;
-        for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
-            if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
+        if (!trackingId.isEmpty()) {
+            for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
+                if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
+            }
         }
-        if (borrowed == null) return;
 
-        // Detach the live tracking record and place the borrowed item in its
-        // chosen belt slot. Its displaced hotbar stack is restored.
         ItemStack deposited = held.copy();
-        if (trackingId != null && !trackingId.isEmpty()) {
+        if (!trackingId.isEmpty()) {
             CustomData.update(DataComponents.CUSTOM_DATA, deposited, tag -> tag.remove(BORROWED_TRACKING_KEY));
         }
         beltInventory.setItem(beltSlot, deposited);
