@@ -237,7 +237,18 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
         ItemStack previous = active == null ? held.copy() : active.previousStack().copy();
-        if (active != null) syncActiveItemToBelt(active, player);
+        if (active != null) {
+            // Persist the currently active tool to its original belt slot first.
+            syncActiveItemToBelt(active, player);
+            // The BeltInventory above was created before that write and contains
+            // a stale snapshot of the belt contents. Rebuild it so removing the
+            // next selected item cannot overwrite the tool we just returned.
+            location = findBelt(player);
+            if (location == null || location.stack().isEmpty()) return;
+            beltInventory = new BeltInventory(location.stack(), location.update());
+            utility = beltInventory.getItem(slot);
+            if (utility.isEmpty()) return;
+        }
         // Move the stack out of the belt while it is acting as the real held stack.
         // It is returned to this exact slot, with all use/durability changes, on deactivation.
         beltInventory.setItem(slot, ItemStack.EMPTY);
