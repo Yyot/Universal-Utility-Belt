@@ -6,6 +6,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
+import com.universalutilitybelt.network.SwapHotbarToolPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -103,6 +104,23 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
+    private static void swapHotbarTool(ServerPlayer player, int hotbarSlot) {
+        var inventory = player.getInventory();
+        if (hotbarSlot < 0 || hotbarSlot >= 9) return;
+        int selected = inventory.getSelectedSlot();
+        if (hotbarSlot == selected) return;
+        ItemStack selectedStack = inventory.getItem(selected);
+        ItemStack toolStack = inventory.getItem(hotbarSlot);
+        if (toolStack.isEmpty() || selectedStack.getItem() instanceof UtilityBeltItem) return;
+
+        // Move the existing hotbar tool into the player's fixed working slot.
+        // The displaced stack (often empty) goes back into the tool's old slot.
+        inventory.setItem(selected, toolStack);
+        inventory.setItem(hotbarSlot, selectedStack);
+        inventory.setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     // Automatic mining selection keeps its original swap behavior; radial selection uses the active-slot path below.
     private static void selectBeltItem(ServerPlayer player, int slot) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
@@ -169,6 +187,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SwapHotbarToolPayload.TYPE, SwapHotbarToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ToggleActiveBeltSlotPayload.TYPE, ToggleActiveBeltSlotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
@@ -177,6 +196,8 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> selectBeltItem(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapInventoryTool(context.player(), payload.slot())));
+        ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> swapHotbarTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(ToggleActiveBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot())));
 
