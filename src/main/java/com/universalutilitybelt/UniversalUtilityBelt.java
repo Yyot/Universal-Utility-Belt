@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -69,18 +71,19 @@ public class UniversalUtilityBelt implements ModInitializer {
     );
 
     private record BeltLocation(ItemStack stack, Runnable update) {}
-    private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection) {}
+    private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId) {}
     private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
     private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
     private static final Map<UUID, Boolean> BELT_POWER_SETTINGS = new HashMap<>();
     /** Saved copy of one selection. The belt is found again when the player rejoins. */
-    private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection) {
+    private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId) {
         static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("belt_slot").forGetter(SavedSelection::beltSlot),
                 Codec.INT.fieldOf("hotbar_slot").forGetter(SavedSelection::hotbarSlot),
                 BuiltInRegistries.ITEM.byNameCodec().fieldOf("borrowed_item").forGetter(SavedSelection::borrowedItem),
                 ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(SavedSelection::previousStack),
-                Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection)
+                Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection),
+                Codec.STRING.fieldOf("tracking_id").forGetter(SavedSelection::trackingId)
         ).apply(instance, SavedSelection::new));
     }
 
@@ -96,7 +99,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
         player.setAttached(SAVED_SELECTIONS, active.values().stream()
-                .map(a -> new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection()))
+                .map(a -> new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection(), a.trackingId()))
                 .toList());
     }
 
@@ -106,7 +109,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (saved == null || saved.isEmpty()) return;
         for (SavedSelection savedSelection : saved) {
             activeSelections(player).put(savedSelection.hotbarSlot(), new ActiveBeltSelection(ItemStack.EMPTY, savedSelection.beltSlot(), savedSelection.hotbarSlot(),
-                    savedSelection.borrowedItem(), savedSelection.previousStack().copy(), savedSelection.automaticToolSelection()));
+                    savedSelection.borrowedItem(), savedSelection.previousStack().copy(), savedSelection.automaticToolSelection(), savedSelection.trackingId()));
         }
         returnAllBorrowed(player);
     }
@@ -256,13 +259,33 @@ public class UniversalUtilityBelt implements ModInitializer {
         return false;
     }
 
-    /** Whether the stack in the working slot is still the tool that was borrowed. */
-    private static boolean isBorrowedItem(ActiveBeltSelection active, ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (stack.is(active.borrowedItem())) return true;
-        // Using a bucket or a blank map turns it into a different item.
-        if (active.borrowedItem() == Items.MAP) return stack.is(Items.FILLED_MAP);
-        return isBucketStack(new ItemStack(active.borrowedItem())) && isBucketStack(stack);
+    private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+
+    /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
+    private static void markBorrowed(ItemStack stack, String trackingId) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(BORROWED_TRACKING_KEY, trackingId));
+    }
+
+    private static boolean hasTrackingId(ItemStack stack, String trackingId) {
+        if (stack.isEmpty() || trackingId == null || trackingId.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && trackingId.equals(data.copyTag().getString(BORROWED_TRACKING_KEY));
+    }
+
+    /** Find and remove every piece carrying this borrow identity, including split stacks. */
+    private static List<ItemStack> takeTrackedStacks(ServerPlayer player, String trackingId) {
+        List<ItemStack> found = new java.util.ArrayList<>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack candidate = inventory.getItem(slot);
+            if (!hasTrackingId(candidate, trackingId)) continue;
+            ItemStack returned = candidate.copy();
+            CustomData.update(DataComponents.CUSTOM_DATA, returned, tag -> tag.remove(BORROWED_TRACKING_KEY));
+            found.add(returned);
+            inventory.setItem(slot, ItemStack.EMPTY);
+        }
+        inventory.setChanged();
+        return found;
     }
 
     private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
@@ -351,22 +374,17 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static void deactivateBeltItem(ServerPlayer player, ActiveBeltSelection active) {
         var inventory = player.getInventory();
-        ItemStack current = inventory.getItem(active.hotbarSlot());
-        ItemStack borrowed = ItemStack.EMPTY;
-        // Empty the working slot first so leftovers are never overwritten.
-        // Anything other than the borrowed tool stays where it is.
-        if (isBorrowedItem(active, current)) {
-            borrowed = current.copy();
-            inventory.setItem(active.hotbarSlot(), ItemStack.EMPTY);
-        }
-        // Restore the displaced stack before leftovers can claim its slot.
+        // Locate the borrowed stack by its identity, not by its old hotbar index.
+        // This also collects every piece if the player split the stack while moving it.
+        List<ItemStack> borrowedStacks = takeTrackedStacks(player, active.trackingId());
+        // Restore the displaced stack before leftovers can claim its original slot.
         ItemStack previous = active.previousStack().copy();
         if (inventory.getItem(active.hotbarSlot()).isEmpty()) {
             inventory.setItem(active.hotbarSlot(), previous);
         } else {
             giveOrDrop(player, previous);
         }
-        if (!borrowed.isEmpty()) syncActiveItemToBelt(active, player, borrowed);
+        for (ItemStack borrowed : borrowedStacks) syncActiveItemToBelt(active, player, borrowed);
         inventory.setChanged();
         Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (selections != null) {
@@ -473,7 +491,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.getInventory().setSelectedSlot(targetSlot);
         ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(targetSlot));
         player.getInventory().setChanged();
-        active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection));
+        String trackingId = UUID.randomUUID().toString();
+        markBorrowed(heldUtility, trackingId);
+        active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
         saveSelections(player);
         player.containerMenu.broadcastChanges();
     }
@@ -483,19 +503,15 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (active == null || active.isEmpty()) return;
         int selectedSlot = player.getInventory().getSelectedSlot();
 
-        // Switching directly between borrowed belt items is not a return action.
-        // Keep both out so radial selection and automatic tool changes don't
-        // repeatedly return and resummon the same tools.
-        if (active.containsKey(selectedSlot)) return;
+        // Switching directly to a hotbar slot that still contains its tracked
+        // borrowed item is not a return action. If the player moved that item
+        // elsewhere, the old slot no longer suppresses Auto Return.
+        ActiveBeltSelection selectedActive = active.get(selectedSlot);
+        if (selectedActive != null && hasTrackingId(player.getInventory().getItem(selectedSlot), selectedActive.trackingId())) return;
 
         // Switching to a normal hotbar slot applies each item's own Auto Return
         // preference, including items borrowed by automatic tool selection.
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
-            ItemStack borrowedSlot = player.getInventory().getItem(selection.hotbarSlot());
-            if (!selection.automaticToolSelection() && borrowedSlot.isEmpty()) {
-                deactivateBeltItem(player, selection);
-                continue;
-            }
             if (autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
             }
