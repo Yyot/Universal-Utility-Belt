@@ -257,7 +257,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         // The displaced hotbar stack stays in ActiveBeltSelection.previousStack and
         // is restored when the player switches hotbar slots; it never enters a belt slot.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot())));
+                context.server().execute(() -> {
+                    if (payload.slot() < 0) {
+                        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                        if (active != null) deactivateBeltItem(context.player(), active);
+                    } else {
+                        toggleActiveBeltItem(context.player(), payload.slot());
+                    }
+                }));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapInventoryTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
