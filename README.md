@@ -16,7 +16,7 @@ A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt,
 - **Equippable belt:** Uses the `legs/belt` Trinkets Updated slot. The belt can also be used while carried in the player's inventory.
 - **Nine-slot storage:** Contents are stored in the belt ItemStack's vanilla container component and written back when inventory changes.
 - **Belt inventory screen:** Press **B** to open the belt inventory.
-- **Radial selector:** Press **R** to open the nine-position selector and borrow an item into the selected hotbar slot. Borrowed items return to the belt when put away, subject to Auto Return behavior.
+- **Radial selector:** Press **R** to open the nine-position selector and borrow an item into the selected hotbar slot. When holding an item, the radial center previews it; click any compatible empty belt slot to deposit it directly there. This also reassigns a tracked borrowed item to its new belt slot and restores the displaced hotbar stack.
 - **Automatic tool selection:** In Automatic mode, targeting a block can select a suitable tool from the belt when one is not already available.
 - **Right-click belt tools:** Belt-stored hoes, shovels, axes, brushes, and shears can perform supported right-click actions without permanently moving them into the hand. Dirt can be configured for hoe or shovel behavior.
 - **Spyglass support:** The belt can supply a spyglass while aiming into open air. Its delay is configurable; projectile throws receive an additional quiet period so repeated throws are not interrupted.
