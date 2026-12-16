@@ -107,7 +107,7 @@ public final class BeltRightClickHandler {
 
             // The client consumes this click only to ensure the matching server
             // callback receives it. All world changes happen on the server.
-            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
 
             ItemStack tool = belt.getItem(slot);
             InteractionResult result = tool.useOn(new BeltToolUseContext(serverPlayer, hand, tool, hit));
@@ -126,7 +126,7 @@ public final class BeltRightClickHandler {
             int slot = findShears(belt);
             if (slot < 0) return InteractionResult.PASS;
 
-            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
             ItemStack shears = belt.getItem(slot);
             InteractionResult result = shears.interactLivingEntity(serverPlayer, (LivingEntity) entity, hand);
             if (result.consumesAction()) {
