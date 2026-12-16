@@ -9,6 +9,7 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
+import com.universalutilitybelt.network.SwapHotbarToolPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
@@ -140,9 +141,35 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (belt == null) return;
         int best = findBestTool(belt, state);
         if (best >= 0) {
+            // If the selected working slot is empty, first move an existing
+            // hotbar tool (for example, the shovel just used) into it. On the
+            // next pass the belt tool replaces that tool in the same slot,
+            // returning the displaced tool to its belt slot.
+            if (held.isEmpty()) {
+                for (int slot = 0; slot < 9; slot++) {
+                    if (slot == selectedSlot) continue;
+                    ItemStack candidate = playerInventory.getItem(slot);
+                    if (isToolStack(candidate)) {
+                        ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
+                        lastTarget = null;
+                        autoCooldown = 8;
+                        return;
+                    }
+                }
+            }
             ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
             autoCooldown = 8;
         }
+    }
+
+    private static boolean isToolStack(ItemStack stack) {
+        return !stack.isEmpty() && (
+                stack.is(ItemTags.AXES) ||
+                stack.is(ItemTags.PICKAXES) ||
+                stack.is(ItemTags.SHOVELS) ||
+                stack.is(ItemTags.HOES) ||
+                stack.is(net.minecraft.world.item.Items.SHEARS)
+        );
     }
 
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
