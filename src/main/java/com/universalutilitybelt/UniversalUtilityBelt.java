@@ -9,6 +9,7 @@ import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import java.util.HashMap;
 import java.util.Map;
@@ -160,6 +161,12 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> {
+                    ServerPlayer player = handler.player;
+                    ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+                    if (active != null) deactivateBeltItem(player, active);
+                }));
         LOGGER.info("Universal Utility Belt initialized.");
     }
 }
