@@ -317,13 +317,14 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     /**
-     * Vanilla bucket use replaces the ItemStack and can discard custom data.
-     * Reattach the borrow identity only when the bucket item type changed from
-     * the borrowed item, rather than claiming an unrelated matching bucket.
+     * Vanilla bucket use can replace a bucket stack and discard its custom data.
+     * If the borrowed item and its current replacement are both buckets, restore
+     * the tracking identity before any return/deposit logic runs. Non-buckets
+     * never use this recovery path.
      */
     private static boolean repairTransformedBucketTracking(ActiveBeltSelection selection, ItemStack current) {
         if (current.isEmpty() || !isBucketItem(selection.borrowedItem())
-                || !isBucketStack(current) || current.is(selection.borrowedItem())) return false;
+                || !isBucketStack(current)) return false;
         markBorrowed(current, selection.trackingId());
         return true;
     }
