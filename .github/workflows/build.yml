@@ -21,7 +21,7 @@ jobs:
       - name: Set up Gradle dependency cache
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.9'
+          gradle-version: '9.9.4'
 
       - name: Build mod
         run: chmod +x gradlew && ./gradlew --no-daemon clean build --stacktrace
