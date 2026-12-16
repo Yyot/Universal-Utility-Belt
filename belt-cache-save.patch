@@ -1,0 +1,86 @@
+diff --git a/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index 51c647f..f81cff8 100644
+--- a/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -28,6 +28,11 @@ import net.minecraft.world.entity.item.ItemEntity;
+ import eu.pb4.trinkets.api.TrinketsApi;
+ import eu.pb4.trinkets.api.TrinketInventory;
+ import net.fabricmc.api.ModInitializer;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
++import com.mojang.serialization.Codec;
++import com.mojang.serialization.codecs.RecordCodecBuilder;
++import java.util.List;
+ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+ import net.minecraft.core.Registry;
+ import net.minecraft.core.registries.Registries;
+@@ -67,6 +72,44 @@ public class UniversalUtilityBelt implements ModInitializer {
+     private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
+     private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
+ 
++    /** Saved copy of one selection. The belt is found again when the player rejoins. */
++    private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection) {
++        static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
++                Codec.INT.fieldOf("belt_slot").forGetter(SavedSelection::beltSlot),
++                Codec.INT.fieldOf("hotbar_slot").forGetter(SavedSelection::hotbarSlot),
++                BuiltInRegistries.ITEM.byNameCodec().fieldOf("borrowed_item").forGetter(SavedSelection::borrowedItem),
++                ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(SavedSelection::previousStack),
++                Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection)
++        ).apply(instance, SavedSelection::new));
++    }
++
++    /** Stored in the player's own data, so it is always saved together with their inventory. */
++    private static final AttachmentType<List<SavedSelection>> SAVED_SELECTIONS = AttachmentRegistry.createPersistent(
++            Identifier.fromNamespaceAndPath(MOD_ID, "borrowed_items"), SavedSelection.CODEC.listOf());
++
++    /** Call after every change to the player's active selections. */
++    private static void saveSelections(ServerPlayer player) {
++        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
++        if (active == null || active.isEmpty()) {
++            player.removeAttached(SAVED_SELECTIONS);
++            return;
++        }
++        player.setAttached(SAVED_SELECTIONS, active.values().stream()
++                .map(a -> new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection()))
++                .toList());
++    }
++
++    /** Return anything that was still borrowed when the player's data was last saved. */
++    private static void restoreSelections(ServerPlayer player) {
++        List<SavedSelection> saved = player.getAttached(SAVED_SELECTIONS);
++        if (saved == null) return;
++        for (SavedSelection s : saved) {
++            activeSelections(player).put(s.hotbarSlot(), new ActiveBeltSelection(ItemStack.EMPTY, s.beltSlot(), s.hotbarSlot(),
++                    s.borrowedItem(), s.previousStack().copy(), s.automaticToolSelection()));
++        }
++        returnAllBorrowed(player);
++    }
++
+     private static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) {
+         return AUTO_RETURN_SETTINGS.getOrDefault(player.getUUID(), Map.of()).getOrDefault(beltSlot, true);
+     }
+@@ -330,6 +373,7 @@ public class UniversalUtilityBelt implements ModInitializer {
+             selections.remove(active.hotbarSlot());
+             if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+         }
++        saveSelections(player);
+         player.containerMenu.broadcastChanges();
+     }
+ 
+@@ -413,6 +457,7 @@ public class UniversalUtilityBelt implements ModInitializer {
+         ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(targetSlot));
+         player.getInventory().setChanged();
+         active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection));
++        saveSelections(player);
+         player.containerMenu.broadcastChanges();
+     }
+ 
+@@ -486,6 +531,8 @@ public class UniversalUtilityBelt implements ModInitializer {
+ 
+         ServerTickEvents.END_SERVER_TICK.register(server ->
+                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
++        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
++                server.execute(() -> restoreSelections(handler.player)));
+         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                 server.execute(() -> {
+                     ServerPlayer player = handler.player;
