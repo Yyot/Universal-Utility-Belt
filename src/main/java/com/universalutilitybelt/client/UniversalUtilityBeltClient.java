@@ -614,9 +614,45 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS);
     }
 
+    /**
+     * Select the fastest suitable tool. When tools are within 5% of the fastest
+     * mining speed, prefer the one with more durability remaining so a nearly
+     * broken tool is not chosen over a practically equivalent replacement.
+     */
     public static int findBestTool(BeltInventory belt, BlockState state) {
+        if (belt == null || state == null) return -1;
+
+        float fastestSpeed = 0.0F;
         for (int i = 0; i < belt.getContainerSize(); i++) {
-            if (isSuitableTool(belt.getItem(i), state)) return i;
+            ItemStack candidate = belt.getItem(i);
+            if (!isSuitableTool(candidate, state)) continue;
+            fastestSpeed = Math.max(fastestSpeed, candidate.getDestroySpeed(state));
         }
-        return -1;
+        if (fastestSpeed <= 0.0F) return -1;
+
+        float comparableSpeedFloor = fastestSpeed * 0.95F;
+        int bestSlot = -1;
+        float bestDurability = -1.0F;
+
+        for (int i = 0; i < belt.getContainerSize(); i++) {
+            ItemStack candidate = belt.getItem(i);
+            if (!isSuitableTool(candidate, state)) continue;
+
+            float speed = candidate.getDestroySpeed(state);
+            if (speed < comparableSpeedFloor) continue;
+
+            float durability = getRemainingDurability(candidate);
+            if (bestSlot < 0 || durability > bestDurability) {
+                bestSlot = i;
+                bestDurability = durability;
+            }
+        }
+        return bestSlot;
+    }
+
+    /** Non-damageable tools are treated as having full durability. */
+    private static float getRemainingDurability(ItemStack stack) {
+        int maxDamage = stack.getMaxDamage();
+        if (maxDamage <= 0) return 1.0F;
+        return Math.max(0.0F, (float) (maxDamage - stack.getDamageValue()) / maxDamage);
     }}
