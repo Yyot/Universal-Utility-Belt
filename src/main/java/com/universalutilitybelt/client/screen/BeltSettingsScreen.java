@@ -23,7 +23,7 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
-    private Component powerLabel() { return Component.literal("⏻"); }
+    private Component powerLabel() { return Component.literal("⏻").withStyle(style -> style.withColor(BeltClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF5555)); }
     private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
@@ -52,14 +52,12 @@ public class BeltSettingsScreen extends Screen {
         int settingWidth = Math.min(90, Math.max(64, (width - 24 - powerWidth - settingGap * 3) / 3));
         int groupWidth = powerWidth + settingGap + settingWidth * 3 + settingGap * 2;
         int settingStart = center - groupWidth / 2;
-        Button powerButton = addRenderableWidget(Button.builder(powerLabel(), b -> {
+        addRenderableWidget(Button.builder(powerLabel(), b -> {
             boolean enabled = !BeltClientConfig.beltEnabled();
             BeltClientConfig.setBeltEnabled(enabled);
             sendUseOptions();
             b.setMessage(powerLabel());
-            b.setFGColor(enabled ? 0xFFFFFFFF : 0xFFFF5555);
         }).bounds(settingStart, 55, powerWidth, 20).build());
-        powerButton.setFGColor(BeltClientConfig.beltEnabled() ? 0xFFFFFFFF : 0xFFFF5555);
         int togglesStart = settingStart + powerWidth + settingGap;
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
