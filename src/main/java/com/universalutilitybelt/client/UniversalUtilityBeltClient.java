@@ -7,15 +7,15 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
-import dev.emi.trinkets.api.TrinketsApi;
-import dev.emi.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -38,7 +38,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
-        ItemStack equipped = TrinketsApi.getTrinketComponent(client.player).map(component -> {
+        ItemStack equipped = java.util.Optional.ofNullable(TrinketsApi.getAttachment(client.player)).map(component -> {
             var groups = component.getInventory();
             var legs = groups.get("legs");
             if (legs == null) return ItemStack.EMPTY;
@@ -46,8 +46,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return beltSlot != null && beltSlot.size() > 0 ? beltSlot.getItem(0) : ItemStack.EMPTY;
         }).orElse(ItemStack.EMPTY);
         if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
-        for (ItemStack stack : client.player.getInventory().items) if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
-        for (ItemStack stack : client.player.getInventory().offhand) if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
+        for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = client.player.getInventory().getItem(i);
+            if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
+        }
         return null;
     }
 
@@ -65,18 +67,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             while (CYCLE_MODE.consumeClick()) {
                 mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
-                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()), true);
+                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()));
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 enabled = !enabled;
-                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"), true);
+                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
             }
             if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
         });
     }
 
     private static void tickAutomatic(Minecraft client) {
-        if (client.player == null || client.level == null || client.screen != null) return;
+        if (client.player == null || client.level == null || client.getScreen() != null) return;
         if (autoCooldown > 0) { autoCooldown--; return; }
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
         if (hit.getBlockPos().equals(lastTarget)) return;
