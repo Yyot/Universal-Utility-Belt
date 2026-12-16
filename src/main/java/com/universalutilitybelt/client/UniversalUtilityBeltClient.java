@@ -63,6 +63,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
+    private static int spyglassHoldTicks = 0;
     private static int pendingToolUseSlot = -1;
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
@@ -218,8 +219,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
     }
 
-    private static boolean isDirtToolTarget(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK);
+    private static boolean isHoeTarget(BlockState state) {
+        return state.is(BlockTags.HOE_TILLABLE);
+    }
+
+    private static boolean isShovelTarget(BlockState state) {
+        return state.is(BlockTags.SHOVEL_FLATTENABLE);
     }
 
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
@@ -228,11 +233,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             BlockState state = client.level.getBlockState(hit.getBlockPos());
             for (int i = 0; i < belt.getContainerSize(); i++) {
                 ItemStack tool = belt.getItem(i);
-                if (isDirtToolTarget(state)) {
-                    if (BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.SHOVELS)) return i;
-                    if (!BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.HOES)) return i;
+                if (BeltClientConfig.dirtRightClickShovel()) {
+                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state)) return i;
+                } else {
+                    if (tool.is(ItemTags.HOES) && isHoeTarget(state)) return i;
                 }
-                if (tool.is(ItemTags.HOES) && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
+                if (tool.is(ItemTags.HOES) && !isHoeTarget(state)
+                        && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
                 if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return i;
@@ -264,6 +271,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         ItemStack mainHand = client.player.getMainHandItem();
 
         if (!held) {
+            spyglassHoldTicks = 0;
             if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
                 ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
             }
@@ -272,7 +280,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        if (!BeltClientConfig.spyglass()) return;
+        if (!BeltClientConfig.spyglass()) {
+            spyglassHoldTicks = 0;
+            return;
+        }
+
+        // Give right-click tool actions priority, and only borrow the spyglass
+        // after the configured hold delay has elapsed.
+        if (hasBeltToolTarget(client) || pendingToolUseSlot >= 0) {
+            spyglassHoldTicks = 0;
+            return;
+        }
+        spyglassHoldTicks++;
+        if (spyglassHoldTicks < BeltClientConfig.spyglassDelayTicks()) return;
+
         if (client.player.isUsingItem()) {
             if (mainHand.is(Items.SPYGLASS)) {
                 spyglassUseStarted = true;
@@ -288,11 +309,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (mainHand.is(Items.SPYGLASS)) spyglassUseStarted = true;
             return;
         }
-
-        // A valid belt-tool target takes priority over the spyglass. This keeps
-        // right-click tilling, stripping, brushing and shearing from being
-        // swallowed by the spyglass hold-to-zoom handler.
-        if (hasBeltToolTarget(client) || pendingToolUseSlot >= 0) return;
 
         BeltInventory belt = findBelt(client);
         if (belt == null) return;
@@ -316,10 +332,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 ItemStack tool = belt.getItem(i);
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return true;
-                if (isDirtToolTarget(state)
-                        && ((BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.SHOVELS))
-                        || (!BeltClientConfig.dirtRightClickShovel() && tool.is(ItemTags.HOES)))) return true;
-                if (tool.is(ItemTags.HOES) && state.is(BlockTags.MINEABLE_WITH_HOE)) return true;
+                if (BeltClientConfig.dirtRightClickShovel()) {
+                    if (tool.is(ItemTags.SHOVELS) && isShovelTarget(state)) return true;
+                } else {
+                    if (tool.is(ItemTags.HOES) && isHoeTarget(state)) return true;
+                }
+                if (tool.is(ItemTags.HOES) && !isHoeTarget(state)
+                        && state.is(BlockTags.MINEABLE_WITH_HOE)) return true;
                 if (tool.is(Items.BRUSH) && state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK)) return true;
             }
         }
