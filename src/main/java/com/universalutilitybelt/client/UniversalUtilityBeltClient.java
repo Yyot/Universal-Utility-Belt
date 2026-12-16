@@ -346,20 +346,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // With an item in hand, only borrow from ordinary tools/weapons whose
-        // right-click action has no target while aiming into air. Consumables,
-        // projectiles, buckets, block items, and other usable items stay in hand.
-        if (pendingSpyglassSlot < 0 && !mainHand.isEmpty()
-                && !(mainHand.is(ItemTags.AXES) || mainHand.is(ItemTags.PICKAXES)
-                || mainHand.is(ItemTags.SWORDS) || mainHand.is(ItemTags.SHOVELS)
-                || mainHand.is(ItemTags.HOES) || mainHand.is(Items.SHEARS)
-                || mainHand.is(Items.BRUSH))) {
-            spyglassHoldTicks = 0;
-            return;
-        }
-
-        // Never cancel an item-use action. Eating, drinking, drawing a bow,
-        // charging a crossbow, using a shield, etc. always finish normally.
+        // The spyglass may be borrowed with any held item, but only while
+        // aiming into air (MISS). If vanilla has started an item-use action,
+        // let it complete first: eating, drinking, bows, shields, etc. must
+        // never be interrupted by the belt spyglass.
         if (client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS)) {
             spyglassHoldTicks = 0;
             return;
