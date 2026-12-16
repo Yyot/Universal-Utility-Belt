@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.entity.item.ItemEntity;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ModInitializer;
@@ -211,7 +212,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // If the radial graph has no compatible/empty slot, preserve the remainder in inventory.
         if (!activeStack.isEmpty()) {
             player.getInventory().add(activeStack);
-            if (!activeStack.isEmpty()) player.spawnAtLocation(activeStack);
+            if (!activeStack.isEmpty()) player.level().addFreshEntity(new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), activeStack));
         }
     }
 
@@ -322,7 +323,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapHotbarTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(ToggleActiveBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot(), false)));
+                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot(), payload.takeWholeStack())));
 
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(UniversalUtilityBelt::clearActiveIfHotbarChanged));
