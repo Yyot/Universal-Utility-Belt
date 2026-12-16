@@ -3,6 +3,7 @@ package com.universalutilitybelt.client.screen;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
+import com.universalutilitybelt.network.SetUseOptionsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,6 +22,13 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
+    private Component toolUseLabel() { return Component.literal("Belt Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
+    private Component spyglassLabel() { return Component.literal("Belt Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
+    private void sendUseOptions() {
+        if (Minecraft.getInstance().player != null)
+            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass()));
+    }
+
     private Component slotLabel(int slot, ItemStack stack) {
         if (stack.isEmpty()) return Component.literal((slot + 1) + ". Empty");
         String status = BeltClientConfig.autoReturn(slot) ? "ON" : "OFF";
@@ -30,9 +38,19 @@ public class BeltSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int startY = Math.max(34, height / 2 - 112);
+        int startY = Math.max(70, height / 2 - 96);
         // Tighten the rows on short screens so the Done button stays visible.
-        int rowStep = Math.min(22, (height - startY - 24) / 9);
+        int rowStep = Math.min(18, (height - startY - 24) / 9);
+        Button toolUseButton = addRenderableWidget(Button.builder(toolUseLabel(), b -> {
+            BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
+            sendUseOptions();
+            b.setMessage(toolUseLabel());
+        }).bounds(center - 145, 30, 140, 18).build());
+        Button spyglassButton = addRenderableWidget(Button.builder(spyglassLabel(), b -> {
+            BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
+            sendUseOptions();
+            b.setMessage(spyglassLabel());
+        }).bounds(center + 5, 30, 140, 18).build());
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -54,7 +72,7 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Choose Auto Return separately for each occupied belt slot.");
+        Component hint = Component.literal("Toggle right-click tools and spyglass above; configure Auto Return per slot below.");
         g.text(font, hint, width / 2 - font.width(hint) / 2, 25, 0xFFCCCCCC, false);
     }
 
