@@ -630,7 +630,7 @@
     "firstperson_righthand": {
       "rotation": [
         0,
-        60,
+        -120,
         0
       ],
       "translation": [
