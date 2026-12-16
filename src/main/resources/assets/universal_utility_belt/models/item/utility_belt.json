@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "universal_utility_belt:item/utility_belt"
+  }
+}

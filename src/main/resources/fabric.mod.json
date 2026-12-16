@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "universal_utility_belt",
+  "version": "${version}",
+  "name": "Universal Utility Belt",
+  "description": "An equippable belt for non-combat utility tools.",
+  "authors": [
+    "Universal Utility Belt contributors"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.utilitybelt.UniversalUtilityBelt"
+    ],
+    "client": [
+      "dev.utilitybelt.client.BeltClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "trinkets_updated": ">=4.3.1"
+  }
+}

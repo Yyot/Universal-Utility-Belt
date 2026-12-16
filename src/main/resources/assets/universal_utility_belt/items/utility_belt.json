@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "universal_utility_belt:item/utility_belt"
+  }
+}
