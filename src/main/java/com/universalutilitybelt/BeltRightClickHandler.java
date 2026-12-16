@@ -7,6 +7,9 @@ import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.server.level.ServerPlayer;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +31,16 @@ import net.minecraft.world.phys.BlockHitResult;
  * logical server, so durability and item components are written back in place.
  */
 public final class BeltRightClickHandler {
+    private static final Map<UUID, Boolean> TOOL_USE_ENABLED = new ConcurrentHashMap<>();
     private BeltRightClickHandler() {}
+
+    public static void setOptions(ServerPlayer player, boolean toolUse, boolean spyglass) {
+        TOOL_USE_ENABLED.put(player.getUUID(), toolUse);
+    }
+
+    private static boolean toolUseEnabled(net.minecraft.world.entity.player.Player player) {
+        return TOOL_USE_ENABLED.getOrDefault(player.getUUID(), true);
+    }
 
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
         var attachment = TrinketsApi.getAttachment(player);
@@ -80,7 +92,7 @@ public final class BeltRightClickHandler {
 
     public static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit);
             if (slot < 0) return InteractionResult.PASS;
@@ -100,7 +112,7 @@ public final class BeltRightClickHandler {
         });
 
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !isShearableTarget(entity))
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player) || !isShearableTarget(entity))
                 return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findShears(belt);
