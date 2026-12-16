@@ -4,6 +4,7 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
+import com.universalutilitybelt.network.DepositHeldItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -17,6 +18,8 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BucketItem;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ModInitializer;
@@ -121,6 +124,41 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
+    private static boolean isBucketStack(ItemStack stack) {
+        return !stack.isEmpty() && (stack.getItem() instanceof BucketItem || stack.is(Items.MILK_BUCKET));
+    }
+
+    private static void depositHeldItem(ServerPlayer player) {
+        ActiveBeltSelection active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null) {
+            deactivateBeltItem(player, active);
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
+            return;
+        }
+
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        if (held.isEmpty()) return;
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
+            return;
+        }
+
+        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, held)) {
+                inventory.setItem(i, held.copy());
+                player.getInventory().setItem(selected, ItemStack.EMPTY);
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
+                return;
+            }
+        }
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
+    }
+
     // Automatic mining selection keeps its original swap behavior; radial selection uses the active-slot path below.
     private static void selectBeltItem(ServerPlayer player, int slot) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
@@ -131,6 +169,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (utility.isEmpty() || !inventory.canPlaceItem(slot, utility)) return;
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
+        if (isBucketStack(held)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
+            return;
+        }
         if (held.getItem() instanceof UtilityBeltItem) return;
         inventory.setItem(slot, held.copy());
         player.getInventory().setItem(selected, utility.copy());
@@ -164,7 +206,26 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack utility = beltInventory.getItem(slot);
         if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
         int selected = active == null ? player.getInventory().getSelectedSlot() : active.hotbarSlot();
-        ItemStack previous = active == null ? player.getInventory().getItem(selected).copy() : active.previousStack().copy();
+        ItemStack held = player.getInventory().getItem(selected);
+        if (active == null && isBucketStack(held)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Deposit your bucket with Ctrl+B before selecting another belt item."), true);
+            return;
+        }
+        if (active == null && isBucketStack(utility)) {
+            if (!held.isEmpty() && !beltInventory.canPlaceItem(slot, held)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Make room in your belt before equipping this bucket."), true);
+                return;
+            }
+            // Buckets are deliberately not tracked as active belt items: the bucket
+            // remains in the player's hand after filling/emptying. The displaced
+            // held stack, if any, occupies the bucket's former belt slot.
+            beltInventory.setItem(slot, held.copy());
+            player.getInventory().setItem(selected, utility.copy());
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            return;
+        }
+        ItemStack previous = active == null ? held.copy() : active.previousStack().copy();
         if (active != null) syncActiveItemToBelt(active, player);
         // Move the stack out of the belt while it is acting as the real held stack.
         // It is returned to this exact slot, with all use/durability changes, on deactivation.
@@ -185,6 +246,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
                 .register(output -> output.accept(UTILITY_BELT));
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapHotbarToolPayload.TYPE, SwapHotbarToolPayload.CODEC);
@@ -192,6 +254,8 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> openBelt(context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(DepositHeldItemPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> depositHeldItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> selectBeltItem(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(SwapInventoryToolPayload.TYPE, (payload, context) ->
