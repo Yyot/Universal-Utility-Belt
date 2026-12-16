@@ -19,7 +19,7 @@ jobs:
           java-version: '25'
 
       - name: Set up Gradle dependency cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.9.4'
 
@@ -40,7 +40,7 @@ jobs:
 
       - name: Upload mod JAR
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: UniversalUtilityBelt
           path: build/libs/*.jar
