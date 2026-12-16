@@ -20,9 +20,10 @@ jobs:
           java-version: '25'
 
       - name: Build mod
-        run: chmod +x gradlew && ./gradlew build
+        run: chmod +x gradlew && ./gradlew clean build --stacktrace
 
       - name: Upload mod JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: UniversalUtilityBelt
