@@ -140,7 +140,10 @@ public final class BeltRightClickHandler {
         // Some BlockItems (notably crop seeds) produce a placement state even
         // when the clicked support block is invalid. Check survival as well,
         // otherwise seeds aimed at dirt incorrectly suppress the belt hoe.
-        return placementState != null && placementState.canSurvive(level, context.getPlacementPos());
+        net.minecraft.core.BlockPos placementPos = context.replacingClickedOnBlock()
+                ? context.getClickedPos()
+                : context.getClickedPos().relative(context.getClickedFace());
+        return placementState != null && placementState.canSurvive(level, placementPos);
     }
 
     private static boolean isShearableTarget(Entity entity) {
