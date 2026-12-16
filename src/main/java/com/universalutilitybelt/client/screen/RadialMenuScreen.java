@@ -66,7 +66,7 @@ public class RadialMenuScreen extends Screen {
                     activeHotbarSlot = -1;
                     activeStack = ItemStack.EMPTY;
                 } else if (!inventory.getItem(i).isEmpty()) {
-                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i));
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     ItemStack chosen = inventory.getItem(i);
                     // The selected item is now cached as the live held stack on the
                     // server, so keep its radial slot visually empty for every item.
