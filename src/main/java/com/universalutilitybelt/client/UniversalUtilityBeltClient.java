@@ -70,6 +70,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static Item lastProjectileItem = null;
     private static int lastProjectileCount = -1;
     private static int projectileQuietTicks = 0;
+    private static boolean projectileWasConsumed = false;
+    private static final int MIN_PROJECTILE_QUIET_TICKS = 20;
     private static int pendingToolUseSlot = -1;
     private static Item pendingToolUseExpectedItem = null;
     private static boolean pendingToolUseBorrowed = false;
@@ -346,6 +348,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             lastProjectileItem = null;
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
+            projectileWasConsumed = false;
             if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
                 ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
             }
@@ -359,6 +362,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             lastProjectileItem = null;
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
+            projectileWasConsumed = false;
             return;
         }
 
@@ -370,11 +374,24 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (holdingProjectile) {
             Item projectileItem = mainHand.getItem();
             int projectileCount = mainHand.getCount();
-            if (projectileItem != lastProjectileItem || projectileCount != lastProjectileCount) {
+            if (projectileItem != lastProjectileItem) {
+                // Establish a baseline first. Merely holding eggs/snowballs
+                // must not start the quiet timer before the first throw.
                 lastProjectileItem = projectileItem;
                 lastProjectileCount = projectileCount;
                 projectileQuietTicks = 0;
+                projectileWasConsumed = false;
+            } else if (projectileCount != lastProjectileCount) {
+                // A changed stack count is an actual throw. Restart the
+                // quiet period every time another projectile is consumed.
+                lastProjectileCount = projectileCount;
+                projectileQuietTicks = 0;
+                projectileWasConsumed = true;
             }
+        } else if (lastProjectileItem != null && lastProjectileCount > 0) {
+            // The final projectile may consume the whole stack, leaving an
+            // empty hand instead of a zero-count projectile stack.
+            projectileWasConsumed = true;
         }
 
         // Never borrow the spyglass while the crosshair is on a block or
@@ -389,8 +406,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // consumption. This is separate from the normal spyglass hold timer:
         // it starts only after the last egg/snowball/etc. has been thrown.
         if (holdingProjectile || lastProjectileItem != null) {
+            // Do not start counting until at least one projectile has actually
+            // been thrown. After a throw, require a full quiet second (or the
+            // configured delay if it is longer) so rapid repeated throws are
+            // not mistaken for the end of the sequence.
+            if (!projectileWasConsumed) {
+                spyglassHoldTicks = 0;
+                return;
+            }
             projectileQuietTicks++;
-            if (projectileQuietTicks < BeltClientConfig.spyglassDelayTicks()) {
+            int quietThreshold = Math.max(BeltClientConfig.spyglassDelayTicks(), MIN_PROJECTILE_QUIET_TICKS);
+            if (projectileQuietTicks < quietThreshold) {
                 spyglassHoldTicks = 0;
                 return;
             }
@@ -398,6 +424,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             lastProjectileItem = null;
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
+            projectileWasConsumed = false;
         }
 
         // Items with a sustained use animation (eating, blocking, drawing a
