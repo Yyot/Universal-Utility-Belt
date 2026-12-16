@@ -264,7 +264,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean isShovelTarget(BlockState state, Minecraft client, BlockHitResult hit) {
         return hit.getDirection() != net.minecraft.core.Direction.DOWN
                 && client.level.getBlockState(hit.getBlockPos().above()).isAir()
-                && state.is(BlockTags.SHOVEL_FLATTENABLE);
+                && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM));
     }
 
     private static int findRightClickTool(BeltInventory belt, Minecraft client) {
