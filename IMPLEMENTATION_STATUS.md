@@ -55,6 +55,6 @@
 
 ## Crop harvest tool stability
 
-- Implemented: a 12-tick grace period prevents the farmland beneath a just-harvested crop from triggering an immediate shovel swap while attack remains held.
-- Protection clears when attack is released, the crosshair leaves the protected soil, or the grace period expires.
+- Implemented: after a crop is targeted, a 12-tick grace period suppresses ALL automatic tool swaps, regardless of which block the crosshair lands on after the crop breaks.
+- Protection clears when attack is released or the grace period expires; brief crosshair misses do not cancel it.
 - Needs in-game testing: harvest mature crops while holding attack and confirm the hoe stays selected; then deliberately mine nearby dirt/farmland and confirm shovel selection still works.
