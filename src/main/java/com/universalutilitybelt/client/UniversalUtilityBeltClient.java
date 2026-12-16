@@ -76,9 +76,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static Item pendingToolUseExpectedItem = null;
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
-    // Keep projectile use reserved until right-click is released. The final
-    // throw empties the stack, so the held input must still block belt shears.
-    private static boolean projectileUseHeld = false;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -202,17 +199,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         boolean held = client.options.keyUse.isDown();
         ItemStack heldStack = client.player.getMainHandItem();
 
-        // A projectile stack can become empty on the final throw while the
-        // player is still holding right-click. Keep that input reserved until
-        // release so targeting a sheep cannot activate belt shears.
-        if (!held) projectileUseHeld = false;
-        else if (isRightClickProjectile(heldStack)) projectileUseHeld = true;
-
         // Never swap in a belt tool while the player is actively using an item
         // (shield blocking, eating, drinking, drawing a bow, etc.). Throwable
-        // items also own right-click, including the empty-hand window after
-        // the final projectile is consumed.
-        if (client.player.isUsingItem() || isRightClickProjectile(heldStack) || projectileUseHeld) {
+        // items also own right-click, even though their use animation is brief.
+        if (client.player.isUsingItem() || isRightClickProjectile(heldStack)) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
