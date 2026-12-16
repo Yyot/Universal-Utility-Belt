@@ -1,0 +1,56 @@
+package com.universalutilitybelt.client.screen;
+
+import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.network.SelectBeltSlotPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
+public class RadialMenuScreen extends Screen {
+    private final BeltInventory inventory;
+    private static final int RADIUS = 82;
+    private static final int BOX = 38;
+    public RadialMenuScreen(BeltInventory inventory) { super(Component.translatable("screen.universalutilitybelt.radial")); this.inventory = inventory; }
+    @Override public boolean isPauseScreen() { return false; }
+
+    private int centerX() { return this.width / 2; }
+    private int centerY() { return this.height / 2; }
+    private int xFor(int slot) { return slot == 8 ? centerX() - BOX / 2 : centerX() + (int)(Math.cos(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
+    private int yFor(int slot) { return slot == 8 ? centerY() - BOX / 2 : centerY() + (int)(Math.sin(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        graphics.fill(centerX() - 3, centerY() - 3, centerX() + 3, centerY() + 3, 0xFFB68B45);
+        graphics.text(this.font, this.title, centerX() - this.font.width(this.title) / 2, centerY() - RADIUS - 42, 0xFFFFFFFF, true);
+        for (int i = 0; i < 9; i++) {
+            int x = xFor(i), y = yFor(i);
+            graphics.fill(x, y, x + BOX, y + BOX, 0xDD202020);
+            graphics.fill(x, y, x + BOX, y + 1, 0xFFE0B96A);
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty()) {
+                graphics.item(stack, x + 11, y + 3);
+                graphics.text(this.font, stack.getHoverName(), x + 3, y + 23, 0xFFFFFFFF, false);
+            } else {
+                graphics.text(this.font, "-", x + 17, y + 14, 0xFF777777, false);
+            }
+        }
+        Component hint = Component.translatable("screen.universalutilitybelt.radial_hint");
+        graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
+    }
+
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        int mx = (int) event.x(), my = (int) event.y();
+        for (int i = 0; i < 9; i++) {
+            int x = xFor(i), y = yFor(i);
+            if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
+                if (!inventory.getItem(i).isEmpty()) ClientPlayNetworking.send(new SelectBeltSlotPayload(i));
+                this.onClose();
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+}

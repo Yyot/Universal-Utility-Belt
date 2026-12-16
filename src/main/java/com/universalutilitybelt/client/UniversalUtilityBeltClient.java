@@ -1,0 +1,105 @@
+package com.universalutilitybelt.client;
+
+import com.universalutilitybelt.UniversalUtilityBelt;
+import com.universalutilitybelt.client.screen.BeltScreen;
+import com.universalutilitybelt.client.screen.RadialMenuScreen;
+import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.item.UtilityBeltItem;
+import com.universalutilitybelt.network.OpenBeltPayload;
+import com.universalutilitybelt.network.SelectBeltSlotPayload;
+import dev.emi.trinkets.api.TrinketsApi;
+import dev.emi.trinkets.api.TrinketInventory;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.InputConstants;
+
+public class UniversalUtilityBeltClient implements ClientModInitializer {
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
+    public static KeyMapping OPEN_BELT, RADIAL_MENU, CYCLE_MODE, TOGGLE_ENABLED;
+    public enum Mode { AUTOMATIC, MANUAL, PASSIVE }
+    private static Mode mode = Mode.AUTOMATIC;
+    private static boolean enabled = true;
+    private static int autoCooldown = 0;
+    private static BlockPos lastTarget = null;
+
+    private static BeltInventory findBelt(Minecraft client) {
+        if (client.player == null) return null;
+        ItemStack equipped = TrinketsApi.getTrinketComponent(client.player).map(component -> {
+            var groups = component.getInventory();
+            var legs = groups.get("legs");
+            if (legs == null) return ItemStack.EMPTY;
+            TrinketInventory beltSlot = legs.get("belt");
+            return beltSlot != null && beltSlot.size() > 0 ? beltSlot.getItem(0) : ItemStack.EMPTY;
+        }).orElse(ItemStack.EMPTY);
+        if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
+        for (ItemStack stack : client.player.getInventory().items) if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
+        for (ItemStack stack : client.player.getInventory().offhand) if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
+        return null;
+    }
+
+    @Override public void onInitializeClient() {
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"), BeltScreen::new);
+        OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
+        RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
+        CYCLE_MODE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.cycle_mode", InputConstants.KEY_G, CATEGORY));
+        TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (RADIAL_MENU.consumeClick()) {
+                if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+            }
+            while (CYCLE_MODE.consumeClick()) {
+                mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
+                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("mode.universalutilitybelt." + mode.name().toLowerCase()), true);
+            }
+            while (TOGGLE_ENABLED.consumeClick()) {
+                enabled = !enabled;
+                if (client.player != null) client.player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"), true);
+            }
+            if (enabled && mode == Mode.AUTOMATIC) tickAutomatic(client);
+        });
+    }
+
+    private static void tickAutomatic(Minecraft client) {
+        if (client.player == null || client.level == null || client.screen != null) return;
+        if (autoCooldown > 0) { autoCooldown--; return; }
+        if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) { lastTarget = null; return; }
+        if (hit.getBlockPos().equals(lastTarget)) return;
+        lastTarget = hit.getBlockPos();
+        BlockState state = client.level.getBlockState(hit.getBlockPos());
+        BeltInventory belt = findBelt(client);
+        if (belt == null) return;
+        if (client.player.getMainHandItem().isCorrectToolForDrops(state)) return;
+        int best = findBestTool(belt, state);
+        if (best >= 0) { ClientPlayNetworking.send(new SelectBeltSlotPayload(best)); autoCooldown = 8; }
+    }
+
+    public static int findBestTool(BeltInventory belt, BlockState state) {
+        for (int i = 0; i < belt.getContainerSize(); i++) {
+            ItemStack stack = belt.getItem(i);
+            if (stack.isEmpty()) continue;
+            if (stack.isCorrectToolForDrops(state)) return i;
+            if (state.is(BlockTags.MINEABLE_WITH_AXE) && stack.is(ItemTags.AXES)) return i;
+            if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) && stack.is(ItemTags.PICKAXES)) return i;
+            if (state.is(BlockTags.MINEABLE_WITH_SHOVEL) && stack.is(ItemTags.SHOVELS)) return i;
+            if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES)) return i;
+            if (state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS)) return i;
+        }
+        return -1;
+    }
+}
