@@ -29,7 +29,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
-import org.lwjgl.glfw.GLFW;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -79,8 +78,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_BELT.consumeClick()) {
-                if (GLFW.glfwGetKey(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                        || GLFW.glfwGetKey(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS) {
+                if (InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_LCONTROL)
+                        || InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_RCONTROL)) {
                     ClientPlayNetworking.send(new DepositHeldItemPayload());
                 }
                 else ClientPlayNetworking.send(new OpenBeltPayload());
