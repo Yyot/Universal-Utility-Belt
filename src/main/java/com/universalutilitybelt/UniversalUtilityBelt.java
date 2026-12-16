@@ -556,6 +556,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                     ServerPlayer player = handler.player;
                     returnAllBorrowed(player);
                     AUTO_RETURN_SETTINGS.remove(player.getUUID());
+                    BeltRightClickHandler.clearOptions(player);
                 }));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (entity instanceof ServerPlayer player) returnAllBorrowed(player);
