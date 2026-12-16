@@ -23,6 +23,7 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
+    private Component powerLabel() { return Component.literal("⏻"); }
     private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
@@ -31,7 +32,7 @@ public class BeltSettingsScreen extends Screen {
     }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
-            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+            ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
     }
 
     private Component slotLabel(int slot, ItemStack stack) {
@@ -47,23 +48,34 @@ public class BeltSettingsScreen extends Screen {
         // Tighten the rows on short screens so the Done button stays visible.
         int rowStep = Math.min(18, (height - startY - 24) / 9);
         int settingGap = 3;
-        int settingWidth = Math.min(96, Math.max(72, (width - 24 - settingGap * 2) / 3));
-        int settingStart = center - (settingWidth * 3 + settingGap * 2) / 2;
+        int powerWidth = 22;
+        int settingWidth = Math.min(90, Math.max(64, (width - 24 - powerWidth - settingGap * 3) / 3));
+        int groupWidth = powerWidth + settingGap + settingWidth * 3 + settingGap * 2;
+        int settingStart = center - groupWidth / 2;
+        Button powerButton = addRenderableWidget(Button.builder(powerLabel(), b -> {
+            boolean enabled = !BeltClientConfig.beltEnabled();
+            BeltClientConfig.setBeltEnabled(enabled);
+            sendUseOptions();
+            b.setMessage(powerLabel());
+            b.setFGColor(enabled ? 0xFFFFFFFF : 0xFFFF5555);
+        }).bounds(settingStart, 55, powerWidth, 20).build());
+        powerButton.setFGColor(BeltClientConfig.beltEnabled() ? 0xFFFFFFFF : 0xFFFF5555);
+        int togglesStart = settingStart + powerWidth + settingGap;
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
             sendUseOptions();
             b.setMessage(toolUseLabel());
-        }).bounds(settingStart, 55, settingWidth, 20).build());
+        }).bounds(togglesStart, 55, settingWidth, 20).build());
         addRenderableWidget(Button.builder(spyglassLabel(), b -> {
             BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
             sendUseOptions();
             b.setMessage(spyglassLabel());
-        }).bounds(settingStart + settingWidth + settingGap, 55, settingWidth, 20).build());
+        }).bounds(togglesStart + settingWidth + settingGap, 55, settingWidth, 20).build());
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
             sendUseOptions();
             b.setMessage(dirtToolLabel());
-        }).bounds(settingStart + (settingWidth + settingGap) * 2, 55, settingWidth, 20).build());
+        }).bounds(togglesStart + (settingWidth + settingGap) * 2, 55, settingWidth, 20).build());
         addRenderableWidget(new AbstractSliderButton(center - 100, 76, 200, 18,
                 spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
             @Override protected void updateMessage() {
@@ -95,7 +107,7 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Toggle right-click tools, choose hoe or shovel, set spyglass delay, and configure Auto Return below.");
+        Component hint = Component.literal("Power off to pause belt automation while building. Configure right-click tools, spyglass, and Auto Return below.");
         g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
     }
 
