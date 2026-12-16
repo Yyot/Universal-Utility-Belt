@@ -20,8 +20,6 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 132; // smaller than player inventory (166)
     }
 
     @Override
@@ -35,7 +33,7 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         // 26.4: render background via GuiGraphicsExtractor
-        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight, 176, 132);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, 132, this.imageWidth, 132, 176, 132);
         super.extractRenderState(graphics);
     }
 }
