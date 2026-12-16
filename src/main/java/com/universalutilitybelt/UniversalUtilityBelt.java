@@ -223,6 +223,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack held = player.getInventory().getItem(selected);
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
 
+        // Only items borrowed from this belt can be returned through the radial
+        // menu. Ordinary inventory items remain ordinary inventory items.
+        CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
+        String trackingId = heldData == null ? "" : heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return;
+        ActiveBeltSelection borrowed = null;
+        for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
+        }
+        if (borrowed == null) return;
+
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
@@ -234,39 +245,23 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // The radial menu supports ordinary inventory items as well as borrowed
-        // belt tools. If this is a borrowed item, detach its tracking record and
-        // restore the stack that was displaced when it was originally selected.
-        CustomData heldData = held.get(DataComponents.CUSTOM_DATA);
-        String trackingId = heldData == null ? "" : heldData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
-        ActiveBeltSelection borrowed = null;
-        if (!trackingId.isEmpty()) {
-            for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
-                if (trackingId.equals(candidate.trackingId())) { borrowed = candidate; break; }
-            }
-        }
-
         ItemStack deposited = held.copy();
-        if (!trackingId.isEmpty()) {
-            CustomData.update(DataComponents.CUSTOM_DATA, deposited, tag -> tag.remove(BORROWED_TRACKING_KEY));
-        }
+        CustomData.update(DataComponents.CUSTOM_DATA, deposited, tag -> tag.remove(BORROWED_TRACKING_KEY));
         beltInventory.setItem(beltSlot, deposited);
         player.getInventory().setItem(selected, ItemStack.EMPTY);
 
-        if (borrowed != null) {
-            Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
-            selections.remove(borrowed.hotbarSlot());
-            if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
-            if (player.getInventory().getItem(borrowed.hotbarSlot()).isEmpty()) {
-                player.getInventory().setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
-            } else {
-                giveOrDrop(player, borrowed.previousStack().copy());
-            }
-            saveSelections(player);
+        Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        selections.remove(borrowed.hotbarSlot());
+        if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+        if (player.getInventory().getItem(borrowed.hotbarSlot()).isEmpty()) {
+            player.getInventory().setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
+        } else {
+            giveOrDrop(player, borrowed.previousStack().copy());
         }
+        saveSelections(player);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into belt slot " + (beltSlot + 1) + "."), true);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to belt slot " + (beltSlot + 1) + "."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
