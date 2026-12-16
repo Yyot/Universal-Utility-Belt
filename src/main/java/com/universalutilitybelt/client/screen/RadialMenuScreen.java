@@ -69,7 +69,7 @@ public class RadialMenuScreen extends Screen {
         }
         Component hint = carried.isEmpty()
                 ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Empty slots accept returned belt items only");
+                : Component.literal("Click an empty slot to return the held tool to its original belt slot");
         graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
     }
 
@@ -81,8 +81,7 @@ public class RadialMenuScreen extends Screen {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
                 if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
-                        && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)
-                        && inventory.canPlaceItem(i, carried)) {
+                        && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
                     return true;
