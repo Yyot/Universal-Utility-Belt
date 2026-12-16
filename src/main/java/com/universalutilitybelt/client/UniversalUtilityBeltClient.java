@@ -67,7 +67,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
-    private static BlockPos recentlyHarvestedCropSoil = null;
     private static int cropSoilProtectionTicks = 0;
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
@@ -516,39 +515,36 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Looking at a block alone must never switch the selected tool.
         if (!client.options.keyAttack.isDown()) {
             lastTarget = null;
-            recentlyHarvestedCropSoil = null;
             cropSoilProtectionTicks = 0;
             return;
         }
 
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            // A brief miss can occur between a crop breaking and the crosshair
+            // settling on the block behind it. Keep the harvest grace period
+            // alive while attack remains held.
             lastTarget = null;
-            recentlyHarvestedCropSoil = null;
-            cropSoilProtectionTicks = 0;
             return;
         }
 
         BlockPos targetPos = hit.getBlockPos();
         BlockState state = client.level.getBlockState(targetPos);
 
-        // Harvesting a crop can make the crosshair fall onto its farmland while
-        // attack is still held. Remember the crop's soil briefly so that this
-        // incidental target change does not immediately replace the hoe with
-        // a shovel. The protection expires quickly, allowing deliberate digging.
+        // While a crop is under the crosshair, arm a short harvest grace period.
+        // Once the crop breaks, suppress ALL automatic tool changes during that
+        // period, regardless of whether the crosshair lands on farmland, logs,
+        // stone, or another nearby block. This prevents the post-harvest target
+        // from pulling out a different tool while the player is still farming.
         if (state.getBlock() instanceof CropBlock) {
-            recentlyHarvestedCropSoil = targetPos.below().immutable();
             cropSoilProtectionTicks = 12;
         } else if (cropSoilProtectionTicks > 0) {
             cropSoilProtectionTicks--;
-            if (targetPos.equals(recentlyHarvestedCropSoil) && state.is(Blocks.FARMLAND)) {
+            if (cropSoilProtectionTicks > 0) {
                 lastTarget = targetPos;
                 if (autoCooldown > 0) autoCooldown--;
                 return;
             }
-            if (!targetPos.equals(recentlyHarvestedCropSoil) || cropSoilProtectionTicks == 0) {
-                recentlyHarvestedCropSoil = null;
-                cropSoilProtectionTicks = 0;
-            }
+            cropSoilProtectionTicks = 0;
         }
 
         if (autoCooldown > 0) { autoCooldown--; return; }
