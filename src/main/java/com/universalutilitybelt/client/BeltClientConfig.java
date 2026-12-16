@@ -11,6 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class BeltClientConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("universalutilitybelt.properties");
     private static final boolean[] AUTO_RETURN = new boolean[9];
+    private static boolean beltEnabled = true;
     private static boolean beltToolUse = true;
     private static boolean spyglass = true;
     private static boolean dirtRightClickShovel = false;
@@ -27,11 +28,13 @@ public final class BeltClientConfig {
         save();
     }
 
+    public static boolean beltEnabled() { return beltEnabled; }
     public static boolean beltToolUse() { return beltToolUse; }
     public static boolean spyglass() { return spyglass; }
     public static boolean dirtRightClickShovel() { return dirtRightClickShovel; }
     public static int spyglassDelayTicks() { return spyglassDelayTicks; }
 
+    public static void setBeltEnabled(boolean enabled) { beltEnabled = enabled; save(); }
     public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
     public static void setSpyglass(boolean enabled) { spyglass = enabled; save(); }
     public static void setDirtRightClickShovel(boolean enabled) { dirtRightClickShovel = enabled; save(); }
@@ -40,6 +43,7 @@ public final class BeltClientConfig {
     public static void load() {
         Properties p = new Properties();
         for (int i = 0; i < AUTO_RETURN.length; i++) AUTO_RETURN[i] = true;
+        beltEnabled = true;
         beltToolUse = true;
         spyglass = true;
         dirtRightClickShovel = false;
@@ -48,6 +52,7 @@ public final class BeltClientConfig {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
                 AUTO_RETURN[i] = Boolean.parseBoolean(p.getProperty("autoReturn." + i, "true"));
+            beltEnabled = Boolean.parseBoolean(p.getProperty("beltEnabled", "true"));
             beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
@@ -60,6 +65,7 @@ public final class BeltClientConfig {
         Properties p = new Properties();
         for (int i = 0; i < AUTO_RETURN.length; i++)
             p.setProperty("autoReturn." + i, Boolean.toString(AUTO_RETURN[i]));
+        p.setProperty("beltEnabled", Boolean.toString(beltEnabled));
         p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
         p.setProperty("spyglass", Boolean.toString(spyglass));
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
