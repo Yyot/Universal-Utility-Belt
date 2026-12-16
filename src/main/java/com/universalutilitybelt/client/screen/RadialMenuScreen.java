@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
+import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,6 +38,13 @@ public class RadialMenuScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         graphics.fill(centerX() - 3, centerY() - 3, centerX() + 3, centerY() + 3, 0xFFB68B45);
+        Minecraft client = Minecraft.getInstance();
+        ItemStack carried = client.player == null ? ItemStack.EMPTY
+                : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
+        if (!carried.isEmpty()) {
+            graphics.item(carried, centerX() - 8, centerY() - 8);
+            graphics.itemDecorations(this.font, carried, centerX() - 8, centerY() - 8);
+        }
         graphics.text(this.font, this.title, centerX() - this.font.width(this.title) / 2, centerY() - RADIUS - 42, 0xFFFFFFFF, true);
         for (int i = 0; i < 9; i++) {
             int x = xFor(i), y = yFor(i);
@@ -51,7 +59,11 @@ public class RadialMenuScreen extends Screen {
                 graphics.fill(x + 17, y + 17, x + 21, y + 21, 0xFF777777);
             }
         }
-        Component hint = Component.translatable("screen.universalutilitybelt.radial_hint");
+        ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
+                : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
+        Component hint = carried.isEmpty()
+                ? Component.translatable("screen.universalutilitybelt.radial_hint")
+                : Component.literal("Click an empty slot to deposit the held item");
         graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
     }
 
@@ -60,6 +72,13 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
+                ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
+                        : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
+                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()) {
+                    ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
+                    this.onClose();
+                    return true;
+                }
                 if (i == activeSlot) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = -1;
