@@ -15,6 +15,7 @@ import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
 import com.universalutilitybelt.network.RecoverCachedItemPayload;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
+import com.universalutilitybelt.network.SelectHotbarSlotPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
@@ -84,6 +85,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
+
+        ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().player != null && payload.slot() >= 0 && payload.slot() < 9)
+                        context.client().player.getInventory().setSelectedSlot(payload.slot());
+                }));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
