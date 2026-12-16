@@ -1,22 +1,74 @@
-# Universal Utility Belt (Minecraft Java 26.4 / Fabric)
+# Universal Utility Belt
 
-This project enables the existing `legs/belt` slot for players through `data/trinkets/entities/universalutilitybelt.json` and adds the Utility Belt item to `data/trinkets/tags/item/legs/belt.json`.
-Targets Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4, Java 25, Loom 1.19, and Gradle 9.9.4. Trinkets Updated 4.3.1+26.4 is required. 
+A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt, automatic tool selection, right-click tool actions, and a radial item selector.
 
-## Current implementation
-- Shaped recipe: 3 leather + 1 iron ingot (`LIL` / ` L `).
-- Nine-slot inventory stored in the belt stack's vanilla container component.
-- Inventory changes write back to the owning belt stack as they happen.
-- Belt inventory key (B) opens the server-side menu when the belt is equipped in `legs/belt` or is in the player's inventory/offhand. Equip it by dragging it into the `legs/belt` slot in the Trinkets inventory.
-- Radial selector key (R) opens a 9-position radial utility selector with item icons; clicking swaps the selected item into the main hand server-side. This means spyglass, fishing rod, buckets, brush, and flint-and-steel use their normal vanilla behavior once selected.
-- Mode key (G) cycles Automatic / Manual / Passive; toggle key (H) enables/disables belt automation. Automatic mode checks the targeted block and requests a matching tool from the belt.
-- Deny tag blocks combat items; allow tag supports additional utility and modded tools.
+## Requirements
 
-## Build on GitHub
-Upload the contents of this folder to a GitHub repository. The workflow in `.github/workflows/build.yml` runs Gradle 9.9.4 with Java 25 and uploads the resulting JAR as an Actions artifact.
+- Minecraft Java **26.4**
+- Java **25**
+- Fabric Loader **0.20.1+**
+- Fabric API **0.169.3+26.4**
+- Trinkets Updated **4.3.1+26.4** (required)
+- Cloth Config and Mod Menu are optional.
 
-## Known limitations requiring in-game verification
-- The item model now contains 3D wraparound belt geometry and is placed by Trinkets Updated's resource-pack rendering system. Exact alignment can still vary with player model/skin mods and needs in-game testing.
-- The client and server now query TrinketsApi for the equipped belt as well as scanning inventory/offhand.
-- Automatic mode and radial selection need multiplayer/in-game testing; no successful 26.4 build has been verified in this environment.
-- Modded tools work automatically when their item/block tags or `isCorrectToolForDrops` behavior are compatible.
+## Features
+
+- **Equippable belt:** Uses the `legs/belt` Trinkets Updated slot. The belt can also be used while carried in the player's inventory.
+- **Nine-slot storage:** Contents are stored in the belt ItemStack's vanilla container component and written back when inventory changes.
+- **Belt inventory screen:** Press **B** to open the belt inventory.
+- **Radial selector:** Press **R** to open the nine-position selector and borrow an item into the selected hotbar slot. Borrowed items return to the belt when put away, subject to Auto Return behavior.
+- **Automatic tool selection:** In Automatic mode, targeting a block can select a suitable tool from the belt when one is not already available.
+- **Right-click belt tools:** Belt-stored hoes, shovels, axes, brushes, and shears can perform supported right-click actions without permanently moving them into the hand. Dirt can be configured for hoe or shovel behavior.
+- **Spyglass support:** The belt can supply a spyglass while aiming into open air. Its delay is configurable; projectile throws receive an additional quiet period so repeated throws are not interrupted.
+- **Power switch:** The settings screen includes a master power button. Turning it off pauses automatic tool selection, belt right-click tools, and automatic spyglass activation while leaving manual inventory/radial access available.
+- **Per-slot Auto Return:** Configure whether each belt slot's borrowed item returns automatically.
+- **Punchy compatibility:** Includes an optional compatibility adjustment for belt rendering when Punchy is installed.
+- **Extensible item tags:** Datapack item tags control allowed and denied belt contents; vanilla utility tools are also accepted by built-in checks.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| **B** | Open belt inventory |
+| **R** | Open radial selector |
+| **G** | Cycle Automatic / Manual / Passive modes |
+| **H** | Toggle belt power |
+| **V** | Recover cached/borrowed items |
+| **K** | Open belt settings |
+
+Key bindings can be changed in Minecraft's Controls menu.
+
+## Crafting
+
+The shaped recipe uses three leather and one iron ingot:
+
+```
+LIL
+ L
+```
+
+## Configuration
+
+The settings screen provides:
+- Master belt power (also toggled with **H**).
+- Right-click tool use.
+- Spyglass activation.
+- Dirt right-click behavior (hoe or shovel).
+- Spyglass delay.
+- Auto Return per occupied belt slot.
+
+Client settings are saved in `config/universalutilitybelt.properties`.
+
+## Build
+
+The GitHub Actions workflow builds the project with Java 25 and Gradle 9.9.4 and uploads the resulting JAR as an artifact. For a local build, run:
+
+```bash
+./gradlew build
+```
+
+## Testing notes
+
+The project has been built successfully in GitHub Actions, but a successful build is not a substitute for in-game verification. Please test item return/persistence, bucket and map transformations, right-click priority, death/disconnect recovery, multiplayer synchronization, and model alignment with the resource packs and player-model mods you use.
+
+Modded tools depend on their item/block tags or Minecraft's correct-tool behavior.
