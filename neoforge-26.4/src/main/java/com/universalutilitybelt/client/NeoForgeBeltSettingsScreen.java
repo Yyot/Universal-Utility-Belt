@@ -33,7 +33,12 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         graphics.text(font, title, width / 2 - font.width(title) / 2, height / 2 - 58, 0xFFFFFFFF, true);
-        graphics.text(font, Component.translatable("settings.universalutilitybelt.inventory_first_hint"),
-                width / 2 - 100, height / 2 + 10, 0xFFB0B0B0, false);
+        Component hint = Component.translatable("settings.universalutilitybelt.auto_return_hint");
+        int maxWidth = Math.max(120, Math.min(280, width - 24));
+        int y = height / 2 + 8;
+        for (Component line : font.split(hint, maxWidth)) {
+            graphics.text(font, line, width / 2 - font.width(line) / 2, y, 0xFFB0B0B0, false);
+            y += font.lineHeight;
+        }
     }
 }
