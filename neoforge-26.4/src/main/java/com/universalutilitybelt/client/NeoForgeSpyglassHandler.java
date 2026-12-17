@@ -28,6 +28,11 @@ public final class NeoForgeSpyglassHandler {
         ItemStack mainHand = client.player.getMainHandItem();
 
         if (!NeoForgeClientEvents.powerEnabled()) {
+            if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                useStarted = true;
+                holdTicks = 0;
+                return;
+            }
             returnIfSafe(mainHand);
             holdTicks = 0;
             return;
