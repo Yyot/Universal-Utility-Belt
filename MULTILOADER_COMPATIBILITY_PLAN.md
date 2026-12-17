@@ -98,6 +98,26 @@ Investigate supported accessory APIs for each loader/version and design a narrow
 
 Minecraft 1.21.x and 26.x may differ in mappings, item components, registries, rendering, networking, and Java requirements. Keep version-specific compatibility isolated rather than spreading version checks through shared gameplay logic.
 
+## Source-boundary inventory (initial pass)
+
+A recursive tree and focused source inspection on the compatibility branch found the following integration boundaries:
+
+- `UniversalUtilityBelt.java`: Fabric mod entrypoint, registration, server lifecycle/tick/death/disconnect hooks, Fabric networking, persistent attachments, and direct Trinkets lookup of `legs/belt`.
+- `UtilityBeltItem.java`: directly implements Trinkets callback behavior and equips/reads the `legs/belt` inventory.
+- `BeltRightClickHandler.java`: Fabric block/entity use callbacks and direct Trinkets slot lookup.
+- `UniversalUtilityBeltClient.java`: Fabric client entrypoint, key mappings, client tick, client networking, menu registration, and Trinkets slot lookup.
+- `RadialMenuScreen.java`: directly sends Fabric client payloads. Its drawing/layout and interaction code are user-protected and must not be edited without approval.
+- `BeltScreen.java`, `BeltSettingsScreen.java`, and `BeltContainer.java`: existing inventory/settings UI and menu behavior. Treat as frozen during loader work unless the user explicitly authorizes a UI change.
+- `network/*Payload.java`: payload records use Minecraft custom-payload codecs; registration and send/receive plumbing are Fabric-specific in the current entrypoints.
+- `inventory/BeltInventory.java`: candidate common gameplay/data code; it uses vanilla item-container components and should be checked for 1.21.x versus 26.x API differences before sharing.
+- `client/compat/PunchyCompat.java` and the mixin configuration: client integration requiring separate compatibility review.
+
+### First-port recommendation
+
+Start by evaluating **NeoForge 26.3** as the first non-Fabric port: it shares the 26.x Java/toolchain family with the current 26.4 target, and Trinkets Updated publishes a 26.3 Fabric + NeoForge release. This is a recommendation for the first experiment, not a claim that the current source compiles there. Keep the existing Fabric 26.4 build as the baseline and do not switch its Trinkets version.
+
+Forge should be a separate adapter using a verified Forge-compatible accessory API (Curios is the leading candidate). Do not try to force Fabric/NeoForge Trinkets classes into Forge. For Fabric 1.21.1, evaluate the original Trinkets 3.10.0 API separately from Trinkets Updated.
+
 ## Suggested project layout (proposal only)
 
 The final Gradle layout should be selected after dependency/API research. A likely direction is:
@@ -138,7 +158,8 @@ A successful Gradle build proves compilation/package generation only. Each matri
 - [x] Record the existing implementation baseline and safety boundaries.
 - [x] Confirm requested Minecraft version labels and locate loader/accessory API releases for the requested families.
 - [ ] Verify exact Gradle plugin, mappings, dependency coordinates, and build compatibility for every matrix cell.
-- [ ] Map current source files into shared behavior and loader integration.
+- [x] Perform an initial source-boundary inventory without moving or editing runtime code.
+- [ ] Complete the call-site/API mapping and define the adapter interfaces.
 - [ ] Choose and prove a Gradle multi-loader/version strategy.
 - [ ] Implement and test one additional target before expanding the matrix.
 
