@@ -15,10 +15,21 @@ public final class NeoForgeNetwork {
     private record Borrowed(int beltSlot, int hotbarSlot, net.minecraft.world.item.ItemStack previousStack) {}
     private static final Map<UUID, Borrowed> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> POWER = new ConcurrentHashMap<>();
+    private static final Map<UUID, boolean[]> AUTO_RETURN = new ConcurrentHashMap<>();
+    private static final Map<UUID, ClientOptions> CLIENT_OPTIONS = new ConcurrentHashMap<>();
+    private static final Map<UUID, PermanentSlot> PERMANENT_SLOT = new ConcurrentHashMap<>();
+    private record ClientOptions(boolean beltToolUse, boolean spyglass, boolean dirtRightClickShovel) {}
+    private record PermanentSlot(boolean enabled, int slot) {}
     public static boolean isPowerEnabled(ServerPlayer player) { return POWER.getOrDefault(player.getUUID(), true); }
+    public static boolean isBeltToolUseEnabled(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).beltToolUse(); }
+    public static boolean isSpyglassEnabled(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).spyglass(); }
+    public static boolean useDirtShovel(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).dirtRightClickShovel(); }
+    public static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) { boolean[] slots=AUTO_RETURN.get(player.getUUID()); return slots==null || beltSlot<0 || beltSlot>=9 || slots[beltSlot]; }
+    public static PermanentSlot permanentSlot(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false,8)); }
     public static void returnBorrowedOnExit(ServerPlayer player) {
         ItemStackLookup.returnBorrowed(player);
         POWER.remove(player.getUUID());
+        AUTO_RETURN.remove(player.getUUID()); CLIENT_OPTIONS.remove(player.getUUID()); PERMANENT_SLOT.remove(player.getUUID());
     }
     public static void returnAllOnShutdown(net.minecraft.server.MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) returnBorrowedOnExit(player);
@@ -43,6 +54,17 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player);
                 });
+        registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player)
+                    CLIENT_OPTIONS.put(player.getUUID(), new ClientOptions(payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel())); });
+        registrar.playToServer(NeoForgeAutoReturnPayload.TYPE, NeoForgeAutoReturnPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player && payload.slot() >= 0 && payload.slot() < 9) {
+                    boolean[] slots=AUTO_RETURN.computeIfAbsent(player.getUUID(), id -> new boolean[]{true,true,true,true,true,true,true,true,true});
+                    slots[payload.slot()]=payload.enabled();
+                }});
+        registrar.playToServer(NeoForgePermanentSlotPayload.TYPE, NeoForgePermanentSlotPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player)
+                    PERMANENT_SLOT.put(player.getUUID(), new PermanentSlot(payload.enabled(), Math.max(0, Math.min(8,payload.slot())))); });
         registrar.playToServer(NeoForgeTogglePowerPayload.TYPE, NeoForgeTogglePowerPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) POWER.put(player.getUUID(), payload.enabled());
@@ -75,8 +97,9 @@ public final class NeoForgeNetwork {
         }
 
         static void returnBorrowed(ServerPlayer player) {
-            Borrowed borrowed = ACTIVE.remove(player.getUUID());
-            if (borrowed == null) return;
+            Borrowed borrowed = ACTIVE.get(player.getUUID());
+            if (borrowed == null || !autoReturnEnabled(player, borrowed.beltSlot())) return;
+            ACTIVE.remove(player.getUUID());
             var beltStack = find(player);
             var inventory = player.getInventory();
             var held = inventory.getItem(borrowed.hotbarSlot());
