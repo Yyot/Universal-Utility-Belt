@@ -156,7 +156,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
                     : 4;
             int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
-            Screens.getWidgets(screen).add(Button.builder(Component.literal("Belt Slots"), button ->
+            Screens.getWidgets(screen).add(Button.builder(Component.literal("Backpack"), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
                     .bounds(buttonX, firstY, 80, 20).build());
             Screens.getWidgets(screen).add(Button.builder(beltHudLabel(), button -> {
