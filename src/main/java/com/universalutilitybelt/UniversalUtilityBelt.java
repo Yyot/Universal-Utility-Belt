@@ -733,39 +733,43 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     /**
-     * While a displaced stack is cached, give it first claim on newly collected
-     * matching items. Vanilla may initially place pickups in another inventory
-     * slot; pull compatible stacks into the cached stack until it reaches its
-     * normal max size, leaving any overflow in the inventory.
+     * Routes only the newly picked-up portion of an item stack into cached
+     * displaced stacks. This is called from the ground-item pickup path before
+     * vanilla inserts the remainder into the player's inventory.
      */
-    private static ActiveBeltSelection absorbPickupsIntoCachedStack(ServerPlayer player, ActiveBeltSelection selection) {
-        ItemStack cached = selection.previousStack().copy();
-        if (cached.isEmpty()) return selection;
+    public static void routePickupIntoCachedStacks(ServerPlayer player, ItemStack pickup) {
+        if (pickup == null || pickup.isEmpty()) return;
 
-        var inventory = player.getInventory();
+        Map<Integer, ActiveBeltSelection> active = activeSelections(player);
         boolean changed = false;
-        // Pickups go into the hotbar/main inventory. Do not inspect armor or offhand.
-        for (int slot = 0; slot < 36 && cached.getCount() < cached.getMaxStackSize(); slot++) {
-            if (slot == selection.hotbarSlot()) continue;
-            ItemStack found = inventory.getItem(slot);
-            if (found.isEmpty() || !ItemStack.isSameItemSameComponents(found, cached)) continue;
 
-            int moved = Math.min(cached.getMaxStackSize() - cached.getCount(), found.getCount());
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            if (pickup.isEmpty()) break;
+
+            ItemStack cached = selection.previousStack().copy();
+            if (cached.isEmpty()
+                    || !ItemStack.isSameItemSameComponents(pickup, cached)
+                    || cached.getCount() >= cached.getMaxStackSize()) {
+                continue;
+            }
+
+            int moved = Math.min(cached.getMaxStackSize() - cached.getCount(), pickup.getCount());
             if (moved <= 0) continue;
+
             cached.grow(moved);
-            found.shrink(moved);
-            if (found.isEmpty()) inventory.setItem(slot, ItemStack.EMPTY);
+            pickup.shrink(moved);
+
+            ActiveBeltSelection updated = new ActiveBeltSelection(selection.beltStack(),
+                    selection.beltSlot(), selection.hotbarSlot(), selection.borrowedItem(), cached,
+                    selection.automaticToolSelection(), selection.trackingId());
+            active.put(selection.hotbarSlot(), updated);
             changed = true;
         }
 
-        if (!changed) return selection;
-        inventory.setChanged();
-        ActiveBeltSelection updated = new ActiveBeltSelection(selection.beltStack(), selection.beltSlot(),
-                selection.hotbarSlot(), selection.borrowedItem(), cached,
-                selection.automaticToolSelection(), selection.trackingId());
-        activeSelections(player).put(selection.hotbarSlot(), updated);
-        saveSelections(player);
-        return updated;
+        if (changed) {
+            player.getInventory().setChanged();
+            saveSelections(player);
+        }
     }
 
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
@@ -777,7 +781,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // transforms it (water bucket -> empty bucket); repairing it here must
         // happen even if the player switches slots during the same server tick.
         for (ActiveBeltSelection originalSelection : new java.util.ArrayList<>(active.values())) {
-            ActiveBeltSelection selection = absorbPickupsIntoCachedStack(player, originalSelection);
+            ActiveBeltSelection selection = originalSelection;
             // A carried stack is temporarily outside inventory slots while the
             // player drags it. Keep the loan active until it is placed again.
             if (hasTrackingId(player.containerMenu.getCarried(), selection.trackingId())) continue;
