@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 
 public class BeltSettingsScreen extends Screen {
     private final Screen parent;
@@ -50,15 +52,29 @@ public class BeltSettingsScreen extends Screen {
     private boolean canClearHotbarSlot(int slot) {
         var player = Minecraft.getInstance().player;
         if (player == null) return true;
-        ItemStack stack = player.getInventory().getItem(slot);
+        var inventory = player.getInventory();
+        ItemStack stack = inventory.getItem(slot);
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS)
                 || stack.is(ItemTags.HOES) || stack.is(Items.SHEARS) || stack.is(Items.BRUSH)) return true;
+
+        // Keep this preflight in sync with the server's whole-stack relocation:
+        // main-inventory empty/merge slots first, then an empty unreserved hotbar
+        // slot. Never count a borrowed slot or the slot being protected.
         for (int i = 9; i < 36; i++) {
-            ItemStack target = player.getInventory().getItem(i);
+            ItemStack target = inventory.getItem(i);
             if (target.isEmpty() || (ItemStack.isSameItemSameComponents(target, stack)
                     && target.getMaxStackSize() - target.getCount() >= stack.getCount())) return true;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (i == slot) continue;
+            ItemStack target = inventory.getItem(i);
+            if (!target.isEmpty()) continue;
+            CustomData data = target.get(DataComponents.CUSTOM_DATA);
+            if (data != null && !data.copyTag()
+                    .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) continue;
+            return true;
         }
         return false;
     }
