@@ -85,6 +85,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
+    private static boolean automaticSelectionPending = false;
+    private static int automaticSelectionRetryTicks = 0;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -405,9 +407,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 } else {
                     if (tool.is(ItemTags.HOES) && isHoeTarget(state, client, hit)) return i;
                 }
-                if (!BeltClientConfig.dirtRightClickShovel()
-                        && tool.is(ItemTags.HOES) && !isHoeTarget(state, client, hit)
-                        && state.is(BlockTags.MINEABLE_WITH_HOE)) return i;
                 if (tool.is(ItemTags.AXES)
                         && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE))) return i;
                 if (tool.is(Items.BRUSH) && state.getBlock() instanceof BrushableBlock) return i;
@@ -472,6 +471,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
             projectileWasConsumed = false;
+            // Turning off only the spyglass feature must also clean up a
+            // borrowed spyglass. If it is currently in use, let vanilla finish
+            // the zoom first and return it on the next tick.
+            if (pendingSpyglassSlot >= 0) {
+                if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                    spyglassUseStarted = true;
+                    return;
+                }
+                if (mainHand.is(Items.SPYGLASS)) {
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+                }
+                pendingSpyglassSlot = -1;
+                spyglassUseStarted = false;
+            }
             return;
         }
 
@@ -584,6 +597,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (!client.options.keyAttack.isDown()) {
             lastTarget = null;
             cropSoilProtectionTicks = 0;
+            automaticSelectionPending = false;
+            automaticSelectionRetryTicks = 0;
             return;
         }
 
@@ -592,6 +607,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             // settling on the block behind it. Keep the harvest grace period
             // alive while attack remains held.
             lastTarget = null;
+            automaticSelectionPending = false;
+            automaticSelectionRetryTicks = 0;
             return;
         }
 
@@ -616,8 +633,21 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
 
         if (autoCooldown > 0) { autoCooldown--; return; }
-        if (targetPos.equals(lastTarget)) return;
-        lastTarget = targetPos;
+        if (targetPos.equals(lastTarget)) {
+            if (!automaticSelectionPending) return;
+            // Selection/swap packets can be rejected when inventory state
+            // changes between client prediction and server handling. Retry
+            // periodically; a successful swap is detected by the normal
+            // suitable-held-tool check before another packet is sent.
+            if (++automaticSelectionRetryTicks < 20) return;
+            automaticSelectionRetryTicks = 0;
+            automaticSelectionPending = false;
+            lastTarget = null;
+        } else {
+            automaticSelectionPending = false;
+            automaticSelectionRetryTicks = 0;
+            lastTarget = targetPos;
+        }
 
         Inventory playerInventory = client.player.getInventory();
         int selectedSlot = BeltClientConfig.permanentToolSlotEnabled()
@@ -627,7 +657,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Move a tool already in another hotbar slot into the working slot first
         // when that slot is empty. This preserves the user's normal tool instead
         // of leaving it stranded while the belt supplies the next tool.
-        if (held.isEmpty() && !BeltClientConfig.permanentToolSlotEnabled()) {
+        if (held.isEmpty()) {
             for (int slot = 0; slot < 9; slot++) {
                 if (slot == selectedSlot) continue;
                 ItemStack candidate = playerInventory.getItem(slot);
@@ -636,7 +666,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     // ordinary hotbar tool into it rather than changing the
                     // player's selection to a different hotbar position.
                     ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
-                    lastTarget = null;
+                    automaticSelectionPending = true;
+                    automaticSelectionRetryTicks = 0;
                     autoCooldown = 8;
                     return;
                 }
@@ -662,6 +693,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 return;
             }
             ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
+            automaticSelectionPending = true;
+            automaticSelectionRetryTicks = 0;
             autoCooldown = 8;
             return;
         }
@@ -674,7 +707,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // If the belt has no matching tool, fall back to the player's inventory.
         // Prefer a suitable tool already in the hotbar.
-        if (!BeltClientConfig.permanentToolSlotEnabled()) {
+        {
             for (int slot = 0; slot < 9; slot++) {
                 if (slot == selectedSlot) continue;
                 ItemStack candidate = playerInventory.getItem(slot);
@@ -682,7 +715,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     // In normal mode, a suitable tool in another hotbar slot
                     // can be moved into the selected working slot.
                     ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
-                    lastTarget = null;
+                    automaticSelectionPending = true;
+                    automaticSelectionRetryTicks = 0;
                     autoCooldown = 8;
                     return;
                 }
@@ -696,6 +730,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         for (int slot = 9; slot < 36; slot++) {
             if (isSuitableTool(playerInventory.getItem(slot), state)) {
                 ClientPlayNetworking.send(new SwapInventoryToolPayload(slot));
+                automaticSelectionPending = true;
+                automaticSelectionRetryTicks = 0;
                 autoCooldown = 8;
                 return;
             }
