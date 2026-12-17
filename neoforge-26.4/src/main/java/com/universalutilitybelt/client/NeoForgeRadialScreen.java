@@ -2,7 +2,7 @@ package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
-import com.universalutilitybelt.NeoForgeNetwork;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -93,10 +93,10 @@ public final class NeoForgeRadialScreen extends Screen {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 if (inventory.getItem(i).isEmpty()) {
-                    NeoForgeNetwork.returnBorrowed();
+                    NeoForgeClientNetwork.returnBorrowed();
                     activeSlot = -1; activeHotbarSlot = -1;
                 } else {
-                    NeoForgeNetwork.toggleBeltSlot(i, event.hasShiftDown());
+                    NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                     activeSlot = i;
                     Minecraft client = Minecraft.getInstance();
                     activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();

@@ -1,6 +1,6 @@
 package com.universalutilitybelt.client;
 
-import com.universalutilitybelt.NeoForgeNetwork;
+
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import net.minecraft.client.Minecraft;
@@ -11,8 +11,8 @@ public final class NeoForgeClientTickEvents {\n    private static int lastSelect
     private NeoForgeClientTickEvents() {}
 
     public static void clientTick(ClientTickEvent.Post event) {
-        if (Minecraft.getInstance().player == null) { lastSelectedSlot = -1; return; }\n        int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();\n        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) NeoForgeNetwork.returnBorrowed();\n        lastSelectedSlot = selected;
-        if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeNetwork.openBelt();
-        if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeNetwork.depositHeld();\n        if (NeoForgeClientEvents.radialMenuKeyDown()) {\n            ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);\n            if (!beltStack.isEmpty()) Minecraft.getInstance().setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));\n        }
+        if (Minecraft.getInstance().player == null) { lastSelectedSlot = -1; return; }\n        int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();\n        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) NeoForgeClientNetwork.returnBorrowed();\n        lastSelectedSlot = selected;
+        if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
+        if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();\n        if (NeoForgeClientEvents.radialMenuKeyDown()) {\n            ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);\n            if (!beltStack.isEmpty()) Minecraft.getInstance().setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));\n        }
     }
 }
