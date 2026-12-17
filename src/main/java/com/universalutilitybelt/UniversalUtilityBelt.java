@@ -505,10 +505,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
 
         // For non-buckets (and any bucket remainder after compatible stacks
-        // are full), prefer the original slot to preserve the normal return path.
+        // are full), the original belt slot has priority. If a replacement item
+        // was placed there while this loan was pending, move that replacement
+        // into player inventory first so the original borrowed item can reclaim
+        // its exact belt slot.
         if (!activeStack.isEmpty()) {
             ItemStack original = beltInventory.getItem(active.beltSlot()).copy();
             if (original.isEmpty()) {
+                beltInventory.setItem(active.beltSlot(), activeStack.copy());
+                activeStack = ItemStack.EMPTY;
+            } else if (!ItemStack.isSameItemSameComponents(original, activeStack)
+                    && moveWholeStackToMainInventory(player, original, -1)) {
                 beltInventory.setItem(active.beltSlot(), activeStack.copy());
                 activeStack = ItemStack.EMPTY;
             } else if (ItemStack.isSameItemSameComponents(original, activeStack)) {
@@ -587,12 +594,22 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
-    /** Retry pending loans whenever the borrowed stack is back in player storage. */
+    private static boolean hasAccessibleTrackedStack(ServerPlayer player, String trackingId) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (hasTrackingId(inventory.getItem(slot), trackingId)) return true;
+        }
+        return hasTrackingId(player.containerMenu.getCarried(), trackingId);
+    }
+
+    /** Retry pending loans only after the player retrieves their borrowed stack. */
     private static void completePendingReturns(ServerPlayer player) {
         Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.get(player.getUUID());
         if (pending == null || pending.isEmpty()) return;
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(pending.values())) {
-            deactivateBeltItem(player, selection);
+            if (hasAccessibleTrackedStack(player, selection.trackingId())) {
+                deactivateBeltItem(player, selection);
+            }
         }
     }
 
@@ -808,6 +825,24 @@ public class UniversalUtilityBelt implements ModInitializer {
                     selection.automaticToolSelection(), selection.trackingId());
             active.put(selection.hotbarSlot(), updated);
             changed = true;
+        }
+
+        Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.get(player.getUUID());
+        if (pending != null) {
+            for (ActiveBeltSelection selection : new java.util.ArrayList<>(pending.values())) {
+                if (pickup.isEmpty()) break;
+                ItemStack cached = selection.previousStack().copy();
+                if (cached.isEmpty() || !ItemStack.isSameItemSameComponents(pickup, cached)
+                        || cached.getCount() >= cached.getMaxStackSize()) continue;
+                int moved = Math.min(cached.getMaxStackSize() - cached.getCount(), pickup.getCount());
+                if (moved <= 0) continue;
+                cached.grow(moved);
+                pickup.shrink(moved);
+                pending.put(selection.trackingId(), new ActiveBeltSelection(selection.beltStack(),
+                        selection.beltSlot(), selection.hotbarSlot(), selection.borrowedItem(), cached,
+                        selection.automaticToolSelection(), selection.trackingId()));
+                changed = true;
+            }
         }
 
         if (changed) {
