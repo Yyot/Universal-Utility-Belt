@@ -1,5 +1,7 @@
 package com.universalutilitybelt;
 
+import static com.universalutilitybelt.BorrowedToolState.*;
+
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
@@ -49,6 +51,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,7 +67,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             UTILITY_BELT_ID,
             new UtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
-                    .stacksTo(1))
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
     );
 
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
@@ -73,33 +77,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             new MenuType<>(BeltContainer::new, FeatureFlags.VANILLA_SET)
     );
 
-    private record BeltLocation(ItemStack stack, Runnable update) {}
-    private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId) {}
-    private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
-    /** Borrowed stacks that left accessible player storage remain recoverable by tracking ID. */
-    private static final Map<UUID, Map<String, ActiveBeltSelection>> PENDING_BORROWED_RETURNS = new HashMap<>();
-    private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
-    private static final Map<UUID, Boolean> BELT_POWER_SETTINGS = new HashMap<>();
-    private record PermanentToolSlotSettings(boolean enabled, int slot) {}
-    private static final Map<UUID, PermanentToolSlotSettings> PERMANENT_TOOL_SLOTS = new HashMap<>();
-    /** Saved copy of one selection. The belt is found again when the player rejoins. */
-    private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId, boolean pending) {
-        static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.INT.fieldOf("belt_slot").forGetter(SavedSelection::beltSlot),
-                Codec.INT.fieldOf("hotbar_slot").forGetter(SavedSelection::hotbarSlot),
-                BuiltInRegistries.ITEM.byNameCodec().fieldOf("borrowed_item").forGetter(SavedSelection::borrowedItem),
-                ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(SavedSelection::previousStack),
-                Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection),
-                Codec.STRING.fieldOf("tracking_id").forGetter(SavedSelection::trackingId),
-                Codec.BOOL.optionalFieldOf("pending", false).forGetter(SavedSelection::pending)
-        ).apply(instance, SavedSelection::new));
-    }
-
-    /** Stored in the player's own data, so it is saved together with their inventory. */
-    private static final AttachmentType<List<SavedSelection>> SAVED_SELECTIONS = AttachmentRegistry.createPersistent(
-            Identifier.fromNamespaceAndPath(MOD_ID, "borrowed_items"), SavedSelection.CODEC.listOf());
-
-    /** Call after every change to the player's active selections. */
+    // Borrowed-tool records and per-player state live in BorrowedToolState.\n\n    /** Call after every change to the player's active selections. */
     private static void saveSelections(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of());
         Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of());
@@ -215,7 +193,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = permanent.enabled() ? permanent.slot() : inventory.getSelectedSlot();
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack inventoryStack = inventory.getItem(inventorySlot);
-        if (inventoryStack.isEmpty() || selectedStack.getItem() instanceof UtilityBeltItem) return;
+        // Never automatically pull a borrowed belt tool out of its tracked slot.
+        if (inventoryStack.isEmpty() || isBorrowedStack(inventoryStack)
+                || selectedStack.getItem() instanceof UtilityBeltItem) return;
 
         inventory.setItem(selected, inventoryStack);
         inventory.setItem(inventorySlot, selectedStack);
@@ -289,10 +269,13 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .get(player.getInventory().getSelectedSlot());
             if (selected != null && repairTransformedBucketTracking(player, selected, held)) borrowed = selected;
         }
-        if (borrowed == null) return;
-        deactivateBeltItem(player, borrowed);
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+        if (borrowed != null) {
+            deactivateBeltItem(player, borrowed);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+            return;
+        }
+
     }
 
     private static void depositHeldItem(ServerPlayer player) {
@@ -310,26 +293,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-
-        if (held.isEmpty()) return;
-        BeltLocation location = findBelt(player);
-        if (location == null || location.stack().isEmpty()) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
-            return;
-        }
-
-        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, held)) {
-                inventory.setItem(i, held.copy());
-                player.getInventory().setItem(selected, ItemStack.EMPTY);
-                player.getInventory().setChanged();
-                player.containerMenu.broadcastChanges();
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
-                return;
-            }
-        }
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
+        // Ordinary items are not belt contents. Only tracked borrowed tools
+        // can be returned through this action.
     }
 
     /** True if this exact belt stack is still equipped or in the player's inventory. */
@@ -349,6 +314,12 @@ public class UniversalUtilityBelt implements ModInitializer {
     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
     private static void markBorrowed(ItemStack stack, String trackingId) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(BORROWED_TRACKING_KEY, trackingId));
+    }
+
+    private static boolean isBorrowedStack(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
     }
 
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
@@ -515,6 +486,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 beltInventory.setItem(active.beltSlot(), activeStack.copy());
                 activeStack = ItemStack.EMPTY;
             } else if (!ItemStack.isSameItemSameComponents(original, activeStack)
+                    && !(isBucketStack(original) && isBucketStack(activeStack))
                     && moveWholeStackToMainInventory(player, original, -1)) {
                 beltInventory.setItem(active.beltSlot(), activeStack.copy());
                 activeStack = ItemStack.EMPTY;
@@ -566,8 +538,18 @@ public class UniversalUtilityBelt implements ModInitializer {
                 selections.remove(active.hotbarSlot());
                 if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
             }
+            // The borrowed item is currently inaccessible (for example, it
+            // broke or was moved into another container). The displaced hotbar
+            // stack is still ours to restore now; it must not remain attached to
+            // the pending loan, or later pickups of that item type can be pulled
+            // into the hidden cache.
+            restoreCachedStack(player, active.hotbarSlot(), active.previousStack().copy());
+            ActiveBeltSelection pendingReturn = new ActiveBeltSelection(
+                    active.beltStack(), active.beltSlot(), active.hotbarSlot(),
+                    active.borrowedItem(), ItemStack.EMPTY,
+                    active.automaticToolSelection(), active.trackingId());
             PENDING_BORROWED_RETURNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>())
-                    .put(active.trackingId(), active);
+                    .put(active.trackingId(), pendingReturn);
             saveSelections(player);
             return;
         }
@@ -663,9 +645,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         PERMANENT_TOOL_SLOTS.put(player.getUUID(), new PermanentToolSlotSettings(enabled, slot));
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(enabled
-                ? "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."
-                : "Permanent Tool Slot disabled."), true);
+        // Only enabling the feature needs confirmation. In particular, do not
+        // emit a "disabled" action-bar message when the client syncs its saved
+        // setting on join; that sync is configuration restoration, not a user
+        // action performed in the world.
+        if (enabled && (!old.enabled() || old.slot() != slot)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."), true);
+        }
     }
 
     private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack, boolean automaticToolSelection) {
@@ -870,8 +857,21 @@ public class UniversalUtilityBelt implements ModInitializer {
             // Vanilla bucket use can replace the stack and discard its custom
             // tracking data. Repair it before deciding whether the player has
             // switched away, so a same-tick bucket transformation is returned.
-            if (!tracked && repairTransformedBucketTracking(player, selection, current)) {
+            boolean transformedBucket = !tracked
+                    && repairTransformedBucketTracking(player, selection, current);
+            if (transformedBucket) {
                 tracked = true;
+                // A filled bucket becomes an empty bucket as soon as it is used.
+                // Treat that vanilla transformation as the end of the borrowed
+                // bucket's use: return it to the belt and restore the displaced
+                // hotbar stack immediately, rather than leaving that stack cached
+                // until the player changes hotbar slots.
+                boolean isPermanentSelection = permanentToolSlot(player).enabled()
+                        && permanentToolSlot(player).slot() == selection.hotbarSlot();
+                if (!isPermanentSelection && autoReturnEnabled(player, selection.beltSlot())) {
+                    deactivateBeltItem(player, selection);
+                    continue;
+                }
             }
 
             // Auto Return is triggered by leaving the borrowed tool's working

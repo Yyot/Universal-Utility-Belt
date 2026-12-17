@@ -2,6 +2,8 @@ package com.universalutilitybelt.inventory;
 
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.item.UtilityBeltItem;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketInventory;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -31,6 +33,21 @@ public class BeltInventory extends SimpleContainer {
     }
 
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
+
+    /** The menu remains valid only while its exact owner stack is in player storage. */
+    public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
+        if (owner == null || owner.isEmpty()) return false;
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            TrinketInventory equipped = attachment.getInventory("legs/belt");
+            if (equipped != null && equipped.getContainerSize() > 0 && equipped.getItem(0) == owner) return true;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i) == owner) return true;
+        }
+        return false;
+    }
 
     /**
      * Refresh this view from its owner without writing anything back. Other

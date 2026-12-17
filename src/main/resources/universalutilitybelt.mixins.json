@@ -6,6 +6,7 @@
   "mixins": [
     "ItemEntityMixin"
   ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }

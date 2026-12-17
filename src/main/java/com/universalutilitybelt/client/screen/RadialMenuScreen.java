@@ -1,6 +1,7 @@
 package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
 public class RadialMenuScreen extends Screen {
@@ -40,6 +42,17 @@ public class RadialMenuScreen extends Screen {
         }
     }
     @Override public boolean isPauseScreen() { return false; }
+
+    @Override public boolean keyReleased(KeyEvent event) {
+        // Match the actual configured binding rather than comparing a raw SDL
+        // event code to the legacy key constant. This also respects user rebinding.
+        if (UniversalUtilityBeltClient.RADIAL_MENU != null
+                && UniversalUtilityBeltClient.RADIAL_MENU.matches(event)) {
+            Minecraft.getInstance().gui.setScreen(null);
+            return true;
+        }
+        return super.keyReleased(event);
+    }
 
     private int centerX() { return this.width / 2; }
     private int centerY() { return this.height / 2; }

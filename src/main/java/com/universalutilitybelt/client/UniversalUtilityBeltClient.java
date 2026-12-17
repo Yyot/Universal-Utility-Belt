@@ -24,7 +24,15 @@ import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
@@ -53,6 +61,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.entity.Entity;
@@ -88,7 +97,22 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean automaticSelectionPending = false;
     private static int automaticSelectionRetryTicks = 0;
 
-    private static BeltInventory findBelt(Minecraft client) {
+    private static boolean isImmatureCrop(BlockState state) {
+        if (!state.is(BlockTags.CROPS)) return false;
+        // Standard crops use an integer "age" property, with each crop's own
+        // maximum age (wheat, beetroot, nether wart, etc.). Protect only while
+        // below that block's mature state; mature crops remain normally breakable.
+        for (var property : state.getProperties()) {
+            if (property instanceof IntegerProperty age && "age".equals(age.getName())) {
+                int currentAge = state.getValue(age);
+                int maxAge = age.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(currentAge);
+                return currentAge < maxAge;
+            }
+        }
+        return false;
+    }
+
+    public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
         ItemStack equipped = ItemStack.EMPTY;
         var attachment = TrinketsApi.getAttachment(client.player);
@@ -122,6 +146,48 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         enabled = BeltClientConfig.beltEnabled();
+        // Add a compact belt-access icon inside the vanilla inventory panel,
+        // mirrored toward the right side to balance the recipe-book control.
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
+            int inventoryLeft = (scaledWidth - 176) / 2;
+            int inventoryTop = (scaledHeight - 166) / 2;
+            // Center the belt button directly above the vanilla offhand/shield slot.
+            int buttonX = inventoryLeft + 77;
+            int buttonY = inventoryTop + 42;
+            // Keep the vanilla button for its existing appearance, hover state, and tooltip.
+            // Route the click through the screen mouse event as well, so inventory-screen
+            // widget/input ordering cannot swallow the belt-open action.
+            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button -> {})
+                    .bounds(buttonX, buttonY, 18, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
+                    .build());
+            ScreenMouseEvents.beforeMouseClick(screen).register((clickedScreen, event) -> {
+                if (event.isLeftMouse()
+                        && event.x() >= buttonX && event.x() < buttonX + 18
+                        && event.y() >= buttonY && event.y() < buttonY + 18) {
+                    ClientPlayNetworking.send(new OpenBeltPayload());
+                }
+            });
+            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
+                if (client.player == null || findBelt(client) == null) return;
+                Identifier beltSprite = Identifier.fromNamespaceAndPath(
+                        UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
+                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
+                        0, 0, 16, 16, 16, 16, 16, 16);
+            });
+        });
+
+        // Optional, client-side protection: cancel the initial left-click attack
+        // only for immature blocks tagged as crops. With the setting off, this
+        // callback always passes through and vanilla behavior is unchanged.
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!BeltClientConfig.protectGrowingCrops() || !world.isClientSide() || player.isSpectator())
+                return net.minecraft.world.InteractionResult.PASS;
+            return isImmatureCrop(world.getBlockState(pos))
+                    ? net.minecraft.world.InteractionResult.FAIL
+                    : net.minecraft.world.InteractionResult.PASS;
+        });
         PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         DEPOSIT_HELD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, CATEGORY));
@@ -141,7 +207,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
-
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Notify the server immediately when the player scrolls to another
             // hotbar slot, so an automatically borrowed belt item is returned
@@ -162,7 +227,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (RADIAL_MENU.consumeClick()) {
-                if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+                if (client.player != null && findBelt(client) != null) {
+                    client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+                }
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
@@ -311,11 +378,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        // Building blocks, slabs, stairs, saplings, flowers, etc. should never
-        // be pre-empted by a belt hoe just because the clicked block is tillable.
-        // CropBlock items retain the special seed-on-dirt -> hoe behavior.
-        if (!(blockItem.getBlock() instanceof CropBlock)) return true;
+        if (!(heldStack.getItem() instanceof BlockItem)) return false;
+        // Preserve vanilla placement only when this exact item can place here.
+        // If placement is invalid, a belt hoe/shovel may still handle the click.
         return canHeldBlockItemPlace(player, level, hit, heldStack);
     }
 
@@ -341,8 +406,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean hasNativeRightClickAction(ItemStack stack) {
         return !stack.isEmpty() && (stack.getUseAnimation() != net.minecraft.world.item.ItemUseAnimation.NONE
-                || stack.getItem() instanceof BucketItem
-                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
+                || stack.getItem() instanceof BucketItem                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
                 || isRightClickProjectile(stack));
     }
 
@@ -741,8 +805,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     automaticSelectionPending = true;
                     automaticSelectionRetryTicks = 0;
                     autoCooldown = 8;
-                    return;
-                }
+                    return;                }
             }
         }
 
@@ -751,7 +814,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // This preserves the displaced stack in the tool's original slot.
         // Main inventory occupies slots 9-35; 36+ are armor/offhand.
         for (int slot = 9; slot < 36; slot++) {
-            if (isSuitableTool(playerInventory.getItem(slot), state)) {
+            ItemStack candidate = playerInventory.getItem(slot);
+            if (isBorrowedBeltItem(candidate)) continue;
+            if (isSuitableTool(candidate, state)) {
                 ClientPlayNetworking.send(new SwapInventoryToolPayload(slot));
                 automaticSelectionPending = true;
                 automaticSelectionRetryTicks = 0;
@@ -780,6 +845,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
     }
 
+    private static boolean isBorrowedBeltItem(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag()
+                .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+    }
+
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
 
@@ -805,7 +877,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return stack.isCorrectToolForDrops(state);
         if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES))
             return stack.isCorrectToolForDrops(state);
-        return state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS);
+        return stack.is(net.minecraft.world.item.Items.SHEARS)
+                && (state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL)
+                    || state.is(net.minecraft.world.level.block.Blocks.COBWEB));
     }
 
     /**
