@@ -49,6 +49,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,7 +65,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             UTILITY_BELT_ID,
             new UtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
-                    .stacksTo(1))
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC))
     );
 
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
