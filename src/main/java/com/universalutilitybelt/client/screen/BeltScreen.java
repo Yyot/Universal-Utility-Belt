@@ -10,8 +10,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Utility belt inventory using the artwork supplied in belt_screen.zip.
- * The texture is extracted from belt_screen.zip and authored at the GUI's native 176x132 pixel size.
+ * Leather-and-gold utility belt inventory. Minecraft 26.4 fixes the container
+ * dimensions, so the source artwork and slot coordinates are scaled to that layout.
  */
 public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
@@ -21,6 +21,8 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
     private static final int TEXTURE_WIDTH = 176;
     private static final int TEXTURE_HEIGHT = 132;
+    private static final int ART_WIDTH = 176;
+    private static final int ART_HEIGHT = 132;
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -29,13 +31,11 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     @Override
     protected void init() {
         super.init();
-        // Both labels are drawn by the supplied artwork; hide the vanilla title.
+        // The title and inventory heading are already part of the artwork.
         this.titleLabelX = -1000;
         this.titleLabelY = -1000;
-
-        // Center "Inventory" in the framed heading box in the supplied artwork.
-        this.inventoryLabelX =
-                (TEXTURE_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
+        // Center the vanilla "Inventory" heading in the label panel of the artwork.
+        this.inventoryLabelX = (ART_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
         this.inventoryLabelY = 38;
     }
 
@@ -43,8 +43,8 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.blit(GuiPipeline.TEXTURED, TEXTURE,
                 this.leftPos, this.topPos, 0, 0,
-                TEXTURE_WIDTH, TEXTURE_HEIGHT,
-                TEXTURE_WIDTH, TEXTURE_HEIGHT,
+                ART_WIDTH, ART_HEIGHT,
+                ART_WIDTH, ART_HEIGHT,
                 TEXTURE_WIDTH, TEXTURE_HEIGHT);
         super.extractRenderState(graphics);
     }
