@@ -338,9 +338,29 @@ public class UniversalUtilityBelt implements ModInitializer {
      */
     private static boolean repairTransformedBucketTracking(ActiveBeltSelection selection, ItemStack current) {
         if (current.isEmpty() || !isBucketItem(selection.borrowedItem())
-                || !isBucketStack(current)) return false;
+                || !isExpectedBucketTransformation(selection.borrowedItem(), current.getItem())) return false;
+        // If the original borrowed stack still exists elsewhere (including
+        // the cursor), this slot now contains a different bucket. Never tag it.
+        if (hasTrackedStackOutsideSlot(player, selection.trackingId(), selection.hotbarSlot())) return false;
         markBorrowed(current, selection.trackingId());
         return true;
+    }
+
+    private static boolean isExpectedBucketTransformation(Item borrowed, Item current) {
+        if (borrowed == Items.WATER_BUCKET || borrowed == Items.LAVA_BUCKET
+                || borrowed == Items.MILK_BUCKET || borrowed == Items.POWDER_SNOW_BUCKET) {
+            return current == Items.BUCKET;
+        }
+        // Empty buckets can become filled fluid buckets during normal use.
+        return borrowed == Items.BUCKET && (current == Items.WATER_BUCKET || current == Items.LAVA_BUCKET);
+    }
+
+    private static boolean hasTrackedStackOutsideSlot(ServerPlayer player, String trackingId, int excludedSlot) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (slot != excludedSlot && hasTrackingId(inventory.getItem(slot), trackingId)) return true;
+        }
+        return hasTrackingId(player.containerMenu.getCarried(), trackingId);
     }
 
     /** Find and remove every piece carrying this borrow identity, including split stacks. */
@@ -376,7 +396,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (stack.isEmpty()) return;
         var inventory = player.getInventory();
 
+        // Preserve the exact hotbar slot/hand first whenever it is available.
+        if (preferredSlot >= 0 && preferredSlot < inventory.getContainerSize()
+                && inventory.getItem(preferredSlot).isEmpty()) {
+            int moved = Math.min(stack.getCount(), stack.getMaxStackSize());
+            inventory.setItem(preferredSlot, stack.copyWithCount(moved));
+            stack.shrink(moved);
+        }
+
+        // If the original slot is occupied, merge into compatible stacks.
         for (int slot = 0; slot < inventory.getContainerSize() && !stack.isEmpty(); slot++) {
+            if (slot == preferredSlot) continue;
             ItemStack target = inventory.getItem(slot);
             if (target.isEmpty() || !ItemStack.isSameItemSameComponents(target, stack)) continue;
             int moved = Math.min(target.getMaxStackSize() - target.getCount(), stack.getCount());
@@ -384,13 +414,6 @@ public class UniversalUtilityBelt implements ModInitializer {
                 target.grow(moved);
                 stack.shrink(moved);
             }
-        }
-
-        if (!stack.isEmpty() && preferredSlot >= 0 && preferredSlot < inventory.getContainerSize()
-                && inventory.getItem(preferredSlot).isEmpty()) {
-            int moved = Math.min(stack.getCount(), stack.getMaxStackSize());
-            inventory.setItem(preferredSlot, stack.copyWithCount(moved));
-            stack.shrink(moved);
         }
 
         if (!stack.isEmpty()) giveOrDrop(player, stack);
@@ -688,6 +711,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         // transforms it (water bucket -> empty bucket); repairing it here must
         // happen even if the player switches slots during the same server tick.
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            // A carried stack is temporarily outside inventory slots while the
+            // player drags it. Keep the loan active until it is placed again.
+            if (hasTrackingId(player.containerMenu.getCarried(), selection.trackingId())) continue;
             ItemStack current = player.getInventory().getItem(selection.hotbarSlot());
             boolean tracked = hasTrackingId(current, selection.trackingId());
 
