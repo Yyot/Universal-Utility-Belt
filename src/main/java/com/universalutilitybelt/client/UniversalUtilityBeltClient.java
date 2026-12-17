@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -154,11 +155,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             // Center the belt button directly above the vanilla offhand/shield slot.
             int buttonX = inventoryLeft + 77;
             int buttonY = inventoryTop + 42;
-            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
-                    ClientPlayNetworking.send(new OpenBeltPayload()))
+            // Keep the vanilla button for its existing appearance, hover state, and tooltip.
+            // Route the click through the screen mouse event as well, so inventory-screen
+            // widget/input ordering cannot swallow the belt-open action.
+            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button -> {})
                     .bounds(buttonX, buttonY, 18, 18)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
                     .build());
+            ScreenMouseEvents.beforeMouseClick(screen).register((clickedScreen, event) -> {
+                if (event.isLeftMouse()
+                        && event.x() >= buttonX && event.x() < buttonX + 18
+                        && event.y() >= buttonY && event.y() < buttonY + 18) {
+                    ClientPlayNetworking.send(new OpenBeltPayload());
+                }
+            });
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 if (client.player == null || findBelt(client) == null) return;
                 Identifier beltSprite = Identifier.fromNamespaceAndPath(
@@ -197,7 +207,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
-
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Notify the server immediately when the player scrolls to another
             // hotbar slot, so an automatically borrowed belt item is returned
@@ -397,8 +406,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean hasNativeRightClickAction(ItemStack stack) {
         return !stack.isEmpty() && (stack.getUseAnimation() != net.minecraft.world.item.ItemUseAnimation.NONE
-                || stack.getItem() instanceof BucketItem
-                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
+                || stack.getItem() instanceof BucketItem                || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
                 || isRightClickProjectile(stack));
     }
 
@@ -597,8 +605,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Never borrow the spyglass while the crosshair is on a block or
         // entity. This leaves block placement, block menus, animal interactions,
-        // and other targeted right-click actions entirely to vanilla.
-        if (client.hitResult == null || client.hitResult.getType() != HitResult.Type.MISS) {
+        // and other targeted right-click actions entirely to vanilla.        if (client.hitResult == null || client.hitResult.getType() != HitResult.Type.MISS) {
             spyglassHoldTicks = 0;
             return;
         }
@@ -797,8 +804,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     automaticSelectionPending = true;
                     automaticSelectionRetryTicks = 0;
                     autoCooldown = 8;
-                    return;
-                }
+                    return;                }
             }
         }
 
