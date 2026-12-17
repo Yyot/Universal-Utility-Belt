@@ -15,9 +15,7 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     private static final int GOLD = 0xFFFFD36B;
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 356;
-        this.imageHeight = 142;
+        super(menu, playerInventory, title, 356, 142);
     }
 
     @Override
