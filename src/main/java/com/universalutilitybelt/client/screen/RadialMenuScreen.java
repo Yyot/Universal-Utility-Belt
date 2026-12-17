@@ -113,7 +113,7 @@ public class RadialMenuScreen extends Screen {
         }
 
         // Keep the screen's translatable title for accessibility; render the branded radial header separately.
-        Component header = Component.literal("✦  UNIVERSAL UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
+        Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
         int titleWidth = this.font.width(header);
         int titleY = centerY() - RADIUS - 42;
         tag(graphics, centerX() - titleWidth / 2 - 8, titleY - 4, centerX() + titleWidth / 2 + 8, titleY + 12);
