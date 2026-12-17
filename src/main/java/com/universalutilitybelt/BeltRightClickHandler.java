@@ -182,6 +182,11 @@ public final class BeltRightClickHandler {
             if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
 
             ItemStack tool = belt.getItem(slot);
+            // Hoe actions must be performed only after the client has borrowed
+            // the hoe into the player's hand and replayed the original click.
+            // Applying the belt stack here would till the block before the
+            // visible tool swap, making the hoe appear in hand only afterward.
+            if (tool.is(ItemTags.HOES)) return InteractionResult.PASS;
             InteractionResult result = tool.useOn(new BeltToolUseContext(serverPlayer, hand, tool, hit));
             if (result.consumesAction()) {
                 belt.setItem(slot, tool.copy());
