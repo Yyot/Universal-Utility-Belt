@@ -23,21 +23,21 @@ public class BeltContainer extends AbstractContainerMenu {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
 
-        // Claude's finalized layout: all nine belt slots in one row across the top.
+        // Belt slots: row of 9, centered
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 17));
+            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18));
         }
 
-        // Standard player inventory beneath the belt row.
+        // Player main inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9,
-                        8 + col * 18, 51 + row * 18, Slot.Section.INVENTORY));
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 50 + row * 18, Slot.Section.INVENTORY));
             }
         }
 
+        // Player hotbar
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 123, Slot.Section.HOTBAR));
+            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
         }
     }
 
