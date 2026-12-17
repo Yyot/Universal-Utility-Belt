@@ -21,6 +21,18 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
 
+    public void refreshFromOwner() {
+        if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+            owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
+                    .copyInto(getItems());
+        }
+    }
+
+    @Override public ItemStack getItem(int slot) {
+        refreshFromOwner();
+        return super.getItem(slot);
+    }
+
     @Override public void setChanged() {
         super.setChanged();
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {

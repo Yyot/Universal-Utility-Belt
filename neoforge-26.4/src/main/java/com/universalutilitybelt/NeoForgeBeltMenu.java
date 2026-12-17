@@ -43,6 +43,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        belt.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
@@ -61,6 +62,10 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         BeltSlot(NeoForgeBeltInventory inventory, int index, int x, int y) {
             super(inventory, index, x, y, Slot.Section.CONTAINER);
             this.index = index;
+        }
+        @Override public ItemStack getItem() {
+            ((NeoForgeBeltInventory) container).refreshFromOwner();
+            return super.getItem();
         }
         @Override public boolean mayPlace(ItemStack stack) {
             return ((NeoForgeBeltInventory) container).canPlaceItem(index, stack);
