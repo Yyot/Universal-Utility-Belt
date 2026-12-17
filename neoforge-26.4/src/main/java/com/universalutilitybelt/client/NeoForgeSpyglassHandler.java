@@ -14,6 +14,7 @@ public final class NeoForgeSpyglassHandler {
     private static int holdTicks;
     private static int pendingSlot = -1;
     private static boolean useStarted;
+    private static int pendingWaitTicks;
 
     private NeoForgeSpyglassHandler() {}
 
@@ -42,9 +43,14 @@ public final class NeoForgeSpyglassHandler {
                 return;
             }
             if (!mainHand.is(Items.SPYGLASS)) {
-                pendingSlot = -1;
-                useStarted = false;
+                if (++pendingWaitTicks > 20) {
+                    pendingSlot = -1;
+                    useStarted = false;
+                    pendingWaitTicks = 0;
+                }
+                return;
             }
+            pendingWaitTicks = 0;
         }
 
         if (!useHeld) {
@@ -62,8 +68,7 @@ public final class NeoForgeSpyglassHandler {
 
         if (pendingSlot >= 0) {
             if (mainHand.is(Items.SPYGLASS) && !client.player.isUsingItem() && !useStarted) {
-                client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
-                useStarted = true;
+                useStarted = client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND).consumesAction();
             }
             return;
         }
@@ -74,6 +79,7 @@ public final class NeoForgeSpyglassHandler {
         for (int slot = 0; slot < belt.getContainerSize(); slot++) {
             if (belt.getItem(slot).is(Items.SPYGLASS)) {
                 pendingSlot = slot;
+                pendingWaitTicks = 0;
                 useStarted = false;
                 NeoForgeClientNetwork.toggleBeltSlot(slot, false);
                 return;
@@ -88,15 +94,10 @@ public final class NeoForgeSpyglassHandler {
     }
 
     private static void returnIfSafe(ItemStack mainHand) {
-        if (pendingSlot >= 0 && !mainHand.is(Items.SPYGLASS)) {
-            pendingSlot = -1;
-            useStarted = false;
-            holdTicks = 0;
-            return;
-        }
         if (pendingSlot >= 0) {
             NeoForgeClientNetwork.toggleBeltSlot(pendingSlot, false);
             pendingSlot = -1;
+            pendingWaitTicks = 0;
             useStarted = false;
             holdTicks = 0;
         }
@@ -106,5 +107,6 @@ public final class NeoForgeSpyglassHandler {
         holdTicks = 0;
         pendingSlot = -1;
         useStarted = false;
+        pendingWaitTicks = 0;
     }
 }
