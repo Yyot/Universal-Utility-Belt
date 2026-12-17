@@ -202,6 +202,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         boolean held = client.options.keyUse.isDown();
         ItemStack heldStack = client.player.getMainHandItem();
 
+        // Bone meal owns a held right-click on crops. Do not start a belt-tool
+        // borrow while the player is applying it, even if another input is held.
+        if (held && heldStack.is(Items.BONE_MEAL)) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            pendingToolUseTicks = 0;
+            return;
+        }
+
         // Never swap in a belt tool when the held item owns right-click.
         // This check must happen client-side before borrowing the belt shears:
         // otherwise the server sees the borrowed shears instead of the bucket.
@@ -615,6 +626,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
 
+        // Bone meal owns the right-click interaction on crops. Keep the selected
+        // item stable for the entire time the player holds right-click with it.
+        if (client.options.keyUse.isDown()
+                && client.player.getMainHandItem().is(Items.BONE_MEAL)) {
+            lastTarget = null;
+            cropSoilProtectionTicks = 0;
+            automaticSelectionPending = false;
+            automaticSelectionRetryTicks = 0;
+            return;
+        }
+
         // Wait until the player actually holds the mine/attack control.
         // Looking at a block alone must never switch the selected tool.
         if (!client.options.keyAttack.isDown()) {
@@ -782,6 +804,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
+
+        // Fully grown crops are harvested with the belt hoe, just like other
+        // automatic mining targets. Immature crops do not trigger a tool swap.
+        if (state.getBlock() instanceof CropBlock crop) {
+            return state.getValue(CropBlock.AGE) >= crop.getMaxAge()
+                    && stack.is(ItemTags.HOES);
+        }
+
         // isCorrectToolForDrops alone is too broad for blocks that do not
         // require a specific tool to drop themselves (for example, sand).
         // It can report an unrelated pickaxe as suitable for sand, causing
