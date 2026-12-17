@@ -3,7 +3,6 @@ package com.universalutilitybelt.client;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.HitResult;
@@ -39,8 +38,9 @@ public final class NeoForgeSpyglassHandler {
         }
 
         if (pendingSlot >= 0) {
-            if (mainHand.is(Items.SPYGLASS) && client.player.isUsingItem()) {
-                useStarted = true;
+            if (mainHand.is(Items.SPYGLASS)) {
+                if (client.player.isUsingItem() || useHeld) useStarted = true;
+                if (!useHeld && !client.player.isUsingItem()) returnIfSafe(mainHand);
                 return;
             }
             if (!useHeld && !client.player.isUsingItem()) {
@@ -72,9 +72,6 @@ public final class NeoForgeSpyglassHandler {
         }
 
         if (pendingSlot >= 0) {
-            if (mainHand.is(Items.SPYGLASS) && !client.player.isUsingItem() && !useStarted) {
-                useStarted = client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND).consumesAction();
-            }
             return;
         }
 
