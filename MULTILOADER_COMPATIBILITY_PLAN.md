@@ -174,4 +174,4 @@ A successful Gradle build proves compilation/package generation only. Each matri
 - [ ] Choose and prove a Gradle multi-loader/version strategy.
 - [ ] Implement and test one additional target before expanding the matrix.
 
-The initial planning commits changed documentation only. The next implementation commit adds a separate NeoForge build directory; root Fabric build files and the existing UI source remain untouched.
+The NeoForge bootstrap now lives in `neoforge-26.4/` with its own ModDevGradle 2.0.150 build, Java 25 toolchain, NeoForge 26.4.0.34-beta target, and Trinkets Updated 4.3.1+26.4 dependency. CI now has a separate NeoForge build job. This is only a loader/build bootstrap: it does not yet contain the belt item, wearable slot, inventory, networking, automation, or screens. Root Fabric build files and all existing Fabric runtime/UI source remain untouched. The first CI run must pass before this scaffold is treated as a verified build.
