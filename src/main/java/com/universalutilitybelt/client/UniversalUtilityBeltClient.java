@@ -204,7 +204,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // otherwise the server sees the borrowed shears instead of the bucket.
         // Include buckets explicitly because empty and filled buckets have no
         // sustained use animation, and protect all other native-use items too.
-        if (client.player.isUsingItem() || hasNativeRightClickAction(heldStack)) {
+        if (client.player.isUsingItem()
+                || (hasNativeRightClickAction(heldStack) && !shouldUseBeltHoeForHeldCrop(client, heldStack, held))) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -317,6 +318,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 || stack.getItem() instanceof BucketItem
                 || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET)
                 || isRightClickProjectile(stack));
+    }
+
+    // Carrots and potatoes are both edible and plantable. Keep their normal
+    // eating behavior when looking into air, but let the belt hoe take over
+    // when the player deliberately right-clicks a valid tilling target.
+    private static boolean shouldUseBeltHoeForHeldCrop(Minecraft client, ItemStack stack, boolean useHeld) {
+        if (!useHeld || stack.isEmpty() || BeltClientConfig.dirtRightClickShovel()
+                || !(stack.is(Items.CARROT) || stack.is(Items.POTATO))
+                || !(client.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        return isHoeTarget(client.level.getBlockState(hit.getBlockPos()), client, hit);
     }
 
     private static boolean isToolUseStack(ItemStack stack) {
