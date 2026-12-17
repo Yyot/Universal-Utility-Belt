@@ -9,22 +9,21 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
-@EventBusSubscriber(modid = "universalutilitybelt", value = Dist.CLIENT)
+@EventBusSubscriber(modid = "universalutilitybelt", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class NeoForgeClientEvents {
     private static KeyMapping OPEN_BELT;
 
     private NeoForgeClientEvents() {}
 
+    public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
+
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         OPEN_BELT = new KeyMapping("key.universalutilitybelt.open_belt",
-                KeyConflictContext.IN_GAME, KeyModifier.NONE, GLFW.GLFW_KEY_B,
+                InputConstants.KEY_B,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("universalutilitybelt", "controls")));
         event.register(OPEN_BELT);
     }
@@ -34,10 +33,4 @@ public final class NeoForgeClientEvents {
         event.register(NeoForgeContent.BELT_MENU.get(), NeoForgeBeltScreen::new);
     }
 
-    @SubscribeEvent
-    public static void clientTick(ClientTickEvent.Post event) {
-        if (OPEN_BELT != null && Minecraft.getInstance().player != null && OPEN_BELT.consumeClick()) {
-            NeoForgeNetwork.openBelt();
-        }
-    }
 }
