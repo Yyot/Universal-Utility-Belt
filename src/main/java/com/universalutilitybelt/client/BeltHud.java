@@ -16,6 +16,7 @@ public final class BeltHud {
     private static final int SIZE = 54;
     private static boolean dragging;
     private static boolean wasLeftDown;
+    private static boolean leftMouseDown;
     private static int dragX;
     private static int dragY;
 
@@ -31,6 +32,9 @@ public final class BeltHud {
     private static int hudX() { return BeltClientConfig.beltHudX() < 0 ? defaultX() : BeltClientConfig.beltHudX(); }
     private static int hudY(Minecraft client) { return BeltClientConfig.beltHudY() < 0 ? defaultY(client) : BeltClientConfig.beltHudY(); }
 
+    /** Updated by MouseHandlerMixin because 26.4 no longer exposes button polling. */
+    public static void setLeftMouseDown(boolean down) { leftMouseDown = down; }
+
     private static void tickDrag(Minecraft client) {
         if (!BeltClientConfig.beltHudEnabled() || !BeltClientConfig.beltHudDragEnabled()
                 || client.player == null || client.level == null) {
@@ -41,7 +45,7 @@ public final class BeltHud {
 
         double mouseX = client.mouseHandler.getScaledXPos(client.getWindow());
         double mouseY = client.mouseHandler.getScaledYPos(client.getWindow());
-        boolean leftDown = client.mouseHandler.isLeftPressed();
+        boolean leftDown = leftMouseDown;
 
         if (leftDown && !wasLeftDown) {
             int x = hudX();
