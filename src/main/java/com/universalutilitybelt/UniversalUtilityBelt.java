@@ -713,9 +713,8 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> depositHeldItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
-        // Automatic tool selection uses the same temporary cache as radial selection.
-        // The displaced hotbar stack stays in ActiveBeltSelection.previousStack and
-        // is restored when the player switches hotbar slots; it never enters a belt slot.
+        // Automatic selection uses the dedicated reserved slot when enabled;
+        // otherwise it retains the standard active-selection behavior.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     if (payload.slot() < 0) {
