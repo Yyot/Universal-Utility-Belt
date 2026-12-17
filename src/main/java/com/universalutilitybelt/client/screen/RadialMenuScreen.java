@@ -45,7 +45,7 @@ public class RadialMenuScreen extends Screen {
 
     @Override public boolean keyReleased(KeyEvent event) {
         if (event.key() == InputConstants.KEY_R) {
-            Minecraft.getInstance().gui.setScreen(null);
+            Minecraft.getInstance().setScreen(null);
             return true;
         }
         return super.keyReleased(event);
