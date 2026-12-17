@@ -2,7 +2,6 @@
 
 An equipment-based utility system for Minecraft Java 26.4. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
-The radial selector is branded with a centered gold **✦ UTILITY BELT ✦** header.
 
 ## Features
 
