@@ -71,6 +71,8 @@ public final class NeoForgeAutoToolHandler {
             lastTarget = target;
         }
 
+        if (NeoForgeClientConfig.permanentToolSlotEnabled())
+            client.player.getInventory().setSelectedSlot(NeoForgeClientConfig.permanentToolSlot());
         ItemStack held = client.player.getMainHandItem();
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(
                 NeoForgeBeltMenu.findBeltStack(client.player));
@@ -83,8 +85,6 @@ public final class NeoForgeAutoToolHandler {
             return;
         }
 
-        if (NeoForgeClientConfig.permanentToolSlotEnabled())
-            client.player.getInventory().setSelectedSlot(NeoForgeClientConfig.permanentToolSlot());
         NeoForgeClientNetwork.toggleBeltSlot(best, true);
         selectionPending = true;
         retryTicks = 0;
