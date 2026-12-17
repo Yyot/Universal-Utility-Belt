@@ -133,8 +133,9 @@ public final class BeltRightClickHandler {
      */
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            Level level, BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        if (!(blockItem.getBlock() instanceof CropBlock)) return true;
+        if (!(heldStack.getItem() instanceof BlockItem)) return false;
+        // Preserve vanilla placement only when this exact item can place here.
+        // If placement is invalid, a belt hoe/shovel may still handle the click.
         return canHeldBlockItemPlace(player, level, hit, heldStack);
     }
 
@@ -217,6 +218,16 @@ public final class BeltRightClickHandler {
             // spend durability on a second pair stored in the belt.
             if (heldStack.is(Items.SHEARS) || player.getOffhandItem().is(Items.SHEARS))
                 return InteractionResult.PASS;
+
+            // Let the held item perform its own vanilla entity interaction first.
+            // This protects items with no use animation (name tags, dyes, animal
+            // food, leads, etc.) from being pre-empted by belt shears.
+            if (player instanceof ServerPlayer serverPlayer && !heldStack.isEmpty()) {
+                InteractionResult heldResult = heldStack.interactLivingEntity(
+                        serverPlayer, (LivingEntity) entity, hand);
+                if (heldResult.consumesAction()) return heldResult;
+            }
+
             BeltInventory belt = findBelt(player);
             int slot = findShears(belt);
             if (slot < 0) return InteractionResult.PASS;
