@@ -1,18 +1,35 @@
 package com.universalutilitybelt.client;
 
-
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-public final class NeoForgeClientTickEvents {\n    private static int lastSelectedSlot = -1;
+public final class NeoForgeClientTickEvents {
+    private static int lastSelectedSlot = -1;
+
     private NeoForgeClientTickEvents() {}
 
     public static void clientTick(ClientTickEvent.Post event) {
-        if (Minecraft.getInstance().player == null) { lastSelectedSlot = -1; return; }\n        int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();\n        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) NeoForgeClientNetwork.returnBorrowed();\n        lastSelectedSlot = selected;
+        if (Minecraft.getInstance().player == null) {
+            lastSelectedSlot = -1;
+            return;
+        }
+
+        int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
+        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) {
+            NeoForgeClientNetwork.returnBorrowed();
+        }
+        lastSelectedSlot = selected;
+
         if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
-        if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();\n        if (NeoForgeClientEvents.radialMenuKeyDown()) {\n            ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);\n            if (!beltStack.isEmpty()) Minecraft.getInstance().setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));\n        }
+        if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();
+        if (NeoForgeClientEvents.radialMenuKeyDown()) {
+            ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);
+            if (!beltStack.isEmpty()) {
+                Minecraft.getInstance().setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));
+            }
+        }
     }
 }
