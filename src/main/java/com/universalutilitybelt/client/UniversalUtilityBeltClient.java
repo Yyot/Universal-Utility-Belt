@@ -216,12 +216,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // Preserve vanilla placement only when the held block item can
-        // actually be placed at this target. Seeds aimed at ordinary dirt
-        // must fall through so the belt hoe can be borrowed.
+        // A normal block/item placement always takes priority over belt hoeing.
+        // CropBlock items are the exception: seeds aimed at untilled soil must
+        // still allow the belt hoe to be borrowed before the seed is planted.
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
-                && canHeldBlockItemPlace(client.player, client.level, blockHit, heldStack)) {
+                && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -306,6 +306,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false, BeltClientConfig.permanentToolSlotEnabled()));
+    }
+
+    private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
+                                                           net.minecraft.world.level.Level level,
+                                                           BlockHitResult hit, ItemStack heldStack) {
+        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
+        // Building blocks, slabs, stairs, saplings, flowers, etc. should never
+        // be pre-empted by a belt hoe just because the clicked block is tillable.
+        // CropBlock items retain the special seed-on-dirt -> hoe behavior.
+        if (!(blockItem.getBlock() instanceof CropBlock)) return true;
+        return canHeldBlockItemPlace(player, level, hit, heldStack);
     }
 
     private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
