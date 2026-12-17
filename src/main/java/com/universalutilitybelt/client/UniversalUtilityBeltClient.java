@@ -684,7 +684,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             for (int slot = 0; slot < 9; slot++) {
                 if (slot == selectedSlot) continue;
                 ItemStack candidate = playerInventory.getItem(slot);
-                if (isToolStack(candidate) && !isBorrowedBeltStack(candidate)) {
+                if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
                     // Keep the selected slot as the one working slot. Move an
                     // ordinary hotbar tool into it rather than changing the
                     // player's selection to a different hotbar position.
