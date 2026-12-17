@@ -20,6 +20,9 @@
     ],
     "client": [
       "com.universalutilitybelt.client.UniversalUtilityBeltClient"
+    ],
+    "modmenu": [
+      "com.universalutilitybelt.client.compat.UniversalUtilityBeltModMenu"
     ]
   },
   "depends": {
