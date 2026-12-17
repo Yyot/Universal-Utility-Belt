@@ -95,8 +95,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int pendingToolUseTicks = 0;
     private static boolean automaticSelectionPending = false;
     private static int automaticSelectionRetryTicks = 0;
-    private static boolean radialMenuWasDown = false;
-    private static boolean radialMenuOpenedByHold = false;
 
     private static boolean isImmatureCrop(BlockState state) {
         if (!state.is(BlockTags.CROPS)) return false;
@@ -222,18 +220,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
                     client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
-                    radialMenuOpenedByHold = true;
                 }
-            }
-            // Screen keyReleased callbacks are not reliable for this hold control
-            // on every input path. The key mapping tracks the physical held state,
-            // so close the wheel on the first client tick after R is released.
-            if (radialMenuOpenedByHold && client.screen instanceof RadialMenuScreen
-                    && !RADIAL_MENU.isDown()) {
-                client.setScreen(null);
-                radialMenuOpenedByHold = false;
-            } else if (radialMenuOpenedByHold && !(client.screen instanceof RadialMenuScreen)) {
-                radialMenuOpenedByHold = false;
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
