@@ -22,7 +22,7 @@ public final class NeoForgeBeltRightClickHandler {
     private NeoForgeBeltRightClickHandler() {}
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !NeoForgeNetwork.isPowerEnabled(player) || event.getHand() != InteractionHand.MAIN_HAND
+        if (!(event.getEntity() instanceof ServerPlayer player) || !NeoForgeNetwork.isPowerEnabled(player) || !NeoForgeNetwork.isBeltToolUseEnabled(player) || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
         ItemStack held = player.getItemInHand(event.getHand());
         if (hasNativeUse(held)) return;
@@ -48,7 +48,7 @@ public final class NeoForgeBeltRightClickHandler {
     }
 
     public static void onRightClickEntity(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
+        if (!(event.getEntity() instanceof ServerPlayer player) || !NeoForgeNetwork.isPowerEnabled(player) || !NeoForgeNetwork.isBeltToolUseEnabled(player) || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
         if (!(event.getTarget() instanceof LivingEntity target)) return;
         String targetType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
@@ -112,11 +112,11 @@ public final class NeoForgeBeltRightClickHandler {
             if (stack.is(ItemTags.AXES) && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE)))
                 return i;
             if (stack.is(Items.BRUSH) && state.getBlock() instanceof BrushableBlock) return i;
-            if (stack.is(ItemTags.HOES) && (state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+            if (!NeoForgeNetwork.useDirtShovel(player) && stack.is(ItemTags.HOES) && (state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
                     || state.is(net.minecraft.world.level.block.Blocks.DIRT)
                     || state.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT)
                     || state.is(net.minecraft.world.level.block.Blocks.ROOTED_DIRT))) return i;
-            if (stack.is(ItemTags.SHOVELS) && (state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+            if (NeoForgeNetwork.useDirtShovel(player) && stack.is(ItemTags.SHOVELS) && (state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
                     || state.is(net.minecraft.world.level.block.Blocks.DIRT)
                     || state.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT)
                     || state.is(net.minecraft.world.level.block.Blocks.PODZOL)
