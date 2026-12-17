@@ -183,13 +183,18 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Player inventory indices 9-35 are the main inventory. Keep armor
         // (36-39) and offhand (40) out of tool swapping.
         if (inventorySlot < 9 || inventorySlot >= 36) return;
-        int selected = inventory.getSelectedSlot();
+        PermanentToolSlotSettings permanent = permanentToolSlot(player);
+        int selected = permanent.enabled() ? permanent.slot() : inventory.getSelectedSlot();
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack inventoryStack = inventory.getItem(inventorySlot);
         if (inventoryStack.isEmpty() || selectedStack.getItem() instanceof UtilityBeltItem) return;
 
         inventory.setItem(selected, inventoryStack);
         inventory.setItem(inventorySlot, selectedStack);
+        if (permanent.enabled()) {
+            inventory.setSelectedSlot(selected);
+            ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(selected));
+        }
         inventory.setChanged();
         player.containerMenu.broadcastChanges();
     }
@@ -197,7 +202,8 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void swapHotbarTool(ServerPlayer player, int hotbarSlot) {
         var inventory = player.getInventory();
         if (hotbarSlot < 0 || hotbarSlot >= 9) return;
-        int selected = inventory.getSelectedSlot();
+        PermanentToolSlotSettings permanent = permanentToolSlot(player);
+        int selected = permanent.enabled() ? permanent.slot() : inventory.getSelectedSlot();
         if (hotbarSlot == selected) return;
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack toolStack = inventory.getItem(hotbarSlot);
@@ -207,6 +213,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         // The displaced stack (often empty) goes back into the tool's old slot.
         inventory.setItem(selected, toolStack);
         inventory.setItem(hotbarSlot, selectedStack);
+        if (permanent.enabled()) {
+            inventory.setSelectedSlot(selected);
+            ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(selected));
+        }
         inventory.setChanged();
         player.containerMenu.broadcastChanges();
     }
