@@ -95,6 +95,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int pendingToolUseTicks = 0;
     private static boolean automaticSelectionPending = false;
     private static int automaticSelectionRetryTicks = 0;
+    private static boolean radialMenuWasDown = false;
 
     private static boolean isImmatureCrop(BlockState state) {
         if (!state.is(BlockTags.CROPS)) return false;
@@ -216,9 +217,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
-            while (RADIAL_MENU.consumeClick()) {
-                if (client.player != null && findBelt(client) != null) client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+            boolean radialMenuDown = RADIAL_MENU.isDown();
+            if (radialMenuDown && !radialMenuWasDown && client.player != null
+                    && client.screen == null && findBelt(client) != null) {
+                client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+            } else if (!radialMenuDown && radialMenuWasDown
+                    && client.screen instanceof RadialMenuScreen) {
+                client.gui.setScreen(null);
             }
+            radialMenuWasDown = radialMenuDown;
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
                 if (client.player != null)
