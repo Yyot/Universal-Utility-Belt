@@ -72,6 +72,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
     private static int cropSoilProtectionTicks = 0;
+    private static boolean cropHarvestLock = false;
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
@@ -641,6 +642,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Wait until the player actually holds the mine/attack control.
         // Looking at a block alone must never switch the selected tool.
         if (!client.options.keyAttack.isDown()) {
+            cropHarvestLock = false;
             lastTarget = null;
             cropSoilProtectionTicks = 0;
             automaticSelectionPending = false;
@@ -660,6 +662,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         BlockPos targetPos = hit.getBlockPos();
         BlockState state = client.level.getBlockState(targetPos);
+
+        // Once a mature crop has been targeted during a continuous harvest,
+        // keep the current tool locked until attack is released. The crosshair
+        // commonly lands on the farmland/dirt behind a crop immediately after
+        // it breaks; evaluating that block would otherwise pull out a shovel.
+        if (isMatureHarvestCrop(state)) {
+            cropHarvestLock = true;
+        } else if (cropHarvestLock) {
+            return;
+        }
 
         // While a crop is under the crosshair, arm a short harvest grace period.
         // Once the crop breaks, suppress ALL automatic tool changes during that
