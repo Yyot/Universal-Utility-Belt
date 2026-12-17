@@ -84,6 +84,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static Item pendingToolUseExpectedItem = null;
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
+    private static int pendingToolUseTicks = 0;
 
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
@@ -230,6 +231,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // pending even if the player has already released the mouse button,
         // then perform the interaction as soon as the borrowed tool arrives.
         if (pendingToolUseSlot >= 0) {
+            // A rejected/failed server borrow must not permanently swallow
+            // future right-clicks. Give the inventory swap 20 client ticks.
+            if (++pendingToolUseTicks > 20) {
+                pendingToolUseSlot = -1;
+                pendingToolUseExpectedItem = null;
+                pendingToolUseBorrowed = false;
+                pendingToolUseInteractionSent = false;
+                pendingToolUseTicks = 0;
+                return;
+            }
             ItemStack hand = client.player.getMainHandItem();
             if (pendingToolUseExpectedItem != null && hand.is(pendingToolUseExpectedItem)) {
                 pendingToolUseBorrowed = true;
@@ -247,6 +258,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     // a fresh borrow/use cycle instead of being swallowed.
                     if (pendingToolUseInteractionSent) {
                         pendingToolUseSlot = -1;
+                        pendingToolUseTicks = 0;
                         pendingToolUseExpectedItem = null;
                         pendingToolUseBorrowed = false;
                         pendingToolUseInteractionSent = false;
@@ -287,6 +299,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (slot < 0) return;
 
         pendingToolUseSlot = slot;
+        pendingToolUseTicks = 0;
         pendingToolUseExpectedItem = belt.getItem(slot).getItem();
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
