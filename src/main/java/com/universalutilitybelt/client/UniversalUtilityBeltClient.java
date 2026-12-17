@@ -162,8 +162,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 if (client.player == null || findBelt(client) == null) return;
                 Identifier beltSprite = Identifier.fromNamespaceAndPath(
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 2, buttonY + 2,
-                        0, 0, 16, 16, 16, 16, 16, 16);
+                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 4, buttonY + 4,
+                        0, 0, 12, 12, 12, 12, 16, 16);
             });
         });
 
