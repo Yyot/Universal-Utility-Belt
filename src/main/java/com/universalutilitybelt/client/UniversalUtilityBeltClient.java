@@ -605,7 +605,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Never borrow the spyglass while the crosshair is on a block or
         // entity. This leaves block placement, block menus, animal interactions,
-        // and other targeted right-click actions entirely to vanilla.        if (client.hitResult == null || client.hitResult.getType() != HitResult.Type.MISS) {
+        // and other targeted right-click actions entirely to vanilla.
+        if (client.hitResult == null || client.hitResult.getType() != HitResult.Type.MISS) {
             spyglassHoldTicks = 0;
             return;
         }
