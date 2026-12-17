@@ -14,7 +14,7 @@
   "screen.universalutilitybelt.settings": "Utility Belt Settings",
   "settings.universalutilitybelt.auto_return_on": "Auto Return: ON",
   "settings.universalutilitybelt.auto_return_off": "Auto Return: OFF",
-  "settings.universalutilitybelt.inventory_first_hint": "Automatically restore a borrowed belt item when you change hotbar slots.",
+  "settings.universalutilitybelt.auto_return_hint": "When enabled, automatically restore a borrowed belt item when you change hotbar slots.",
   "mode.universalutilitybelt.enabled": "Utility Belt enabled",
   "mode.universalutilitybelt.disabled": "Utility Belt disabled",
   "key.category.universalutilitybelt.controls": "Universal Utility Belt"
