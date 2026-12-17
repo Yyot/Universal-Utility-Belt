@@ -162,7 +162,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
                     .bounds(buttonX + 28, firstY, 24, 24)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Backpack")))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
                     .build());
             Screens.getWidgets(screen).add(Button.builder(beltHudLabel(), button -> {
                 BeltClientConfig.setBeltHudEnabled(!BeltClientConfig.beltHudEnabled());
