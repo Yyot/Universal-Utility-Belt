@@ -5,6 +5,7 @@ import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
 import com.universalutilitybelt.network.SetUseOptionsPayload;
+import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,12 +29,19 @@ public class BeltSettingsScreen extends Screen {
     private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
+    private Component permanentToolLabel() { return Component.literal("Permanent Tool: " + (BeltClientConfig.permanentToolSlotEnabled() ? "ON" : "OFF")); }
+    private Component permanentSlotLabel() { return Component.literal("Hotbar Slot: " + (BeltClientConfig.permanentToolSlot() + 1)); }
     private static Component spyglassDelayLabel() {
         return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Delay: %.1fs", BeltClientConfig.spyglassDelayTicks() / 20.0));
     }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+    }
+
+    private void sendPermanentToolSettings() {
+        if (Minecraft.getInstance().player != null)
+            ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
     }
 
     private Component slotLabel(int slot, ItemStack stack) {
@@ -45,7 +53,7 @@ public class BeltSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int startY = Math.max(94, height / 2 - 96);
+        int startY = Math.max(122, height / 2 - 82);
         // Tighten the rows on short screens so the Done button stays visible.
         int rowStep = Math.min(18, (height - startY - 24) / 9);
         int settingGap = 3;
@@ -84,6 +92,17 @@ public class BeltSettingsScreen extends Screen {
                 updateMessage();
             }
         });
+        addRenderableWidget(Button.builder(permanentToolLabel(), b -> {
+            boolean enabled = !BeltClientConfig.permanentToolSlotEnabled();
+            BeltClientConfig.setPermanentToolSlotEnabled(enabled);
+            sendPermanentToolSettings();
+            b.setMessage(permanentToolLabel());
+        }).bounds(center - 145, 98, 170, 20).build());
+        addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
+            BeltClientConfig.setPermanentToolSlot((BeltClientConfig.permanentToolSlot() + 1) % 9);
+            sendPermanentToolSettings();
+            b.setMessage(permanentSlotLabel());
+        }).bounds(center + 28, 98, 117, 20).build());
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -105,7 +124,7 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Power off to pause belt automation while building. Configure right-click tools, spyglass, and Auto Return below.");
+        Component hint = Component.literal("Power off to pause belt automation while building. Configure automatic tools, right-click tools, spyglass, and Auto Return below.");
         g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
     }
 
