@@ -24,6 +24,7 @@ import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -53,6 +54,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.entity.Entity;
@@ -88,6 +90,21 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean automaticSelectionPending = false;
     private static int automaticSelectionRetryTicks = 0;
 
+    private static boolean isImmatureCrop(BlockState state) {
+        if (!state.is(BlockTags.CROPS)) return false;
+        // Standard crops use an integer "age" property, with each crop's own
+        // maximum age (wheat, beetroot, nether wart, etc.). Protect only while
+        // below that block's mature state; mature crops remain normally breakable.
+        for (var property : state.getProperties()) {
+            if (property instanceof IntegerProperty age && "age".equals(age.getName())) {
+                int currentAge = state.getValue(age);
+                int maxAge = age.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(currentAge);
+                return currentAge < maxAge;
+            }
+        }
+        return false;
+    }
+
     private static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
         ItemStack equipped = ItemStack.EMPTY;
@@ -122,6 +139,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         enabled = BeltClientConfig.beltEnabled();
+
+        // Optional, client-side protection: cancel the initial left-click attack
+        // only for immature blocks tagged as crops. With the setting off, this
+        // callback always passes through and vanilla behavior is unchanged.
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!BeltClientConfig.protectGrowingCrops() || !world.isClientSide() || player.isSpectator())
+                return net.minecraft.world.InteractionResult.PASS;
+            return isImmatureCrop(world.getBlockState(pos))
+                    ? net.minecraft.world.InteractionResult.FAIL
+                    : net.minecraft.world.InteractionResult.PASS;
+        });
         PunchyCompat.initialize();
         OPEN_BELT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, CATEGORY));
         DEPOSIT_HELD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, CATEGORY));
