@@ -3,6 +3,7 @@ package com.universalutilitybelt.client.screen;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
 import com.universalutilitybelt.network.SetUseOptionsPayload;
 import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
@@ -42,6 +43,26 @@ public class BeltSettingsScreen extends Screen {
     private void sendPermanentToolSettings() {
         if (Minecraft.getInstance().player != null)
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
+    }
+
+    private boolean canClearHotbarSlot(int slot) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return true;
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (stack.isEmpty()) return true;
+        if (stack.getItem() instanceof UtilityBeltItem) return false;
+        for (int i = 9; i < 36; i++) {
+            ItemStack target = player.getInventory().getItem(i);
+            if (target.isEmpty() || (ItemStack.isSameItemSameComponents(target, stack)
+                    && target.getMaxStackSize() - target.getCount() >= stack.getCount())) return true;
+        }
+        return false;
+    }
+
+    private void showNoInventoryRoom() {
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.sendOverlayMessage(Component.literal(
+                "Can't enable Permanent Tool Slot: make room in your inventory first."));
     }
 
     private Component slotLabel(int slot, ItemStack stack) {
@@ -93,13 +114,22 @@ public class BeltSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(permanentToolLabel(), b -> {
-            boolean enabled = !BeltClientConfig.permanentToolSlotEnabled();
-            BeltClientConfig.setPermanentToolSlotEnabled(enabled);
+            boolean enabling = !BeltClientConfig.permanentToolSlotEnabled();
+            if (enabling && !canClearHotbarSlot(BeltClientConfig.permanentToolSlot())) {
+                showNoInventoryRoom();
+                return;
+            }
+            BeltClientConfig.setPermanentToolSlotEnabled(enabling);
             sendPermanentToolSettings();
             b.setMessage(permanentToolLabel());
         }).bounds(center - 145, 98, 170, 20).build());
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
-            BeltClientConfig.setPermanentToolSlot((BeltClientConfig.permanentToolSlot() + 1) % 9);
+            int nextSlot = (BeltClientConfig.permanentToolSlot() + 1) % 9;
+            if (BeltClientConfig.permanentToolSlotEnabled() && !canClearHotbarSlot(nextSlot)) {
+                showNoInventoryRoom();
+                return;
+            }
+            BeltClientConfig.setPermanentToolSlot(nextSlot);
             sendPermanentToolSettings();
             b.setMessage(permanentSlotLabel());
         }).bounds(center + 28, 98, 117, 20).build());
