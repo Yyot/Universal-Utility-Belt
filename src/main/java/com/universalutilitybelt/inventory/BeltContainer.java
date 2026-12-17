@@ -43,7 +43,7 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive();
+        return player.isAlive() && beltInv.isOwnerInInventory(player);
     }
 
     @Override
