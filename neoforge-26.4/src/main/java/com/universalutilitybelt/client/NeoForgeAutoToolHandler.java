@@ -28,7 +28,7 @@ public final class NeoForgeAutoToolHandler {
 
     public static void tick(Minecraft client) {
         if (client.player == null || client.level == null) return;
-        if (!NeoForgeClientEvents.powerEnabled()) {
+        if (!NeoForgeClientEvents.powerEnabled() || !NeoForgeClientConfig.beltToolUse()) {
             reset();
             return;
         }
@@ -83,6 +83,8 @@ public final class NeoForgeAutoToolHandler {
             return;
         }
 
+        if (NeoForgeClientConfig.permanentToolSlotEnabled())
+            client.player.getInventory().setSelectedSlot(NeoForgeClientConfig.permanentToolSlot());
         NeoForgeClientNetwork.toggleBeltSlot(best, true);
         selectionPending = true;
         retryTicks = 0;
