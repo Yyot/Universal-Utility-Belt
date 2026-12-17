@@ -15,5 +15,8 @@ public final class UniversalUtilityBeltNeoForge {
         NeoForgeContent.ITEMS.register(modEventBus);
         NeoForgeContent.MENUS.register(modEventBus);
         modEventBus.addListener(NeoForgeNetwork::register);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            com.universalutilitybelt.client.NeoForgeClientEvents.register(modEventBus);
+        }
     }
 }

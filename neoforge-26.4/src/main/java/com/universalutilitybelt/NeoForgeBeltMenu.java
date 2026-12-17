@@ -21,8 +21,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         for (int i = 0; i < 9; i++) addSlot(new BeltSlot(belt, i, 8 + i * 18, 18));
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 9; col++)
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 50 + row * 18));
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 108));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 50 + row * 18, Slot.Section.INVENTORY));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
     }
 
     private static ItemStack findBelt(Player player) {
@@ -59,7 +59,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     private static final class BeltSlot extends Slot {
         private final int index;
         BeltSlot(NeoForgeBeltInventory inventory, int index, int x, int y) {
-            super(inventory, index, x, y);
+            super(inventory, index, x, y, Slot.Section.CONTAINER);
             this.index = index;
         }
         @Override public boolean mayPlace(ItemStack stack) {
