@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
 public class RadialMenuScreen extends Screen {
@@ -40,6 +41,14 @@ public class RadialMenuScreen extends Screen {
         }
     }
     @Override public boolean isPauseScreen() { return false; }
+
+    @Override public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == InputConstants.KEY_R) {
+            Minecraft.getInstance().gui.setScreen(null);
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
 
     private int centerX() { return this.width / 2; }
     private int centerY() { return this.height / 2; }
