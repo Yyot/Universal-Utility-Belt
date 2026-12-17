@@ -517,6 +517,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 beltInventory.setItem(active.beltSlot(), activeStack.copy());
                 activeStack = ItemStack.EMPTY;
             } else if (!ItemStack.isSameItemSameComponents(original, activeStack)
+                    && !(isBucketStack(original) && isBucketStack(activeStack))
                     && moveWholeStackToMainInventory(player, original, -1)) {
                 beltInventory.setItem(active.beltSlot(), activeStack.copy());
                 activeStack = ItemStack.EMPTY;
