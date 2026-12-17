@@ -666,12 +666,13 @@ public class UniversalUtilityBelt implements ModInitializer {
         PERMANENT_TOOL_SLOTS.put(player.getUUID(), new PermanentToolSlotSettings(enabled, slot));
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        // Joining syncs the saved client setting to the server. Avoid a chat
-        // notification when that sync simply repeats the current/default state.
-        if (old.enabled() != enabled || (enabled && old.slot() != slot)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(enabled
-                    ? "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."
-                    : "Permanent Tool Slot disabled."), true);
+        // Only enabling the feature needs confirmation. In particular, do not
+        // emit a "disabled" action-bar message when the client syncs its saved
+        // setting on join; that sync is configuration restoration, not a user
+        // action performed in the world.
+        if (enabled && (!old.enabled() || old.slot() != slot)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."), true);
         }
     }
 
@@ -877,8 +878,21 @@ public class UniversalUtilityBelt implements ModInitializer {
             // Vanilla bucket use can replace the stack and discard its custom
             // tracking data. Repair it before deciding whether the player has
             // switched away, so a same-tick bucket transformation is returned.
-            if (!tracked && repairTransformedBucketTracking(player, selection, current)) {
+            boolean transformedBucket = !tracked
+                    && repairTransformedBucketTracking(player, selection, current);
+            if (transformedBucket) {
                 tracked = true;
+                // A filled bucket becomes an empty bucket as soon as it is used.
+                // Treat that vanilla transformation as the end of the borrowed
+                // bucket's use: return it to the belt and restore the displaced
+                // hotbar stack immediately, rather than leaving that stack cached
+                // until the player changes hotbar slots.
+                boolean isPermanentSelection = permanentToolSlot(player).enabled()
+                        && permanentToolSlot(player).slot() == selection.hotbarSlot();
+                if (!isPermanentSelection && autoReturnEnabled(player, selection.beltSlot())) {
+                    deactivateBeltItem(player, selection);
+                    continue;
+                }
             }
 
             // Auto Return is triggered by leaving the borrowed tool's working
