@@ -47,14 +47,6 @@ public class BeltContainer extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
-        // Reconcile external server-side returns/deposits before applying a menu
-        // click, so this screen never writes an obsolete belt snapshot.
-        beltInv.refreshFromOwner();
-        super.clicked(slotId, button, clickType, player);
-    }
-
-    @Override
     public ItemStack quickMoveStack(Player player, int index) {
         beltInv.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
@@ -101,6 +93,14 @@ public class BeltContainer extends AbstractContainerMenu {
         public BeltSlot(BeltInventory inv, int index, int x, int y) {
             super(inv, index, x, y, Slot.Section.CONTAINER);
             this.beltIndex = index;
+        }
+
+        @Override
+        public ItemStack getItem() {
+            // Refresh when a belt slot is read. This catches external server
+            // returns/deposits before any menu operation can act on stale data.
+            ((BeltInventory) this.container).refreshFromOwner();
+            return super.getItem();
         }
 
         @Override
