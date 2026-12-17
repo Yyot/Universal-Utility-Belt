@@ -32,8 +32,7 @@ public class BeltSettingsScreen extends Screen {
 
     private static final int MINECRAFT_YELLOW = 0xFFFF55;
     private Component yellow(String text) { return Component.literal(text).withStyle(style -> style.withColor(MINECRAFT_YELLOW)); }
-    private Component powerLabel() { return yellow("Power: " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")); }
-    private Component hudDragLabel() { return Component.literal("▢▢").withStyle(style -> style.withColor(MINECRAFT_YELLOW)); }
+    private Component powerLabel() { return Component.literal("⏻").withStyle(style -> style.withColor(BeltClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF5555)); }
     private Component toolUseLabel() { return yellow("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return yellow("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return yellow(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
@@ -113,7 +112,8 @@ public class BeltSettingsScreen extends Screen {
         int innerWidth = panelWidth - 24;
         int gap = 6;
         int thirdWidth = (innerWidth - gap * 2) / 3;
-        int quarterWidth = (innerWidth - gap * 3) / 4;
+        int powerWidth = 30;
+        int firstRowWidth = (innerWidth - powerWidth - gap * 2) / 2;
         int halfWidth = (innerWidth - gap) / 2;
         int row1 = 55;
         int row2 = 80;
@@ -125,22 +125,18 @@ public class BeltSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(powerLabel(), b -> {
             UniversalUtilityBeltClient.setBeltEnabled(!BeltClientConfig.beltEnabled());
             b.setMessage(powerLabel());
-        }).bounds(innerLeft, row1, quarterWidth, 20).build());
-        addRenderableWidget(Button.builder(hudDragLabel(), b -> {
-            BeltClientConfig.setBeltHudDragEnabled(!BeltClientConfig.beltHudDragEnabled());
-            b.setMessage(hudDragLabel());
-        }).bounds(innerLeft + quarterWidth + gap, row1, quarterWidth, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                "HUD Drag: " + (BeltClientConfig.beltHudDragEnabled() ? "ON" : "OFF")))).build());
+        }).bounds(innerLeft, row1, powerWidth, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal("Power: " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")))).build());
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
             sendUseOptions();
             b.setMessage(toolUseLabel());
-        }).bounds(innerLeft + (quarterWidth + gap) * 2, row1, quarterWidth, 20).build());
+        }).bounds(innerLeft + powerWidth + gap, row1, firstRowWidth, 20).build());
         addRenderableWidget(Button.builder(spyglassLabel(), b -> {
             BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
             sendUseOptions();
             b.setMessage(spyglassLabel());
-        }).bounds(innerLeft + (quarterWidth + gap) * 3, row1, quarterWidth, 20).build());
+        }).bounds(innerLeft + powerWidth + gap + firstRowWidth + gap, row1, firstRowWidth, 20).build());
 
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
