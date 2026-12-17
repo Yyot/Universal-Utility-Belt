@@ -728,7 +728,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
         ItemStack previous = usePermanentSlot ? ItemStack.EMPTY : held.copy();
-        if (!usePermanentSlot && !returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held)) previous = ItemStack.EMPTY;
+        if (!usePermanentSlot && !returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held, targetSlot)) previous = ItemStack.EMPTY;
 
         ItemStack heldUtility;
         if (!takeWholeStack && isBucketStack(utility) && utility.getCount() > 1) {
