@@ -154,7 +154,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
             int buttonX = scaledWidth >= 400
                     ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
-                    : Math.max(4, scaledWidth / 2 - 40);
+                    : 4;
             int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
             Screens.getWidgets(screen).add(Button.builder(Component.literal("Belt Slots"), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
