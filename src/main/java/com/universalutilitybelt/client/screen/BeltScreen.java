@@ -10,19 +10,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Leather-and-gold utility belt inventory. Minecraft 26.4 fixes the container
- * dimensions, so the source artwork and slot coordinates are scaled to that layout.
+ * Belt inventory GUI. Uses the 26.4 GuiGraphicsExtractor pipeline.
+ * Visually distinct from the player inventory via a custom background texture.
  */
 public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
     private static final Identifier TEXTURE =
-            Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID,
-                    "textures/gui/belt.png");
-
-    private static final int TEXTURE_WIDTH = 176;
-    private static final int TEXTURE_HEIGHT = 132;
-    private static final int ART_WIDTH = 176;
-    private static final int ART_HEIGHT = 132;
+            Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "textures/gui/belt.png");
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -31,21 +25,24 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     @Override
     protected void init() {
         super.init();
-        // The title and inventory heading are already part of the artwork.
-        this.titleLabelX = -1000;
-        this.titleLabelY = -1000;
-        // Center the vanilla "Inventory" heading in the label panel of the artwork.
-        this.inventoryLabelX = (ART_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
-        this.inventoryLabelY = 38;
+        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
+        this.titleLabelY = 6;
+        this.inventoryLabelX = (this.imageWidth - this.font.width(Component.translatable("container.inventory"))) / 2;
+        this.inventoryLabelY = 36;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        graphics.blit(GuiPipeline.TEXTURED, TEXTURE,
-                this.leftPos, this.topPos, 0, 0,
-                ART_WIDTH, ART_HEIGHT,
-                ART_WIDTH, ART_HEIGHT,
-                TEXTURE_WIDTH, TEXTURE_HEIGHT);
+        // 26.4: render background via GuiGraphicsExtractor
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, 132, this.imageWidth, 132, 176, 132);
         super.extractRenderState(graphics);
+
+        // Repaint only the two GUI labels in a high-contrast color for the dark leather background.
+        graphics.text(this.font, this.title,
+                this.leftPos + this.titleLabelX, this.topPos + this.titleLabelY,
+                0xFFFFFFFF, true);
+        graphics.text(this.font, Component.translatable("container.inventory"),
+                this.leftPos + this.inventoryLabelX, this.topPos + this.inventoryLabelY,
+                0xFFFFFFFF, true);
     }
 }
