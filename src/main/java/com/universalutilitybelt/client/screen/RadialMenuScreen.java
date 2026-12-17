@@ -48,7 +48,7 @@ public class RadialMenuScreen extends Screen {
         // event code to the legacy key constant. This also respects user rebinding.
         if (UniversalUtilityBeltClient.RADIAL_MENU != null
                 && UniversalUtilityBeltClient.RADIAL_MENU.matches(event)) {
-            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().gui.setScreen(null);
             return true;
         }
         return super.keyReleased(event);
