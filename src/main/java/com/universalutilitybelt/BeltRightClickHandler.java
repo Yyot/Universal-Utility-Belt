@@ -99,7 +99,7 @@ public final class BeltRightClickHandler {
         if (stack.is(ItemTags.AXES))
             return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
         if (stack.is(Items.BRUSH))
-            return state.is(BlockTags.SNIFFER_DIGGABLE_BLOCK);
+            return state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock;
         if (options(player).shovelMode())
             return stack.is(ItemTags.SHOVELS) && isShovelTarget(state, level, hit);
         return stack.is(ItemTags.HOES) && isHoeTarget(state, level, hit);
