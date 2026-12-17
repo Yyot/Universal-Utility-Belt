@@ -41,7 +41,7 @@ public final class NeoForgeContent {
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<NeoForgeBeltMenu>> BELT_MENU =
             MENUS.register("belt_menu", () -> new net.minecraft.world.inventory.MenuType<>(NeoForgeBeltMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
 
-    public static final Item UTILITY_BELT = ITEMS.register("utility_belt",
+    public static final net.neoforged.neoforge.registries.DeferredItem<NeoForgeUtilityBeltItem> UTILITY_BELT = ITEMS.register("utility_belt",
             () -> new NeoForgeUtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM,
                             Identifier.fromNamespaceAndPath(UniversalUtilityBeltNeoForge.MOD_ID, "utility_belt")))
@@ -107,7 +107,9 @@ public final class NeoForgeContent {
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                     Consumer<Component> tooltip, TooltipFlag flag) {
             int count = 0;
-            for (ItemStack item : contents(stack).nonEmptyItems()) count++;
+            net.minecraft.world.SimpleContainer view = new net.minecraft.world.SimpleContainer(SLOT_COUNT);
+            contents(stack).copyInto(view.getItems());
+            for (int i = 0; i < SLOT_COUNT; i++) if (!view.getItem(i).isEmpty()) count++;
             tooltip.accept(count == 0
                     ? Component.translatable("tooltip.universalutilitybelt.empty")
                     : Component.translatable("tooltip.universalutilitybelt.contents", count));
