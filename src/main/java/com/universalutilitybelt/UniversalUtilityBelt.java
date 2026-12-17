@@ -569,8 +569,18 @@ public class UniversalUtilityBelt implements ModInitializer {
                 selections.remove(active.hotbarSlot());
                 if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
             }
+            // The borrowed item is currently inaccessible (for example, it
+            // broke or was moved into another container). The displaced hotbar
+            // stack is still ours to restore now; it must not remain attached to
+            // the pending loan, or later pickups of that item type can be pulled
+            // into the hidden cache.
+            restoreCachedStack(player, active.hotbarSlot(), active.previousStack().copy());
+            ActiveBeltSelection pendingReturn = new ActiveBeltSelection(
+                    active.beltStack(), active.beltSlot(), active.hotbarSlot(),
+                    active.borrowedItem(), ItemStack.EMPTY,
+                    active.automaticToolSelection(), active.trackingId());
             PENDING_BORROWED_RETURNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>())
-                    .put(active.trackingId(), active);
+                    .put(active.trackingId(), pendingReturn);
             saveSelections(player);
             return;
         }
