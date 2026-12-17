@@ -152,19 +152,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
             int inventoryLeft = (scaledWidth - 176) / 2;
             int inventoryTop = (scaledHeight - 166) / 2;
-            int buttonX = inventoryLeft + 151;
-            int buttonY = inventoryTop + 7;
+            int buttonX = inventoryLeft - 22;
+            int buttonY = inventoryTop + 60;
             Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
-                    .bounds(buttonX, buttonY, 20, 20)
+                    .bounds(buttonX, buttonY, 18, 18)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
                     .build());
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 if (client.player == null || findBelt(client) == null) return;
                 Identifier beltSprite = Identifier.fromNamespaceAndPath(
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 4, buttonY + 4,
-                        0, 0, 12, 12, 12, 12, 16, 16);
+                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
+                        0, 0, 16, 16, 16, 16, 16, 16);
             });
         });
 
@@ -219,10 +219,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             boolean radialMenuDown = RADIAL_MENU.isDown();
             if (radialMenuDown && !radialMenuWasDown && client.player != null
-                    && client.screen == null && findBelt(client) != null) {
+                    && client.getScreen() == null && findBelt(client) != null) {
                 client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
             } else if (!radialMenuDown && radialMenuWasDown
-                    && client.screen instanceof RadialMenuScreen) {
+                    && client.getScreen() instanceof RadialMenuScreen) {
                 client.gui.setScreen(null);
             }
             radialMenuWasDown = radialMenuDown;
