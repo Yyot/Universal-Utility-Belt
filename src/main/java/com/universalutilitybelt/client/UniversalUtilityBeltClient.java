@@ -153,8 +153,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
             int inventoryLeft = (scaledWidth - 176) / 2;
             int inventoryTop = (scaledHeight - 166) / 2;
-            int buttonX = inventoryLeft - 22;
-            int buttonY = inventoryTop + 60;
+            // Center the belt button directly above the vanilla offhand/shield slot.
+            int buttonX = inventoryLeft + 76;
+            int buttonY = inventoryTop + 42;
             Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
                     .bounds(buttonX, buttonY, 18, 18)
@@ -221,7 +222,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
                     client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+                    radialMenuOpenedByHold = true;
                 }
+            }
+            // Screen keyReleased callbacks are not reliable for this hold control
+            // on every input path. The key mapping tracks the physical held state,
+            // so close the wheel on the first client tick after R is released.
+            if (radialMenuOpenedByHold && client.screen instanceof RadialMenuScreen
+                    && !RADIAL_MENU.isDown()) {
+                client.gui.setScreen(null);
+                radialMenuOpenedByHold = false;
+            } else if (radialMenuOpenedByHold && !(client.screen instanceof RadialMenuScreen)) {
+                radialMenuOpenedByHold = false;
             }
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
