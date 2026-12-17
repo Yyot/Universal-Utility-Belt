@@ -666,9 +666,13 @@ public class UniversalUtilityBelt implements ModInitializer {
         PERMANENT_TOOL_SLOTS.put(player.getUUID(), new PermanentToolSlotSettings(enabled, slot));
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(enabled
-                ? "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."
-                : "Permanent Tool Slot disabled."), true);
+        // Joining syncs the saved client setting to the server. Avoid a chat
+        // notification when that sync simply repeats the current/default state.
+        if (old.enabled() != enabled || (enabled && old.slot() != slot)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(enabled
+                    ? "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."
+                    : "Permanent Tool Slot disabled."), true);
+        }
     }
 
     private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack, boolean automaticToolSelection) {
