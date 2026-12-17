@@ -19,6 +19,7 @@ public final class BeltClientConfig {
     private static boolean permanentToolSlotEnabled = false;
     private static int permanentToolSlot = 8;
     private static int spyglassDelayTicks = 8;
+    private static boolean beltHudEnabled = false;
     private BeltClientConfig() {}
 
     public static boolean autoReturn(int slot) {
@@ -39,6 +40,7 @@ public final class BeltClientConfig {
     public static int spyglassDelayTicks() { return spyglassDelayTicks; }
     public static boolean permanentToolSlotEnabled() { return permanentToolSlotEnabled; }
     public static int permanentToolSlot() { return permanentToolSlot; }
+    public static boolean beltHudEnabled() { return beltHudEnabled; }
 
     public static void setBeltEnabled(boolean enabled) { beltEnabled = enabled; save(); }
     public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
@@ -48,6 +50,7 @@ public final class BeltClientConfig {
     public static void setPermanentToolSlotEnabled(boolean enabled) { permanentToolSlotEnabled = enabled; save(); }
     public static void setPermanentToolSlot(int slot) { permanentToolSlot = Math.max(0, Math.min(8, slot)); save(); }
     public static void setSpyglassDelayTicks(int ticks) { spyglassDelayTicks = Math.max(0, Math.min(40, ticks)); save(); }
+    public static void setBeltHudEnabled(boolean enabled) { beltHudEnabled = enabled; save(); }
 
     public static void load() {
         Properties p = new Properties();
@@ -60,6 +63,7 @@ public final class BeltClientConfig {
         permanentToolSlotEnabled = false;
         permanentToolSlot = 8;
         spyglassDelayTicks = 8;
+        beltHudEnabled = false;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < AUTO_RETURN.length; i++)
@@ -74,6 +78,7 @@ public final class BeltClientConfig {
             catch (NumberFormatException ignored) { permanentToolSlot = 8; }
             try { spyglassDelayTicks = Math.max(0, Math.min(40, Integer.parseInt(p.getProperty("spyglassDelayTicks", "8")))); }
             catch (NumberFormatException ignored) { spyglassDelayTicks = 8; }
+            beltHudEnabled = Boolean.parseBoolean(p.getProperty("beltHudEnabled", "false"));
         } catch (IOException ignored) {}
     }
 
@@ -89,6 +94,7 @@ public final class BeltClientConfig {
         p.setProperty("permanentToolSlotEnabled", Boolean.toString(permanentToolSlotEnabled));
         p.setProperty("permanentToolSlot", Integer.toString(permanentToolSlot));
         p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
+        p.setProperty("beltHudEnabled", Boolean.toString(beltHudEnabled));
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) {
