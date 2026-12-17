@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED;
     private static boolean powerEnabled = true;
     private static final DependentDeferredRegister.MenuScreen SCREENS =
             DependentDeferredRegister.createMenuScreens("universalutilitybelt");
@@ -29,6 +29,7 @@ public final class NeoForgeClientEvents {
     public static boolean depositHeldKeyDown() { return DEPOSIT_HELD != null && DEPOSIT_HELD.consumeClick(); }
     public static boolean radialMenuKeyDown() { return RADIAL_MENU != null && RADIAL_MENU.consumeClick(); }
     public static boolean togglePowerKeyDown() { return TOGGLE_POWER != null && TOGGLE_POWER.consumeClick(); }
+    public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean powerEnabled() { return powerEnabled; }
     public static void togglePower() { powerEnabled = !powerEnabled; NeoForgeClientNetwork.setPowerEnabled(powerEnabled); }
 
@@ -39,9 +40,11 @@ public final class NeoForgeClientEvents {
         DEPOSIT_HELD = new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, category);
         RADIAL_MENU = new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, category);
         TOGGLE_POWER = new KeyMapping("key.universalutilitybelt.toggle_power", InputConstants.KEY_H, category);
+        RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_borrowed", InputConstants.KEY_V, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
         event.register(TOGGLE_POWER);
+        event.register(RECOVER_BORROWED);
     }
 }

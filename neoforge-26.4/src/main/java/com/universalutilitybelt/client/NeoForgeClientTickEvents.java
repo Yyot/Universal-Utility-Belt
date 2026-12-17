@@ -24,6 +24,7 @@ public final class NeoForgeClientTickEvents {
         lastSelectedSlot = selected;
 
         if (NeoForgeClientEvents.togglePowerKeyDown()) NeoForgeClientEvents.togglePower();
+        if (NeoForgeClientEvents.recoverBorrowedKeyDown()) NeoForgeClientNetwork.returnBorrowed();
         if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
         if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();
         if (NeoForgeClientEvents.radialMenuKeyDown()) {
