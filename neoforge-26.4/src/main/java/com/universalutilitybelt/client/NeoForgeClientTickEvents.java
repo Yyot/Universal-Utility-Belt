@@ -29,7 +29,7 @@ public final class NeoForgeClientTickEvents {
         if (NeoForgeClientEvents.radialMenuKeyDown()) {
             ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);
             if (!beltStack.isEmpty()) {
-                Minecraft.getInstance().setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));
+                Minecraft.getInstance().gui.setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));
             }
         }
     }
