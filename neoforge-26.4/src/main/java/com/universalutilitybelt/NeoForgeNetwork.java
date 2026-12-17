@@ -38,7 +38,11 @@ public final class NeoForgeNetwork {
 
     private static final class ItemStackLookup {
         static void toggle(ServerPlayer player, int beltSlot, boolean wholeStack) {
-            if (ACTIVE.containsKey(player.getUUID())) { returnBorrowed(player); return; }
+            Borrowed previous = ACTIVE.get(player.getUUID());
+            if (previous != null) {
+                returnBorrowed(player);
+                if (previous.beltSlot() == beltSlot) return;
+            }
             if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
             var beltStack = find(player);
             if (beltStack.isEmpty()) return;
