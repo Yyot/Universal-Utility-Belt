@@ -17,6 +17,7 @@ import com.universalutilitybelt.network.SwapHotbarToolPayload;
 import com.universalutilitybelt.network.RecoverCachedItemPayload;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
 import com.universalutilitybelt.network.SetUseOptionsPayload;
+import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SelectHotbarSlotPayload;
 import eu.pb4.trinkets.api.TrinketsApi;
@@ -135,6 +136,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
+            ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -264,6 +266,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
         if (!BeltClientConfig.beltToolUse()) return;
 
+        // Reuse the permanent slot's existing tool before requesting another one.
+        if (BeltClientConfig.permanentToolSlotEnabled()) {
+            int previousSlot = client.player.getInventory().getSelectedSlot();
+            int reservedSlot = BeltClientConfig.permanentToolSlot();
+            if (previousSlot != reservedSlot) {
+                client.player.getInventory().setSelectedSlot(reservedSlot);
+                if (isCurrentHandToolForTarget(client)) return;
+                client.player.getInventory().setSelectedSlot(previousSlot);
+            }
+        }
         // Only leave the interaction to vanilla when the held tool matches the
         // action selected for this target. A hoe left in hand must not override
         // Shovel/Path mode (and vice versa) after the player changes the toggle.
@@ -277,7 +289,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         pendingToolUseExpectedItem = belt.getItem(slot).getItem();
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
-        ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
+        ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false, BeltClientConfig.permanentToolSlotEnabled()));
     }
 
     private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
@@ -581,7 +593,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         lastTarget = targetPos;
 
         Inventory playerInventory = client.player.getInventory();
-        int selectedSlot = playerInventory.getSelectedSlot();
+        int selectedSlot = BeltClientConfig.permanentToolSlotEnabled()
+                ? BeltClientConfig.permanentToolSlot() : playerInventory.getSelectedSlot();
         ItemStack held = playerInventory.getItem(selectedSlot);
 
         // Move a tool already in another hotbar slot into the working slot first
@@ -617,6 +630,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (isSuitableTool(held, state)
                     && getEffectiveDestroySpeed(held, state, client)
                     >= getEffectiveDestroySpeed(beltCandidate, state, client) * 0.95F) {
+                if (BeltClientConfig.permanentToolSlotEnabled()
+                        && playerInventory.getSelectedSlot() != selectedSlot) playerInventory.setSelectedSlot(selectedSlot);
                 return;
             }
             ClientPlayNetworking.send(new SelectBeltSlotPayload(best));
@@ -624,7 +639,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
         // A suitable held tool remains the fallback when the belt has no match.
-        if (isSuitableTool(held, state)) return;
+        if (isSuitableTool(held, state)) {
+            if (BeltClientConfig.permanentToolSlotEnabled()
+                    && playerInventory.getSelectedSlot() != selectedSlot) playerInventory.setSelectedSlot(selectedSlot);
+            return;
+        }
 
         // If the belt has no matching tool, fall back to the player's inventory.
         // Prefer a suitable tool already in the hotbar.
