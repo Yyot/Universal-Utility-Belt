@@ -9,16 +9,13 @@ import net.minecraft.world.item.ItemStack;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import org.lwjgl.glfw.GLFW;
 
-/** Minimal draggable 3x3 belt HUD: only the numbered slot boxes are rendered. */
+/** Minimal 3x3 belt HUD with an optional, persistent mouse-drag mode. */
 public final class BeltHud {
     private static final Identifier ID = Identifier.fromNamespaceAndPath("universalutilitybelt", "belt_inventory_hud");
     private static final int SIZE = 54;
     private static boolean dragging;
     private static boolean wasLeftDown;
-    private static double lastMouseX;
-    private static double lastMouseY;
     private static int dragX;
     private static int dragY;
 
@@ -35,20 +32,16 @@ public final class BeltHud {
     private static int hudY(Minecraft client) { return BeltClientConfig.beltHudY() < 0 ? defaultY(client) : BeltClientConfig.beltHudY(); }
 
     private static void tickDrag(Minecraft client) {
-        if (!BeltClientConfig.beltHudEnabled() || client.player == null || client.level == null
-                || client.screen != null || client.getWindow().getWidth() <= 0 || client.getWindow().getHeight() <= 0) {
+        if (!BeltClientConfig.beltHudEnabled() || !BeltClientConfig.beltHudDragEnabled()
+                || client.player == null || client.level == null) {
             dragging = false;
             wasLeftDown = false;
             return;
         }
 
-        long handle = client.getWindow().getWindow();
-        double[] cursorX = new double[1];
-        double[] cursorY = new double[1];
-        GLFW.glfwGetCursorPos(handle, cursorX, cursorY);
-        double mouseX = cursorX[0] * client.getWindow().getGuiScaledWidth() / client.getWindow().getWidth();
-        double mouseY = cursorY[0] * client.getWindow().getGuiScaledHeight() / client.getWindow().getHeight();
-        boolean leftDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        double mouseX = client.mouseHandler.getScaledXPos(client.getWindow());
+        double mouseY = client.mouseHandler.getScaledYPos(client.getWindow());
+        boolean leftDown = client.mouseHandler.isLeftPressed();
 
         if (leftDown && !wasLeftDown) {
             int x = hudX();
@@ -70,8 +63,6 @@ public final class BeltHud {
         }
 
         wasLeftDown = leftDown;
-        lastMouseX = mouseX;
-        lastMouseY = mouseY;
     }
 
     private static void render(GuiGraphicsExtractor graphics) {
