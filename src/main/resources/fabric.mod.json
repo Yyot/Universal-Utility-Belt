@@ -11,6 +11,9 @@
   "license": "MIT",
   "icon": "assets/universalutilitybelt/icon.png",
   "environment": "*",
+  "mixins": [
+    "universalutilitybelt.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "com.universalutilitybelt.UniversalUtilityBelt"
