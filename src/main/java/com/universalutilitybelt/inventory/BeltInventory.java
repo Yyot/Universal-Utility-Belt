@@ -32,6 +32,16 @@ public class BeltInventory extends SimpleContainer {
 
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
+    /** The menu remains valid only while its exact owner stack is in player storage. */
+    public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
+        if (owner == null || owner.isEmpty()) return false;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i) == owner) return true;
+        }
+        return false;
+    }
+
     /**
      * Refresh this view from its owner without writing anything back. Other
      * server operations can update the belt ItemStack while a menu remains open;
