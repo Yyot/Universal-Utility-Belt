@@ -27,8 +27,8 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
         super.init();
         this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
         this.titleLabelY = 6;
-        this.inventoryLabelX = 7 + (56 - this.font.width(Component.translatable("container.inventory"))) / 2;
-        this.inventoryLabelY = 39;
+        this.inventoryLabelX = 5 + (56 - this.font.width(Component.translatable("container.inventory"))) / 2;
+        this.inventoryLabelY = 40;
     }
 
     @Override
