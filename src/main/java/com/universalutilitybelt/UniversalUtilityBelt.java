@@ -13,6 +13,7 @@ import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.RecoverCachedItemPayload;
 import com.universalutilitybelt.network.SetAutoReturnPayload;
 import com.universalutilitybelt.network.SetUseOptionsPayload;
+import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -76,6 +77,8 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
     private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
     private static final Map<UUID, Boolean> BELT_POWER_SETTINGS = new HashMap<>();
+    private record PermanentToolSlotSettings(boolean enabled, int slot) {}
+    private static final Map<UUID, PermanentToolSlotSettings> PERMANENT_TOOL_SLOTS = new HashMap<>();
     /** Saved copy of one selection. The belt is found again when the player rejoins. */
     private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId) {
         static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -464,6 +467,48 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    private static PermanentToolSlotSettings permanentToolSlot(ServerPlayer player) {
+        return PERMANENT_TOOL_SLOTS.getOrDefault(player.getUUID(), new PermanentToolSlotSettings(false, 8));
+    }
+
+    private static void configurePermanentToolSlot(ServerPlayer player, boolean enabled, int slot) {
+        if (slot < 0 || slot >= 9) return;
+        PermanentToolSlotSettings old = permanentToolSlot(player);
+        if (old.enabled() && (!enabled || old.slot() != slot)) {
+            ActiveBeltSelection active = activeSelections(player).get(old.slot());
+            if (active != null) {
+                if (BELT_POWER_SETTINGS.getOrDefault(player.getUUID(), true)) {
+                    deactivateBeltItem(player, active);
+                } else {
+                    ItemStack held = player.getInventory().getItem(old.slot());
+                    if (hasTrackingId(held, active.trackingId())) {
+                        CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> tag.remove(BORROWED_TRACKING_KEY));
+                    }
+                    activeSelections(player).remove(old.slot());
+                    saveSelections(player);
+                }
+            }
+        }
+        if (enabled) {
+            ItemStack occupying = player.getInventory().getItem(slot);
+            ActiveBeltSelection alreadyBorrowed = activeSelections(player).get(slot);
+            if (!occupying.isEmpty() && alreadyBorrowed == null) {
+                if (occupying.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, occupying)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "Permanent Tool Slot not enabled: clear hotbar slot " + (slot + 1) + " or make room in your inventory."), true);
+                    return;
+                }
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+        }
+        PERMANENT_TOOL_SLOTS.put(player.getUUID(), new PermanentToolSlotSettings(enabled, slot));
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(enabled
+                ? "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."
+                : "Permanent Tool Slot disabled."), true);
+    }
+
     private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack, boolean automaticToolSelection) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
         Map<Integer, ActiveBeltSelection> active = activeSelections(player);
@@ -473,7 +518,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
 
-        int targetSlot = player.getInventory().getSelectedSlot();
+        PermanentToolSlotSettings permanent = permanentToolSlot(player);
+        boolean usePermanentSlot = automaticToolSelection && permanent.enabled();
+        int targetSlot = usePermanentSlot ? permanent.slot() : player.getInventory().getSelectedSlot();
         // Automatic tool selection is always a replacement operation: it must
         // keep one stable working hotbar slot even when this belt slot has
         // per-slot Auto Return disabled. Manual borrowing still honors the toggle.
@@ -489,7 +536,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         // borrowed tool, fall back to an existing Auto Return-enabled tool so
         // the very first tool-to-tool change replaces it instead of placing the
         // next tool into another inventory slot.
-        if (selectedActive == null && (returnThisItem || automaticToolSelection)) {
+        if (!usePermanentSlot && selectedActive == null && (returnThisItem || automaticToolSelection)) {
             for (ActiveBeltSelection candidate : active.values()) {
                 if (automaticToolSelection || autoReturnEnabled(player, candidate.beltSlot())) {
                     selectedActive = candidate;
@@ -535,13 +582,23 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (utility.isEmpty() || !beltInventory.canPlaceItem(slot, utility)) return;
 
         ItemStack held = player.getInventory().getItem(targetSlot);
+        // The reserved slot never stores a displaced stack in the belt's hidden selection cache.
+        if (usePermanentSlot && !held.isEmpty()) {
+            if (held.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, held)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Permanent Tool Slot is full: make room in your inventory before switching tools."), true);
+                return;
+            }
+            player.getInventory().setItem(targetSlot, ItemStack.EMPTY);
+            held = ItemStack.EMPTY;
+        }
         // Displacing the belt itself would save an old copy of it and duplicate the tool.
         if (held == location.stack()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Select a different slot than the belt."), true);
             return;
         }
-        ItemStack previous = held.copy();
-        if (!returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held)) previous = ItemStack.EMPTY;
+        ItemStack previous = usePermanentSlot ? ItemStack.EMPTY : held.copy();
+        if (!usePermanentSlot && !returnThisItem && !held.isEmpty() && moveWholeStackToMainInventory(player, held)) previous = ItemStack.EMPTY;
 
         ItemStack heldUtility;
         if (!takeWholeStack && isBucketStack(utility) && utility.getCount() > 1) {
@@ -584,8 +641,10 @@ public class UniversalUtilityBelt implements ModInitializer {
             // Auto Return is triggered by leaving the borrowed tool's working
             // hotbar slot, not by the tracking marker disappearing. The marker
             // can still be present in the old slot after the player switches.
+            boolean isPermanentSelection = permanentToolSlot(player).enabled()
+                    && permanentToolSlot(player).slot() == selection.hotbarSlot();
             boolean switchedAway = player.getInventory().getSelectedSlot() != selection.hotbarSlot();
-            if (switchedAway && autoReturnEnabled(player, selection.beltSlot())) {
+            if (switchedAway && !isPermanentSelection && autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
                 continue;
             }
@@ -613,6 +672,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(RecoverCachedItemPayload.TYPE, RecoverCachedItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetAutoReturnPayload.TYPE, SetAutoReturnPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetUseOptionsPayload.TYPE, SetUseOptionsPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SetPermanentToolSlotPayload.TYPE, SetPermanentToolSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.SelectHotbarSlotPayload.TYPE, com.universalutilitybelt.network.SelectHotbarSlotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
@@ -637,7 +697,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SwapHotbarToolPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapHotbarTool(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(ToggleActiveBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot(), payload.takeWholeStack(), false)));
+                context.server().execute(() -> toggleActiveBeltItem(context.player(), payload.slot(), payload.takeWholeStack(), payload.automaticToolSelection())));
+
+        ServerPlayNetworking.registerGlobalReceiver(SetPermanentToolSlotPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> configurePermanentToolSlot(context.player(), payload.enabled(), payload.slot())));
 
         ServerPlayNetworking.registerGlobalReceiver(RecoverCachedItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
@@ -663,6 +726,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                     returnAllBorrowed(player);
                     AUTO_RETURN_SETTINGS.remove(player.getUUID());
                     BELT_POWER_SETTINGS.remove(player.getUUID());
+                    PERMANENT_TOOL_SLOTS.remove(player.getUUID());
                     BeltRightClickHandler.clearOptions(player);
                 }));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
