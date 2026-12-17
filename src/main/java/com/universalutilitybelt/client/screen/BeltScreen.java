@@ -10,19 +10,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Leather-and-gold utility belt inventory. Minecraft 26.4 fixes the container
- * dimensions, so the source artwork and slot coordinates are scaled to that layout.
+ * Utility belt inventory using the artwork supplied in belt_screen.zip.
+ * The texture is authored at the GUI's native 176x132 pixel size.
  */
 public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID,
-                    "textures/gui/belt_inventory.png");
+                    "textures/gui/belt.png");
 
-    private static final int TEXTURE_WIDTH = 1536;
-    private static final int TEXTURE_HEIGHT = 1024;
-    private static final int ART_WIDTH = 176;
-    private static final int ART_HEIGHT = 117;
+    private static final int TEXTURE_WIDTH = 176;
+    private static final int TEXTURE_HEIGHT = 132;
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -31,20 +29,22 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     @Override
     protected void init() {
         super.init();
-        // The title and inventory heading are already part of the artwork.
+        // Both labels are drawn by the supplied artwork; hide the vanilla title.
         this.titleLabelX = -1000;
         this.titleLabelY = -1000;
-        // Center the vanilla "Inventory" heading in the label panel of the artwork.
-        this.inventoryLabelX = (ART_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
-        this.inventoryLabelY = 29;
+
+        // Center "Inventory" in the framed heading box in the supplied artwork.
+        this.inventoryLabelX =
+                (TEXTURE_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
+        this.inventoryLabelY = 40;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.blit(GuiPipeline.TEXTURED, TEXTURE,
                 this.leftPos, this.topPos, 0, 0,
-                ART_WIDTH, ART_HEIGHT,
-                ART_WIDTH, ART_HEIGHT,
+                TEXTURE_WIDTH, TEXTURE_HEIGHT,
+                TEXTURE_WIDTH, TEXTURE_HEIGHT,
                 TEXTURE_WIDTH, TEXTURE_HEIGHT);
         super.extractRenderState(graphics);
     }
