@@ -25,7 +25,7 @@ public final class NeoForgeBeltRightClickHandler {
     private NeoForgeBeltRightClickHandler() {}
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
+        if (!(event.getEntity() instanceof ServerPlayer player) || !NeoForgeNetwork.isPowerEnabled(player) || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
         ItemStack held = player.getItemInHand(event.getHand());
         if (hasNativeUse(held)) return;

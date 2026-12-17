@@ -14,6 +14,8 @@ public final class NeoForgeNetwork {
     private NeoForgeNetwork() {}
     private record Borrowed(int beltSlot, int hotbarSlot) {}
     private static final Map<UUID, Borrowed> ACTIVE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> POWER = new ConcurrentHashMap<>();
+    public static boolean isPowerEnabled(ServerPlayer player) { return POWER.getOrDefault(player.getUUID(), true); }
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
@@ -33,6 +35,10 @@ public final class NeoForgeNetwork {
         registrar.playToServer(NeoForgeReturnBorrowedPayload.TYPE, NeoForgeReturnBorrowedPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player);
+                });
+        registrar.playToServer(NeoForgeTogglePowerPayload.TYPE, NeoForgeTogglePowerPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) POWER.put(player.getUUID(), payload.enabled());
                 });
     }
 

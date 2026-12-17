@@ -18,11 +18,12 @@ public final class NeoForgeClientTickEvents {
         }
 
         int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
-        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) {
+        if (lastSelectedSlot != -1 && selected != lastSelectedSlot && NeoForgeClientEvents.powerEnabled()) {
             NeoForgeClientNetwork.returnBorrowed();
         }
         lastSelectedSlot = selected;
 
+        if (NeoForgeClientEvents.togglePowerKeyDown()) NeoForgeClientEvents.togglePower();
         if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
         if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();
         if (NeoForgeClientEvents.radialMenuKeyDown()) {

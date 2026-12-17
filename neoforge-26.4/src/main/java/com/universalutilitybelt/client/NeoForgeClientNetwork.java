@@ -4,6 +4,7 @@ import com.universalutilitybelt.NeoForgeDepositHeldPayload;
 import com.universalutilitybelt.NeoForgeOpenBeltPayload;
 import com.universalutilitybelt.NeoForgeReturnBorrowedPayload;
 import com.universalutilitybelt.NeoForgeToggleBeltSlotPayload;
+import com.universalutilitybelt.NeoForgeTogglePowerPayload;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Client-only outbound packet sender; kept separate from common server handlers. */
@@ -15,4 +16,5 @@ public final class NeoForgeClientNetwork {
         ClientPacketDistributor.sendToServer(new NeoForgeToggleBeltSlotPayload(slot, wholeStack));
     }
     public static void returnBorrowed() { ClientPacketDistributor.sendToServer(new NeoForgeReturnBorrowedPayload()); }
+    public static void setPowerEnabled(boolean enabled) { ClientPacketDistributor.sendToServer(new NeoForgeTogglePowerPayload(enabled)); }
 }
