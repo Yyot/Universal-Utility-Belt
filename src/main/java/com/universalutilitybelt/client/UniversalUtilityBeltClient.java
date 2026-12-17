@@ -434,22 +434,28 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
+        boolean held = client.options.keyUse.isDown();
+        ItemStack mainHand = client.player.getMainHandItem();
+
         if (!enabled) {
             spyglassHoldTicks = 0;
             lastProjectileItem = null;
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
             projectileWasConsumed = false;
-            if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
-                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+            if (pendingSpyglassSlot >= 0) {
+                if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                    spyglassUseStarted = true;
+                    return;
+                }
+                if (mainHand.is(Items.SPYGLASS)) {
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+                }
+                pendingSpyglassSlot = -1;
+                spyglassUseStarted = false;
             }
-            pendingSpyglassSlot = -1;
-            spyglassUseStarted = false;
             return;
         }
-
-        boolean held = client.options.keyUse.isDown();
-        ItemStack mainHand = client.player.getMainHandItem();
 
         if (!held) {
             spyglassHoldTicks = 0;
@@ -457,11 +463,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             lastProjectileCount = -1;
             projectileQuietTicks = 0;
             projectileWasConsumed = false;
-            if (pendingSpyglassSlot >= 0 && spyglassUseStarted && !client.player.isUsingItem()) {
-                ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+            if (pendingSpyglassSlot >= 0) {
+                if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                    spyglassUseStarted = true;
+                    return;
+                }
+                if (mainHand.is(Items.SPYGLASS)) {
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(pendingSpyglassSlot, false));
+                }
+                pendingSpyglassSlot = -1;
+                spyglassUseStarted = false;
             }
-            pendingSpyglassSlot = -1;
-            spyglassUseStarted = false;
             return;
         }
 
