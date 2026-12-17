@@ -5,6 +5,9 @@ import com.universalutilitybelt.NeoForgeOpenBeltPayload;
 import com.universalutilitybelt.NeoForgeReturnBorrowedPayload;
 import com.universalutilitybelt.NeoForgeToggleBeltSlotPayload;
 import com.universalutilitybelt.NeoForgeTogglePowerPayload;
+import com.universalutilitybelt.NeoForgeClientOptionsPayload;
+import com.universalutilitybelt.NeoForgeAutoReturnPayload;
+import com.universalutilitybelt.NeoForgePermanentSlotPayload;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Client-only outbound packet sender; kept separate from common server handlers. */
@@ -17,4 +20,7 @@ public final class NeoForgeClientNetwork {
     }
     public static void returnBorrowed() { ClientPacketDistributor.sendToServer(new NeoForgeReturnBorrowedPayload()); }
     public static void setPowerEnabled(boolean enabled) { ClientPacketDistributor.sendToServer(new NeoForgeTogglePowerPayload(enabled)); }
+    public static void setUseOptions(boolean toolUse, boolean spyglass, boolean dirtShovel) { ClientPacketDistributor.sendToServer(new NeoForgeClientOptionsPayload(toolUse, spyglass, dirtShovel)); }
+    public static void setAutoReturn(int slot, boolean enabled) { ClientPacketDistributor.sendToServer(new NeoForgeAutoReturnPayload(slot, enabled)); }
+    public static void setPermanentToolSlot(boolean enabled, int slot) { ClientPacketDistributor.sendToServer(new NeoForgePermanentSlotPayload(enabled, slot)); }
 }
