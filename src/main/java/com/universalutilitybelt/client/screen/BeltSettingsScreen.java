@@ -30,7 +30,7 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
-    private Component powerLabel() { return Component.literal("⏻").withStyle(style -> style.withColor(BeltClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF5555)); }
+    private Component powerLabel() { return Component.literal("Power: " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")).withStyle(style -> style.withColor(BeltClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF7777)); }
     private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
@@ -109,10 +109,9 @@ public class BeltSettingsScreen extends Screen {
         int autoStartY = 177;
         int autoStep = 23;
 
-        addRenderableWidget(Button.builder(powerLabel().copy().append(Component.literal(
-                "  " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF"))), b -> {
+        addRenderableWidget(Button.builder(powerLabel(), b -> {
             UniversalUtilityBeltClient.setBeltEnabled(!BeltClientConfig.beltEnabled());
-            b.setMessage(Component.literal("Belt Power  " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")));
+            b.setMessage(powerLabel());
         }).bounds(innerLeft, row1, thirdWidth, 20).build());
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
