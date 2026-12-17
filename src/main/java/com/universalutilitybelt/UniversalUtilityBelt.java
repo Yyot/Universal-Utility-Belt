@@ -367,6 +367,36 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    /**
+     * Restore a cached/displaced stack without creating duplicate piles.
+     * Merge with identical item+component stacks across the whole inventory
+     * first, then prefer the original slot, then use normal inventory insertion.
+     */
+    private static void restoreCachedStack(ServerPlayer player, int preferredSlot, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        var inventory = player.getInventory();
+
+        for (int slot = 0; slot < inventory.getContainerSize() && !stack.isEmpty(); slot++) {
+            ItemStack target = inventory.getItem(slot);
+            if (target.isEmpty() || !ItemStack.isSameItemSameComponents(target, stack)) continue;
+            int moved = Math.min(target.getMaxStackSize() - target.getCount(), stack.getCount());
+            if (moved > 0) {
+                target.grow(moved);
+                stack.shrink(moved);
+            }
+        }
+
+        if (!stack.isEmpty() && preferredSlot >= 0 && preferredSlot < inventory.getContainerSize()
+                && inventory.getItem(preferredSlot).isEmpty()) {
+            int moved = Math.min(stack.getCount(), stack.getMaxStackSize());
+            inventory.setItem(preferredSlot, stack.copyWithCount(moved));
+            stack.shrink(moved);
+        }
+
+        if (!stack.isEmpty()) giveOrDrop(player, stack);
+        inventory.setChanged();
+    }
+
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player, ItemStack activeStack) {
         BeltLocation location = isStillCarried(player, active.beltStack())
                 ? new BeltLocation(active.beltStack(), player.getInventory()::setChanged)
@@ -449,13 +479,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         // This also collects every piece if the player split the stack while moving it.
         List<ItemStack> borrowedStacks = takeTrackedStacks(player, active.trackingId());
 
-        // Restore the displaced stack before leftovers can claim its original slot.
+        // Merge cached items into matching stacks before considering their old slot.
+        // This prevents a newly collected stack from being split into duplicates
+        // when the borrowed belt item is returned.
         ItemStack previous = active.previousStack().copy();
-        if (inventory.getItem(active.hotbarSlot()).isEmpty()) {
-            inventory.setItem(active.hotbarSlot(), previous);
-        } else {
-            giveOrDrop(player, previous);
-        }
+        restoreCachedStack(player, active.hotbarSlot(), previous);
         for (ItemStack borrowed : borrowedStacks) syncActiveItemToBelt(active, player, borrowed);
         inventory.setChanged();
         Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
