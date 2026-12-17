@@ -1,9 +1,11 @@
 name: Build Universal Utility Belt
-# Build and verify feature branches before merging, including permanent-slot changes.
 
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -27,22 +29,44 @@ jobs:
       - name: Build mod
         run: chmod +x gradlew && ./gradlew --no-daemon clean build --stacktrace
 
-      - name: Verify mod JAR exists
+      - name: Verify and prepare release files
         shell: bash
         run: |
+          set -euo pipefail
           shopt -s nullglob
-          jars=(build/libs/*.jar)
-          if [ ${#jars[@]} -eq 0 ]; then
-            echo "Build completed without producing a JAR."
+          candidates=(build/libs/*.jar)
+          runtime_jars=()
+          for jar in "${candidates[@]}"; do
+            case "$jar" in
+              *-sources.jar|*-javadoc.jar) ;;
+              *) runtime_jars+=("$jar") ;;
+            esac
+          done
+
+          if [ "${#runtime_jars[@]}" -ne 1 ]; then
+            echo "Expected exactly one runtime JAR, found ${#runtime_jars[@]}."
+            printf '%s\\n' "${candidates[@]}"
             exit 1
           fi
-          printf 'Generated artifacts:\n'
-          printf '%s\n' "${jars[@]}"
 
-      - name: Upload mod JAR
-        if: success()
+          mkdir -p release
+          cp "${runtime_jars[0]}" release/
+          runtime_jar="release/$(basename "${runtime_jars[0]}")"
+
+          if ! unzip -Z1 "$runtime_jar" | grep -qx 'fabric.mod.json'; then
+            echo "Runtime JAR is missing fabric.mod.json."
+            exit 1
+          fi
+
+          sha256sum "$runtime_jar" > "$runtime_jar.sha256"
+          echo "Verified runtime artifact:"
+          ls -lh release/
+          cat "$runtime_jar.sha256"
+
+      - name: Upload verified runtime JAR
         uses: actions/upload-artifact@v6
         with:
-          name: UniversalUtilityBelt
-          path: build/libs/*.jar
+          name: UniversalUtilityBelt-runtime
+          path: release/*
           if-no-files-found: error
+          compression-level: 0
