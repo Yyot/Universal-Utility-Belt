@@ -7,9 +7,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.animal.MushroomCow;
-import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -54,7 +51,9 @@ public final class NeoForgeBeltRightClickHandler {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
         if (!(event.getTarget() instanceof LivingEntity target)
-                || !(target instanceof Sheep || target instanceof MushroomCow || target instanceof SnowGolem)) return;
+                || !(target.getType() == net.minecraft.world.entity.EntityType.SHEEP
+                || target.getType() == net.minecraft.world.entity.EntityType.MOOSHROOM
+                || target.getType() == net.minecraft.world.entity.EntityType.SNOW_GOLEM)) return;
         if (hasNativeUse(player.getItemInHand(event.getHand()))) return;
 
         NeoForgeBeltInventory belt = findBelt(player);
