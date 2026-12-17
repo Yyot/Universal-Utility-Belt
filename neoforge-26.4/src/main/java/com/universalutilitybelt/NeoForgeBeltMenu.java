@@ -12,7 +12,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     private final NeoForgeBeltInventory belt;
 
     public NeoForgeBeltMenu(int id, Inventory inventory) {
-        this(id, inventory, findBelt(inventory.player));
+        this(id, inventory, findBeltStack(inventory.player));
     }
 
     public NeoForgeBeltMenu(int id, Inventory inventory, ItemStack beltStack) {
@@ -25,7 +25,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
     }
 
-    private static ItemStack findBelt(Player player) {
+    public static ItemStack findBeltStack(Player player) {
         var attachment = TrinketsApi.getAttachment(player);
         if (attachment != null) {
             TrinketInventory slot = attachment.getInventory("legs/belt");
@@ -40,7 +40,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
-    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBelt(player).isEmpty(); }
+    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
         ItemStack result = ItemStack.EMPTY;

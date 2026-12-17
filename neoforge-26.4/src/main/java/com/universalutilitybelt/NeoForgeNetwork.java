@@ -6,9 +6,14 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.minecraft.world.SimpleMenuProvider;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class NeoForgeNetwork {
     private NeoForgeNetwork() {}
+    private record Borrowed(int beltSlot, int hotbarSlot) {}
+    private static final Map<UUID, Borrowed> ACTIVE = new ConcurrentHashMap<>();
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
@@ -21,9 +26,59 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) ItemStackLookup.depositHeld(player);
                 });
+        registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.toggle(player, payload.slot(), payload.takeWholeStack());
+                });
+        registrar.playToServer(NeoForgeReturnBorrowedPayload.TYPE, NeoForgeReturnBorrowedPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player);
+                });
     }
 
     private static final class ItemStackLookup {
+        static void toggle(ServerPlayer player, int beltSlot, boolean wholeStack) {
+            if (ACTIVE.containsKey(player.getUUID())) { returnBorrowed(player); return; }
+            if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+            var beltStack = find(player);
+            if (beltStack.isEmpty()) return;
+            int hotbar = player.getInventory().getSelectedSlot();
+            var hand = player.getInventory().getItem(hotbar);
+            if (!hand.isEmpty() && !player.getInventory().add(hand.copy())) return;
+            NeoForgeBeltInventory inventory = new NeoForgeBeltInventory(beltStack);
+            var chosen = inventory.getItem(beltSlot);
+            if (chosen.isEmpty()) return;
+            var borrowed = wholeStack ? chosen.copy() : chosen.copyWithCount(1);
+            if (wholeStack || chosen.getCount() == 1) inventory.setItem(beltSlot, net.minecraft.world.item.ItemStack.EMPTY);
+            else { chosen.shrink(1); inventory.setItem(beltSlot, chosen); }
+            player.getInventory().setItem(hotbar, borrowed);
+            ACTIVE.put(player.getUUID(), new Borrowed(beltSlot, hotbar));
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+        }
+
+        static void returnBorrowed(ServerPlayer player) {
+            Borrowed borrowed = ACTIVE.remove(player.getUUID());
+            if (borrowed == null) return;
+            var beltStack = find(player);
+            var inventory = player.getInventory();
+            var held = inventory.getItem(borrowed.hotbarSlot());
+            if (!beltStack.isEmpty() && !held.isEmpty()) {
+                NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+                if (belt.getItem(borrowed.beltSlot()).isEmpty()) {
+                    belt.setItem(borrowed.beltSlot(), held.copy());
+                    inventory.setItem(borrowed.hotbarSlot(), net.minecraft.world.item.ItemStack.EMPTY);
+                } else if (inventory.add(held.copy())) {
+                    inventory.setItem(borrowed.hotbarSlot(), net.minecraft.world.item.ItemStack.EMPTY);
+                } else {
+                    ACTIVE.put(player.getUUID(), borrowed);
+                    return;
+                }
+            }
+            inventory.setChanged();
+            player.containerMenu.broadcastChanges();
+        }
+
         static void depositHeld(ServerPlayer player) {
             var beltStack = find(player);
             if (beltStack.isEmpty()) return;

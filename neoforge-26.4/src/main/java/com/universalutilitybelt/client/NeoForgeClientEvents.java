@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU;
     private static final DependentDeferredRegister.MenuScreen SCREENS =
             DependentDeferredRegister.createMenuScreens("universalutilitybelt");
 
@@ -26,13 +26,16 @@ public final class NeoForgeClientEvents {
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
     public static boolean depositHeldKeyDown() { return DEPOSIT_HELD != null && DEPOSIT_HELD.consumeClick(); }
+    public static boolean radialMenuKeyDown() { return RADIAL_MENU != null && RADIAL_MENU.consumeClick(); }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("universalutilitybelt", "controls"));
         OPEN_BELT = new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, category);
         DEPOSIT_HELD = new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, category);
+        RADIAL_MENU = new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
+        event.register(RADIAL_MENU);
     }
 }
