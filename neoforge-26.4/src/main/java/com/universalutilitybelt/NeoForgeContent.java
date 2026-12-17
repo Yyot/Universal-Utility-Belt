@@ -35,6 +35,12 @@ public final class NeoForgeContent {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(UniversalUtilityBeltNeoForge.MOD_ID);
 
+    public static final net.neoforged.neoforge.registries.DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS =
+            net.neoforged.neoforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, UniversalUtilityBeltNeoForge.MOD_ID);
+
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<NeoForgeBeltMenu>> BELT_MENU =
+            MENUS.register("belt_menu", () -> new net.minecraft.world.inventory.MenuType<>(NeoForgeBeltMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+
     public static final Item UTILITY_BELT = ITEMS.register("utility_belt",
             () -> new NeoForgeUtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM,

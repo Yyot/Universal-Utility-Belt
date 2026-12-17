@@ -13,5 +13,7 @@ public final class UniversalUtilityBeltNeoForge {
 
     public UniversalUtilityBeltNeoForge(IEventBus modEventBus) {
         NeoForgeContent.ITEMS.register(modEventBus);
+        NeoForgeContent.MENUS.register(modEventBus);
+        modEventBus.addListener(NeoForgeNetwork::register);
     }
 }
