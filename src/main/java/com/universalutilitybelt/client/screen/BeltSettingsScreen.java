@@ -15,6 +15,8 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Items;
 
 public class BeltSettingsScreen extends Screen {
     private final Screen parent;
@@ -51,6 +53,8 @@ public class BeltSettingsScreen extends Screen {
         ItemStack stack = player.getInventory().getItem(slot);
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
+        if (stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS)
+                || stack.is(ItemTags.HOES) || stack.is(Items.SHEARS) || stack.is(Items.BRUSH)) return true;
         for (int i = 9; i < 36; i++) {
             ItemStack target = player.getInventory().getItem(i);
             if (target.isEmpty() || (ItemStack.isSameItemSameComponents(target, stack)
