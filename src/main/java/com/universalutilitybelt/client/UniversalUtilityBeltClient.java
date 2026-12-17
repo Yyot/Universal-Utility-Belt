@@ -170,9 +170,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }).bounds(buttonX, firstY + 24, 80, 20).build());
         });
 
-        // Draw the belt item sprite centered in the inventory's backpack button.
+        // Draw the belt sprite in the backpack button. Register once, not once per inventory opening.
         ScreenEvents.AFTER_RENDER.register((screen, graphics, mouseX, mouseY, tickDelta) -> {
-            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
+            Minecraft currentClient = Minecraft.getInstance();
+            if (!(screen instanceof InventoryScreen) || currentClient.player == null || findBelt(currentClient) == null) return;
+            int scaledWidth = screen.width;
+            int scaledHeight = screen.height;
             int buttonX = scaledWidth >= 400
                     ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
                     : 4;
