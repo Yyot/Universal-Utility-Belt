@@ -75,33 +75,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             new MenuType<>(BeltContainer::new, FeatureFlags.VANILLA_SET)
     );
 
-    private record BeltLocation(ItemStack stack, Runnable update) {}
-    private record ActiveBeltSelection(ItemStack beltStack, int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId) {}
-    private static final Map<UUID, Map<Integer, ActiveBeltSelection>> ACTIVE_BELT_SELECTIONS = new HashMap<>();
-    /** Borrowed stacks that left accessible player storage remain recoverable by tracking ID. */
-    private static final Map<UUID, Map<String, ActiveBeltSelection>> PENDING_BORROWED_RETURNS = new HashMap<>();
-    private static final Map<UUID, Map<Integer, Boolean>> AUTO_RETURN_SETTINGS = new HashMap<>();
-    private static final Map<UUID, Boolean> BELT_POWER_SETTINGS = new HashMap<>();
-    private record PermanentToolSlotSettings(boolean enabled, int slot) {}
-    private static final Map<UUID, PermanentToolSlotSettings> PERMANENT_TOOL_SLOTS = new HashMap<>();
-    /** Saved copy of one selection. The belt is found again when the player rejoins. */
-    private record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId, boolean pending) {
-        static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.INT.fieldOf("belt_slot").forGetter(SavedSelection::beltSlot),
-                Codec.INT.fieldOf("hotbar_slot").forGetter(SavedSelection::hotbarSlot),
-                BuiltInRegistries.ITEM.byNameCodec().fieldOf("borrowed_item").forGetter(SavedSelection::borrowedItem),
-                ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(SavedSelection::previousStack),
-                Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection),
-                Codec.STRING.fieldOf("tracking_id").forGetter(SavedSelection::trackingId),
-                Codec.BOOL.optionalFieldOf("pending", false).forGetter(SavedSelection::pending)
-        ).apply(instance, SavedSelection::new));
-    }
-
-    /** Stored in the player's own data, so it is saved together with their inventory. */
-    private static final AttachmentType<List<SavedSelection>> SAVED_SELECTIONS = AttachmentRegistry.createPersistent(
-            Identifier.fromNamespaceAndPath(MOD_ID, "borrowed_items"), SavedSelection.CODEC.listOf());
-
-    /** Call after every change to the player's active selections. */
+    // Borrowed-tool records and per-player state live in BorrowedToolState.\n\n    /** Call after every change to the player's active selections. */
     private static void saveSelections(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of());
         Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of());
@@ -317,26 +291,8 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-
-        if (held.isEmpty()) return;
-        BeltLocation location = findBelt(player);
-        if (location == null || location.stack().isEmpty()) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No Utility Belt found."), true);
-            return;
-        }
-
-        BeltInventory inventory = new BeltInventory(location.stack(), location.update());
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, held)) {
-                inventory.setItem(i, held.copy());
-                player.getInventory().setItem(selected, ItemStack.EMPTY);
-                player.getInventory().setChanged();
-                player.containerMenu.broadcastChanges();
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
-                return;
-            }
-        }
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No available belt slot for that item."), true);
+        // Ordinary items are not belt contents. Only tracked borrowed tools
+        // can be returned through this action.
     }
 
     /** True if this exact belt stack is still equipped or in the player's inventory. */
