@@ -215,7 +215,8 @@ public final class BeltRightClickHandler {
             // check above does not recognize them. If the player is already
             // holding shears, preserve vanilla's entity interaction and do not
             // spend durability on a second pair stored in the belt.
-            if (heldStack.is(Items.SHEARS)) return InteractionResult.PASS;
+            if (heldStack.is(Items.SHEARS) || player.getOffhandItem().is(Items.SHEARS))
+                return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findShears(belt);
             if (slot < 0) return InteractionResult.PASS;
