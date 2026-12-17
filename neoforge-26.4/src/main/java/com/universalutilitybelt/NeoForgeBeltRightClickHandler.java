@@ -50,10 +50,10 @@ public final class NeoForgeBeltRightClickHandler {
     public static void onRightClickEntity(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
-        if (!(event.getTarget() instanceof LivingEntity target)
-                || !(target.getType() == net.minecraft.world.entity.EntityType.SHEEP
-                || target.getType() == net.minecraft.world.entity.EntityType.MOOSHROOM
-                || target.getType() == net.minecraft.world.entity.EntityType.SNOW_GOLEM)) return;
+        if (!(event.getTarget() instanceof LivingEntity target)) return;
+        String targetType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
+        if (!(targetType.equals("minecraft:sheep") || targetType.equals("minecraft:mooshroom")
+                || targetType.equals("minecraft:snow_golem"))) return;
         if (hasNativeUse(player.getItemInHand(event.getHand()))) return;
 
         NeoForgeBeltInventory belt = findBelt(player);
