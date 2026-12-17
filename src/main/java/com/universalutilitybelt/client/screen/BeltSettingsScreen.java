@@ -217,7 +217,9 @@ public class BeltSettingsScreen extends Screen {
                 b.setMessage(slotLabel(slot, stack, gridButtonWidth - 12));
             }).bounds(gridStartX + column * (gridButtonWidth + gridGap),
                     gridStartY + row * gridRowStep, gridButtonWidth, 20).build());
-            button.active = !stack.isEmpty();
+            // From Mod Menu there is no live belt inventory to inspect; keep all
+            // per-slot options configurable even when the player is not wearing the belt.
+            button.active = beltInventory == null || !stack.isEmpty();
         }
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
