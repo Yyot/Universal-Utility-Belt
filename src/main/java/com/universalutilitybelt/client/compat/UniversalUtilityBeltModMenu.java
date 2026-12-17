@@ -2,18 +2,20 @@ package com.universalutilitybelt.client.compat;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import com.universalutilitybelt.client.screen.BeltSettingsScreen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
 /**
- * Optional Mod Menu integration. Kept in its own client-only class so the
- * dedicated server never needs to load Mod Menu classes.
+ * Optional Mod Menu adapter. The screen itself is supplied by the public
+ * config-screen provider API, so every integration opens the same UI.
  */
 @Environment(EnvType.CLIENT)
 public final class UniversalUtilityBeltModMenu implements ModMenuApi {
+    private final UniversalUtilityBeltConfigScreenProvider configScreenProvider =
+            new UniversalUtilityBeltConfigScreenProvider();
+
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return parent -> new BeltSettingsScreen(parent, null);
+        return configScreenProvider::createConfigScreen;
     }
 }
