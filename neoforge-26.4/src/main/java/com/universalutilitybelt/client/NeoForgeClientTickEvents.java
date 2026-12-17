@@ -28,7 +28,7 @@ public final class NeoForgeClientTickEvents {
         }
         int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
         if (lastSelectedSlot != -1 && selected != lastSelectedSlot && NeoForgeClientEvents.powerEnabled()
-                 ) {
+                && !(NeoForgeClientConfig.permanentToolSlotEnabled() && selected == NeoForgeClientConfig.permanentToolSlot())) {
             NeoForgeClientNetwork.returnBorrowed();
         }
         lastSelectedSlot = selected;
