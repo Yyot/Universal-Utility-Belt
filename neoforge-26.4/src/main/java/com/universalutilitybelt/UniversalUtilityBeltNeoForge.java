@@ -14,6 +14,7 @@ public final class UniversalUtilityBeltNeoForge {
     public UniversalUtilityBeltNeoForge(IEventBus modEventBus) {
         NeoForgeContent.ITEMS.register(modEventBus);
         NeoForgeContent.MENUS.register(modEventBus);
+        modEventBus.addListener(NeoForgeContent::addCreativeTab);
         modEventBus.addListener(NeoForgeNetwork::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBeltRightClickHandler::onRightClickBlock);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBeltRightClickHandler::onRightClickEntity);

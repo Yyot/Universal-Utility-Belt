@@ -49,6 +49,12 @@ public final class NeoForgeContent {
 
     private NeoForgeContent() {}
 
+    public static void addCreativeTab(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().equals(net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES)) {
+            event.accept(UTILITY_BELT.get());
+        }
+    }
+
     public static final class NeoForgeUtilityBeltItem extends Item implements TrinketCallback {
         public static final int SLOT_COUNT = 9;
 
