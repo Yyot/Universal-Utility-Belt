@@ -71,7 +71,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
@@ -219,7 +218,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
-            boolean radialMenuDown = GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_R) == GLFW.GLFW_PRESS;
+            boolean radialMenuDown = InputConstants.isKeyDown(InputConstants.KEY_R);
             if (radialMenuDown && !radialMenuWasDown && client.player != null
                     && findBelt(client) != null) {
                 client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
