@@ -78,7 +78,6 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
-        // Every successful menu mutation is persisted immediately by BeltInventory.
         super.removed(player);
     }
 
@@ -86,7 +85,6 @@ public class BeltContainer extends AbstractContainerMenu {
         return beltInv;
     }
 
-    /** Slot that enforces belt filtering rules. */
     static class BeltSlot extends Slot {
         private final int beltIndex;
 
