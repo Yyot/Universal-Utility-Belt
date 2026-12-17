@@ -782,7 +782,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
-        if (stack.isCorrectToolForDrops(state)) return true;
+        // isCorrectToolForDrops alone is too broad for blocks that do not
+        // require a specific tool to drop themselves (for example, sand).
+        // It can report an unrelated pickaxe as suitable for sand, causing
+        // the permanent slot to borrow it instead of the belt shovel.
+        // Match the tool category to the block's mineable tag explicitly.
         if (state.is(BlockTags.MINEABLE_WITH_AXE) && stack.is(ItemTags.AXES)) return true;
         if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) && stack.is(ItemTags.PICKAXES)) return true;
         if (state.is(BlockTags.MINEABLE_WITH_SHOVEL) && stack.is(ItemTags.SHOVELS)) return true;
