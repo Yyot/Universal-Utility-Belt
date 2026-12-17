@@ -52,7 +52,7 @@ public final class NeoForgeNetwork {
                 });
         registrar.playToServer(NeoForgeReturnBorrowedPayload.TYPE, NeoForgeReturnBorrowedPayload.CODEC,
                 (payload, context) -> {
-                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player);
+                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player, payload.force());
                 });
         registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player)
