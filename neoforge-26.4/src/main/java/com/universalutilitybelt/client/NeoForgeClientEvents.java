@@ -33,8 +33,9 @@ public final class NeoForgeClientEvents {
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
     public static void openSettings() { Minecraft.getInstance().setScreen(new NeoForgeBeltSettingsScreen()); }
-    public static boolean powerEnabled() { return powerEnabled; }
-    public static void togglePower() { powerEnabled = !powerEnabled; NeoForgeClientNetwork.setPowerEnabled(powerEnabled); }
+    public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
+    public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
+    public static void togglePower() { setPowerEnabled(!powerEnabled()); }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         KeyMapping.Category category = KeyMapping.Category.register(
