@@ -32,6 +32,18 @@ public class BeltInventory extends SimpleContainer {
 
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
+    /**
+     * Refresh this view from its owner without writing anything back. Other
+     * server operations can update the belt ItemStack while a menu remains open;
+     * the menu must not later commit an older snapshot over those changes.
+     */
+    public void refreshFromOwner() {
+        if (owner == null || owner.isEmpty() || !(owner.getItem() instanceof UtilityBeltItem)) return;
+        ItemContainerContents contents = owner.getOrDefault(
+                net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        contents.copyInto(this.getItems());
+    }
+
     @Override public void setChanged() {
         super.setChanged();
         if (owner != null && !owner.isEmpty() && owner.getItem() instanceof UtilityBeltItem) {
