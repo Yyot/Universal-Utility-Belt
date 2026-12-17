@@ -38,15 +38,6 @@ A Minecraft Java 26.4 Fabric mod that adds an equippable nine-slot utility belt,
 
 All key bindings, including **Deposit Held Item**, can be changed in Minecraft's Controls menu.
 
-## Crafting
-
-The shaped recipe uses three leather and one iron ingot:
-
-```
-LIL
- L
-```
-
 ## Configuration
 
 The settings screen provides:
@@ -55,9 +46,33 @@ The settings screen provides:
 - Spyglass activation.
 - Dirt right-click behavior (hoe or shovel).
 - Spyglass delay.
-- Auto Return per occupied belt slot.
+- Auto Return per belt slot.
 
 Client settings are saved in `config/universalutilitybelt.properties`.
+
+### Third-party config screen API
+
+Universal Utility Belt exposes a small client API for mod managers and other integrations. It uses a dedicated Fabric entrypoint and does not add another settings UI or require Mod Menu.
+
+- Entrypoint key: `universalutilitybelt:config`
+- API type: `com.universalutilitybelt.api.client.BeltConfigScreenProvider`
+- API version: `BeltConfigScreenProvider.API_VERSION` (currently `1`)
+
+A compatible manager can compile against the API and discover the provider at runtime:
+
+```java
+if (FabricLoader.getInstance().isModLoaded("universalutilitybelt")) {
+    List<BeltConfigScreenProvider> providers = FabricLoader.getInstance()
+            .getEntrypoints(BeltConfigScreenProvider.ENTRYPOINT, BeltConfigScreenProvider.class);
+
+    if (!providers.isEmpty()) {
+        Screen configScreen = providers.get(0).createConfigScreen(parent);
+        // Open configScreen using the manager's normal screen-navigation flow.
+    }
+}
+```
+
+The API is client-only in use. Managers should treat Universal Utility Belt as an optional integration, check that it is installed before requesting the entrypoint, and avoid making it a hard dependency. The returned screen is the same finalized settings screen used by the in-game keybind and Mod Menu. This is an integration contract for managers that choose to support it; it does not make unrelated managers automatically discover every mod's settings.
 
 ## Build
 
@@ -73,11 +88,8 @@ The project has been built successfully in GitHub Actions, but a successful buil
 
 Modded tools depend on their item/block tags or Minecraft's correct-tool behavior.
 
-
 Automatic tool priority ranks suitable belt tools by effective mining speed, including the vanilla Efficiency bonus, then uses remaining durability as a tie-breaker for tools within 5% of the fastest speed. A suitable tool already in hand is kept unless a belt tool is meaningfully faster.
 
-
 After a crop is targeted, automatic tool switching is suppressed for a brief 12-tick harvest grace period, regardless of the block the crosshair lands on next. Releasing attack clears the protection.
-
 
 - Brush detection targets Minecraft's actual brushable block type, so suspicious sand and suspicious gravel can trigger a belt-stored brush.
