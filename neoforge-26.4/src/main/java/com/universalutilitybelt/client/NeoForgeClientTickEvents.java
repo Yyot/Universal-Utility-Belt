@@ -34,5 +34,6 @@ public final class NeoForgeClientTickEvents {
             }
         }
         NeoForgeAutoToolHandler.tick(Minecraft.getInstance());
+        NeoForgeSpyglassHandler.tick(Minecraft.getInstance());
     }
 }
