@@ -300,20 +300,6 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // Ordinary held items go into the exact empty pouch the player clicked.
-        BeltLocation location = findBelt(player);
-        if (location == null || location.stack().isEmpty()) return;
-        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
-        if (!beltInventory.getItem(beltSlot).isEmpty() || !beltInventory.canPlaceItem(beltSlot, held)) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "That belt slot cannot accept this item."), true);
-            return;
-        }
-        beltInventory.setItem(beltSlot, held.copy());
-        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
-        player.getInventory().setChanged();
-        player.containerMenu.broadcastChanges();
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
