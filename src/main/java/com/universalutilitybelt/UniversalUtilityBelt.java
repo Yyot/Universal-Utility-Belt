@@ -1,5 +1,7 @@
 package com.universalutilitybelt;
 
+import static com.universalutilitybelt.BorrowedToolState.*;
+
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
