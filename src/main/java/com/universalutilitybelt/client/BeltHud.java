@@ -53,10 +53,11 @@ public final class BeltHud {
             if (!stack.isEmpty()) {
                 graphics.item(stack, x, y);
                 graphics.itemDecorations(client.font, stack, x, y);
-            } else {
-                graphics.text(client.font, Component.literal(Integer.toString(slot + 1)),
-                        x + 5, y + 5, 0xFF9B8062, false);
             }
+            // A numbered corner marker keeps the item-to-slot mapping obvious.
+            graphics.fill(x - 1, y - 1, x + 7, y + 7, 0xD9000000);
+            graphics.text(client.font, Component.literal(Integer.toString(slot + 1)),
+                    x, y - 1, 0xFFFFD77A, false);
         }
     }
 }
