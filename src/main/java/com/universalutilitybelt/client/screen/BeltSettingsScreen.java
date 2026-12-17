@@ -31,16 +31,32 @@ public class BeltSettingsScreen extends Screen {
     }
 
     private static final int MINECRAFT_YELLOW = 0xFFFF55;
-    private Component yellow(String text) { return Component.literal(text).withStyle(style -> style.withColor(MINECRAFT_YELLOW)); }
-    private Component powerLabel() { return Component.literal("⏻").withStyle(style -> style.withColor(BeltClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF5555)); }
-    private Component toolUseLabel() { return yellow("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
-    private Component spyglassLabel() { return yellow("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
-    private Component dirtToolLabel() { return yellow(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
-    private Component cropProtectionLabel() { return yellow("Protect Growing Crops: " + (BeltClientConfig.protectGrowingCrops() ? "ON" : "OFF")); }
-    private Component permanentToolLabel() { return yellow("Permanent Tool: " + (BeltClientConfig.permanentToolSlotEnabled() ? "ON" : "OFF")); }
-    private Component permanentSlotLabel() { return yellow("Hotbar Slot: " + (BeltClientConfig.permanentToolSlot() + 1)); }
+    private static final int STANDARD_TEXT = 0xFFFFFF;
+    private static final int SECTION_TEXT = 0xAAAAAA;
+
+    private Component stateLabel(String name, boolean enabled) {
+        return Component.literal(name + ": " + (enabled ? "ON" : "OFF"))
+                .withStyle(style -> style.withColor(enabled ? MINECRAFT_YELLOW : STANDARD_TEXT));
+    }
+    private Component powerLabel() {
+        return Component.literal("⏻").withStyle(style ->
+                style.withColor(BeltClientConfig.beltEnabled() ? MINECRAFT_YELLOW : STANDARD_TEXT));
+    }
+    private Component toolUseLabel() { return stateLabel("Manual Tool Use", BeltClientConfig.beltToolUse()); }
+    private Component spyglassLabel() { return stateLabel("Spyglass", BeltClientConfig.spyglass()); }
+    private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", BeltClientConfig.protectGrowingCrops()); }
+    private Component permanentToolLabel() { return stateLabel("Permanent Tool", BeltClientConfig.permanentToolSlotEnabled()); }
+    private Component dirtToolLabel() {
+        boolean shovel = BeltClientConfig.dirtRightClickShovel();
+        return Component.literal("Dirt Tool: ").append(
+                Component.literal("Shovel").withStyle(style -> style.withColor(shovel ? MINECRAFT_YELLOW : STANDARD_TEXT)))
+                .append(Component.literal(" / "))
+                .append(Component.literal("Hoe").withStyle(style -> style.withColor(shovel ? STANDARD_TEXT : MINECRAFT_YELLOW)));
+    }
+    private Component permanentSlotLabel() { return Component.literal("Hotbar Slot: " + (BeltClientConfig.permanentToolSlot() + 1)); }
     private static Component spyglassDelayLabel() {
-        return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Delay: %.1fs", BeltClientConfig.spyglassDelayTicks() / 20.0)).withStyle(style -> style.withColor(MINECRAFT_YELLOW));
+        return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Hold Delay: %.1fs",
+                BeltClientConfig.spyglassDelayTicks() / 20.0));
     }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
@@ -90,69 +106,72 @@ public class BeltSettingsScreen extends Screen {
 
     private Component slotLabel(int slot, ItemStack stack, int maxTextWidth) {
         String item = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
-        String status = BeltClientConfig.autoReturn(slot) ? "ON" : "OFF";
         String prefix = (slot + 1) + "  ";
-        String suffix = "  " + status;
-        while (!item.isEmpty() && font.width(prefix + item + suffix) > maxTextWidth) {
+        String status = BeltClientConfig.autoReturn(slot) ? "ON" : "OFF";
+        while (!item.isEmpty() && font.width(prefix + item + "  " + status) > maxTextWidth) {
             item = item.substring(0, item.length() - 1);
         }
         if (item.length() < (stack.isEmpty() ? 5 : stack.getHoverName().getString().length())) {
-            while (!item.isEmpty() && font.width(prefix + item + "…" + suffix) > maxTextWidth)
+            while (!item.isEmpty() && font.width(prefix + item + "…" + "  " + status) > maxTextWidth)
                 item = item.substring(0, item.length() - 1);
             item += "…";
         }
-        return yellow(prefix + item + suffix);
+        return Component.literal(prefix + item + "  ")
+                .append(Component.literal(status).withStyle(style ->
+                        style.withColor(BeltClientConfig.autoReturn(slot) ? MINECRAFT_YELLOW : STANDARD_TEXT)));
     }
 
     @Override
     protected void init() {
-        int panelWidth = Math.min(540, width - 20);
+        int panelWidth = Math.min(480, width - 24);
         int left = (width - panelWidth) / 2;
-        int innerLeft = left + 12;
-        int innerWidth = panelWidth - 24;
+        int innerLeft = left + 8;
+        int innerWidth = panelWidth - 16;
         int gap = 6;
-        int thirdWidth = (innerWidth - gap * 2) / 3;
-        int powerWidth = 30;
-        int firstRowWidth = (innerWidth - powerWidth - gap * 2) / 2;
         int halfWidth = (innerWidth - gap) / 2;
-        int row1 = 55;
-        int row2 = 80;
-        int sliderY = 119;
-        int permanentY = 157;
-        int autoStartY = 205;
+        int thirdWidth = (innerWidth - gap * 2) / 3;
+        int row1 = 58;
+        int row2 = 84;
+        int sliderY = 132;
+        int permanentY = 178;
+        int autoStartY = 222;
         int autoStep = 23;
 
         addRenderableWidget(Button.builder(powerLabel(), b -> {
             UniversalUtilityBeltClient.setBeltEnabled(!BeltClientConfig.beltEnabled());
             b.setMessage(powerLabel());
-        }).bounds(innerLeft, row1, powerWidth, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.literal("Power: " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF"))));
+        }).bounds(innerLeft, row1, 28, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal("Power: " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")))).build());
+
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
             sendUseOptions();
             b.setMessage(toolUseLabel());
-        }).bounds(innerLeft + powerWidth + gap, row1, firstRowWidth, 20).build());
+        }).bounds(innerLeft + 28 + gap, row1, (innerWidth - 28 - gap * 2) / 2, 20).build());
+
         addRenderableWidget(Button.builder(spyglassLabel(), b -> {
             BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
             sendUseOptions();
             b.setMessage(spyglassLabel());
-        }).bounds(innerLeft + powerWidth + gap + firstRowWidth + gap, row1, firstRowWidth, 20).build());
+        }).bounds(innerLeft + 28 + gap + (innerWidth - 28 - gap * 2) / 2 + gap,
+                row1, (innerWidth - 28 - gap * 2) / 2, 20).build());
 
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
             sendUseOptions();
             b.setMessage(dirtToolLabel());
         }).bounds(innerLeft, row2, halfWidth, 20).build());
+
         addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
             BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
             b.setMessage(cropProtectionLabel());
         }).bounds(innerLeft + halfWidth + gap, row2, halfWidth, 20).build());
 
-        addRenderableWidget(new AbstractSliderButton(innerLeft + (innerWidth - 230) / 2, sliderY, 230, 18,
-                spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
-            @Override protected void updateMessage() {
-                setMessage(spyglassDelayLabel());
-            }
+        addRenderableWidget(new AbstractSliderButton(innerLeft + (innerWidth - 230) / 2,
+                sliderY, 230, 20, spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
+            @Override protected void updateMessage() { setMessage(spyglassDelayLabel()); }
             @Override protected void applyValue() {
                 BeltClientConfig.setSpyglassDelayTicks((int) Math.round(value * 40.0));
                 updateMessage();
@@ -169,6 +188,7 @@ public class BeltSettingsScreen extends Screen {
             sendPermanentToolSettings();
             b.setMessage(permanentToolLabel());
         }).bounds(innerLeft, permanentY, innerWidth - 112 - gap, 20).build());
+
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
             int nextSlot = (BeltClientConfig.permanentToolSlot() + 1) % 9;
             if (BeltClientConfig.permanentToolSlotEnabled() && !canClearHotbarSlot(nextSlot)) {
@@ -203,25 +223,22 @@ public class BeltSettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
 
-        int panelWidth = Math.min(540, width - 20);
-        int left = (width - panelWidth) / 2;
-        int right = left + panelWidth;
-        // Fine leather-toned rules frame the settings without obscuring controls.
-        g.fill(left, 38, right, 39, 0xFFC18A52);
-        g.fill(left, 38, left + 1, height - 18, 0xFF70472D);
-        g.fill(right - 1, 38, right, height - 18, 0xFF70472D);
-        g.fill(left, height - 18, right, height - 17, 0xFFC18A52);
+        // Keep the screen close to vanilla settings: restrained white/gray labels,
+        // clean section spacing, and no oversized decorative frame.
+        Component title = Component.literal("UTILITY BELT SETTINGS");
+        g.text(font, title, width / 2 - font.width(title) / 2, 14, STANDARD_TEXT, true);
 
-        Component powerTitle = Component.literal("UTILITY BELT SETTINGS");
-        g.text(font, powerTitle, width / 2 - font.width(powerTitle) / 2, 13, MINECRAFT_YELLOW, true);
-        Component general = Component.literal("AUTOMATION & TOOL BEHAVIOR");
-        g.text(font, general, left + 12, 42, MINECRAFT_YELLOW, false);
-        Component delay = Component.literal("SPYGLASS HOLD DELAY");
-        g.text(font, delay, width / 2 - font.width(delay) / 2, 105, MINECRAFT_YELLOW, false);
+        Component general = Component.literal("GENERAL");
+        g.text(font, general, (width - Math.min(480, width - 24)) / 2 + 8, 42, SECTION_TEXT, false);
+
+        Component delay = Component.literal("SPYGLASS");
+        g.text(font, delay, width / 2 - font.width(delay) / 2, 115, SECTION_TEXT, false);
+
         Component permanent = Component.literal("PERMANENT TOOL SLOT");
-        g.text(font, permanent, left + 12, 143, MINECRAFT_YELLOW, false);
-        Component autoReturn = Component.literal("AUTO RETURN  ·  Toggle each occupied belt slot");
-        g.text(font, autoReturn, left + 12, 188, MINECRAFT_YELLOW, false);
+        g.text(font, permanent, (width - Math.min(480, width - 24)) / 2 + 8, 161, SECTION_TEXT, false);
+
+        Component autoReturn = Component.literal("AUTO RETURN");
+        g.text(font, autoReturn, (width - Math.min(480, width - 24)) / 2 + 8, 205, SECTION_TEXT, false);
     }
 
     @Override
