@@ -814,7 +814,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // This preserves the displaced stack in the tool's original slot.
         // Main inventory occupies slots 9-35; 36+ are armor/offhand.
         for (int slot = 9; slot < 36; slot++) {
-            if (isSuitableTool(playerInventory.getItem(slot), state)) {
+            ItemStack candidate = playerInventory.getItem(slot);
+            if (isBorrowedBeltItem(candidate)) continue;
+            if (isSuitableTool(candidate, state)) {
                 ClientPlayNetworking.send(new SwapInventoryToolPayload(slot));
                 automaticSelectionPending = true;
                 automaticSelectionRetryTicks = 0;
@@ -843,6 +845,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
     }
 
+    private static boolean isBorrowedBeltItem(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag()
+                .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+    }
+
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
 
@@ -868,7 +877,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return stack.isCorrectToolForDrops(state);
         if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES))
             return stack.isCorrectToolForDrops(state);
-        return state.is(BlockTags.LEAVES) && stack.is(net.minecraft.world.item.Items.SHEARS);
+        return stack.is(net.minecraft.world.item.Items.SHEARS)
+                && (state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL)
+                    || state.is(net.minecraft.world.level.block.Blocks.COBWEB));
     }
 
     /**
