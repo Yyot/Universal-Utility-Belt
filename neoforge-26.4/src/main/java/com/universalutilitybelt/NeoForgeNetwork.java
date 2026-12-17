@@ -16,6 +16,13 @@ public final class NeoForgeNetwork {
     private static final Map<UUID, Borrowed> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> POWER = new ConcurrentHashMap<>();
     public static boolean isPowerEnabled(ServerPlayer player) { return POWER.getOrDefault(player.getUUID(), true); }
+    public static void returnBorrowedOnExit(ServerPlayer player) {
+        ItemStackLookup.returnBorrowed(player);
+        POWER.remove(player.getUUID());
+    }
+    public static void returnAllOnShutdown(net.minecraft.server.MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) returnBorrowedOnExit(player);
+    }
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");

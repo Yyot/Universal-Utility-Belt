@@ -18,6 +18,9 @@ public final class UniversalUtilityBeltNeoForge {
         modEventBus.addListener(NeoForgeNetwork::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBeltRightClickHandler::onRightClickBlock);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBeltRightClickHandler::onRightClickEntity);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onLogout);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onDeath);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onServerStopping);
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.universalutilitybelt.client.NeoForgeClientEvents.register(modEventBus);
         }
