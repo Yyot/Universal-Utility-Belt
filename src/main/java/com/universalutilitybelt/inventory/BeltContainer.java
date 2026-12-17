@@ -9,15 +9,16 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Server-side menu for the belt inventory.
- * Coordinates match the 176x132 artwork supplied in belt_screen.zip.
+ * Slot positions are scaled to Minecraft 26.4's fixed container dimensions.
  */
 public class BeltContainer extends AbstractContainerMenu {
 
     private final BeltInventory beltInv;
 
-    private static final int[] SLOT_X = {8, 26, 44, 62, 80, 98, 116, 134, 152};
-    private static final int[] INVENTORY_ROWS = {54, 72, 90};
-    private static final int HOTBAR_Y = 108;
+    // Original artwork coordinates scaled from the 256px design to 176px.
+    private static final int[] SLOT_X = {10, 28, 46, 64, 82, 101, 119, 137, 155};
+    private static final int[] INVENTORY_ROWS = {43, 58, 74};
+    private static final int HOTBAR_Y = 93;
     private static final int BELT_Y = 16;
 
     public BeltContainer(int syncId, Inventory playerInv) {
@@ -77,6 +78,7 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
+        // Every successful menu mutation is persisted immediately by BeltInventory.
         super.removed(player);
     }
 
@@ -84,6 +86,7 @@ public class BeltContainer extends AbstractContainerMenu {
         return beltInv;
     }
 
+    /** Slot that enforces belt filtering rules. */
     static class BeltSlot extends Slot {
         private final int beltIndex;
 
