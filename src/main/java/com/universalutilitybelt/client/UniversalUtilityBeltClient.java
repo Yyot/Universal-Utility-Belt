@@ -29,6 +29,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -156,13 +158,29 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
                     : 4;
             int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
-            Screens.getWidgets(screen).add(Button.builder(Component.literal("Backpack"), button ->
+            // Compact icon button: use the actual utility-belt item sprite rather than text.
+            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
-                    .bounds(buttonX, firstY, 80, 20).build());
+                    .bounds(buttonX + 28, firstY, 24, 24)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Backpack")))
+                    .build());
             Screens.getWidgets(screen).add(Button.builder(beltHudLabel(), button -> {
                 BeltClientConfig.setBeltHudEnabled(!BeltClientConfig.beltHudEnabled());
                 button.setMessage(beltHudLabel());
             }).bounds(buttonX, firstY + 24, 80, 20).build());
+        });
+
+        // Draw the belt item sprite centered in the inventory's backpack button.
+        ScreenEvents.AFTER_RENDER.register((screen, graphics, mouseX, mouseY, tickDelta) -> {
+            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
+            int buttonX = scaledWidth >= 400
+                    ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
+                    : 4;
+            int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
+            Identifier beltSprite = Identifier.fromNamespaceAndPath(
+                    UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
+            graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 32, firstY + 4,
+                    0, 0, 16, 16, 16, 16, 16, 16);
         });
 
         // Optional, client-side protection: cancel the initial left-click attack
