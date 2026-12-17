@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class NeoForgeNetwork {
     private NeoForgeNetwork() {}
-    private record Borrowed(int beltSlot, int hotbarSlot) {}
+    private record Borrowed(int beltSlot, int hotbarSlot, net.minecraft.world.item.ItemStack previousStack) {}
     private static final Map<UUID, Borrowed> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> POWER = new ConcurrentHashMap<>();
     public static boolean isPowerEnabled(ServerPlayer player) { return POWER.getOrDefault(player.getUUID(), true); }
@@ -61,7 +61,7 @@ public final class NeoForgeNetwork {
             if (beltStack.isEmpty()) return;
             int hotbar = player.getInventory().getSelectedSlot();
             var hand = player.getInventory().getItem(hotbar);
-            if (!hand.isEmpty() && !player.getInventory().add(hand.copy())) return;
+            net.minecraft.world.item.ItemStack previousStack = hand.copy();
             NeoForgeBeltInventory inventory = new NeoForgeBeltInventory(beltStack);
             var chosen = inventory.getItem(beltSlot);
             if (chosen.isEmpty()) return;
@@ -69,7 +69,7 @@ public final class NeoForgeNetwork {
             if (wholeStack || chosen.getCount() == 1) inventory.setItem(beltSlot, net.minecraft.world.item.ItemStack.EMPTY);
             else { chosen.shrink(1); inventory.setItem(beltSlot, chosen); }
             player.getInventory().setItem(hotbar, borrowed);
-            ACTIVE.put(player.getUUID(), new Borrowed(beltSlot, hotbar));
+            ACTIVE.put(player.getUUID(), new Borrowed(beltSlot, hotbar, previousStack));
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
         }
@@ -84,9 +84,9 @@ public final class NeoForgeNetwork {
                 NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
                 if (belt.getItem(borrowed.beltSlot()).isEmpty()) {
                     belt.setItem(borrowed.beltSlot(), held.copy());
-                    inventory.setItem(borrowed.hotbarSlot(), net.minecraft.world.item.ItemStack.EMPTY);
+                    inventory.setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
                 } else if (inventory.add(held.copy())) {
-                    inventory.setItem(borrowed.hotbarSlot(), net.minecraft.world.item.ItemStack.EMPTY);
+                    inventory.setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
                 } else {
                     ACTIVE.put(player.getUUID(), borrowed);
                     return;

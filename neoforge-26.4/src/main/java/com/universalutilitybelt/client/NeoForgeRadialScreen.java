@@ -97,9 +97,14 @@ public final class NeoForgeRadialScreen extends Screen {
                     activeSlot = -1; activeHotbarSlot = -1;
                 } else {
                     NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
-                    activeSlot = i;
-                    Minecraft client = Minecraft.getInstance();
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    if (activeSlot == i) {
+                        activeSlot = -1;
+                        activeHotbarSlot = -1;
+                    } else {
+                        activeSlot = i;
+                        Minecraft client = Minecraft.getInstance();
+                        activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    }
                 }
                 onClose();
                 return true;
