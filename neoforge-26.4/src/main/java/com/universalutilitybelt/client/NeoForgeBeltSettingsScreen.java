@@ -26,7 +26,7 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
     private final Screen parent;
 
     public NeoForgeBeltSettingsScreen() {
-        this(Minecraft.getInstance().screen);
+        this(null);
     }
 
     public NeoForgeBeltSettingsScreen(Screen parent) {
