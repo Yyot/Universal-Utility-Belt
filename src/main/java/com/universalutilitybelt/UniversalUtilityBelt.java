@@ -702,6 +702,42 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
+    /**
+     * While a displaced stack is cached, give it first claim on newly collected
+     * matching items. Vanilla may initially place pickups in another inventory
+     * slot; pull compatible stacks into the cached stack until it reaches its
+     * normal max size, leaving any overflow in the inventory.
+     */
+    private static ActiveBeltSelection absorbPickupsIntoCachedStack(ServerPlayer player, ActiveBeltSelection selection) {
+        ItemStack cached = selection.previousStack().copy();
+        if (cached.isEmpty()) return selection;
+
+        var inventory = player.getInventory();
+        boolean changed = false;
+        // Pickups go into the hotbar/main inventory. Do not inspect armor or offhand.
+        for (int slot = 0; slot < 36 && cached.getCount() < cached.getMaxStackSize(); slot++) {
+            if (slot == selection.hotbarSlot()) continue;
+            ItemStack found = inventory.getItem(slot);
+            if (found.isEmpty() || !ItemStack.isSameItemSameComponents(found, cached)) continue;
+
+            int moved = Math.min(cached.getMaxStackSize() - cached.getCount(), found.getCount());
+            if (moved <= 0) continue;
+            cached.grow(moved);
+            found.shrink(moved);
+            if (found.isEmpty()) inventory.setItem(slot, ItemStack.EMPTY);
+            changed = true;
+        }
+
+        if (!changed) return selection;
+        inventory.setChanged();
+        ActiveBeltSelection updated = new ActiveBeltSelection(selection.beltStack(), selection.beltSlot(),
+                selection.hotbarSlot(), selection.borrowedItem(), cached,
+                selection.automaticToolSelection(), selection.trackingId());
+        activeSelections(player).put(selection.hotbarSlot(), updated);
+        saveSelections(player);
+        return updated;
+    }
+
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active == null || active.isEmpty()) return;
@@ -710,7 +746,8 @@ public class UniversalUtilityBelt implements ModInitializer {
         // selected slot. A bucket can lose its tracking component when vanilla
         // transforms it (water bucket -> empty bucket); repairing it here must
         // happen even if the player switches slots during the same server tick.
-        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+        for (ActiveBeltSelection originalSelection : new java.util.ArrayList<>(active.values())) {
+            ActiveBeltSelection selection = absorbPickupsIntoCachedStack(player, originalSelection);
             // A carried stack is temporarily outside inventory slots while the
             // player drags it. Keep the loan active until it is placed again.
             if (hasTrackingId(player.containerMenu.getCarried(), selection.trackingId())) continue;
