@@ -347,12 +347,22 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static boolean isExpectedBucketTransformation(Item borrowed, Item current) {
-        if (borrowed == Items.WATER_BUCKET || borrowed == Items.LAVA_BUCKET
-                || borrowed == Items.MILK_BUCKET || borrowed == Items.POWDER_SNOW_BUCKET) {
+        // Every filled vanilla bucket becomes an empty bucket after its contents
+        // are placed, poured, milked, or released.
+        if (borrowed != Items.BUCKET && isBucketItem(borrowed)) {
             return current == Items.BUCKET;
         }
-        // Empty buckets can become filled fluid buckets during normal use.
-        return borrowed == Items.BUCKET && (current == Items.WATER_BUCKET || current == Items.LAVA_BUCKET);
+        // Empty buckets can become any vanilla filled bucket, including fish,
+        // axolotl, and tadpole buckets—not just water and lava.
+        return borrowed == Items.BUCKET && isFilledVanillaBucket(current);
+    }
+
+    private static boolean isFilledVanillaBucket(Item item) {
+        return item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET
+                || item == Items.MILK_BUCKET || item == Items.POWDER_SNOW_BUCKET
+                || item == Items.COD_BUCKET || item == Items.SALMON_BUCKET
+                || item == Items.PUFFERFISH_BUCKET || item == Items.TROPICAL_FISH_BUCKET
+                || item == Items.AXOLOTL_BUCKET || item == Items.TADPOLE_BUCKET;
     }
 
     private static boolean hasTrackedStackOutsideSlot(ServerPlayer player, String trackingId, int excludedSlot) {
