@@ -33,7 +33,7 @@ public final class NeoForgeBeltRightClickHandler {
 
         NeoForgeBeltInventory belt = findBelt(player);
         if (belt == null) return;
-        int slot = findTool(belt, state);
+        int slot = findTool(belt, state, player);
         if (slot < 0) return;
 
         ItemStack tool = belt.getItem(slot);
@@ -106,7 +106,7 @@ public final class NeoForgeBeltRightClickHandler {
                 || held.is(Items.BRUSH) && state.getBlock() instanceof BrushableBlock;
     }
 
-    private static int findTool(NeoForgeBeltInventory belt, BlockState state) {
+    private static int findTool(NeoForgeBeltInventory belt, BlockState state, ServerPlayer player) {
         for (int i = 0; i < belt.getContainerSize(); i++) {
             ItemStack stack = belt.getItem(i);
             if (stack.is(ItemTags.AXES) && (state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE)))
