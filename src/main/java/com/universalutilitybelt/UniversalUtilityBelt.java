@@ -217,7 +217,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = permanent.enabled() ? permanent.slot() : inventory.getSelectedSlot();
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack inventoryStack = inventory.getItem(inventorySlot);
-        if (inventoryStack.isEmpty() || selectedStack.getItem() instanceof UtilityBeltItem) return;
+        // Never automatically pull a borrowed belt tool out of its tracked slot.
+        if (inventoryStack.isEmpty() || isBorrowedStack(inventoryStack)
+                || selectedStack.getItem() instanceof UtilityBeltItem) return;
 
         inventory.setItem(selected, inventoryStack);
         inventory.setItem(inventorySlot, selectedStack);
@@ -291,10 +293,27 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .get(player.getInventory().getSelectedSlot());
             if (selected != null && repairTransformedBucketTracking(player, selected, held)) borrowed = selected;
         }
-        if (borrowed == null) return;
-        deactivateBeltItem(player, borrowed);
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+        if (borrowed != null) {
+            deactivateBeltItem(player, borrowed);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+            return;
+        }
+
+        // Ordinary held items go into the exact empty pouch the player clicked.
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) return;
+        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        if (!beltInventory.getItem(beltSlot).isEmpty() || !beltInventory.canPlaceItem(beltSlot, held)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That belt slot cannot accept this item."), true);
+            return;
+        }
+        beltInventory.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Deposited into Utility Belt."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
@@ -351,6 +370,12 @@ public class UniversalUtilityBelt implements ModInitializer {
     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
     private static void markBorrowed(ItemStack stack, String trackingId) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(BORROWED_TRACKING_KEY, trackingId));
+    }
+
+    private static boolean isBorrowedStack(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
     }
 
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
