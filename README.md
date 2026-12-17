@@ -13,7 +13,7 @@ The radial selector is branded with a centered gold **✦ UTILITY BELT ✦** hea
 - **Dedicated inventory screen:** Open the belt inventory to manage its contents. A belt shortcut is also added to the vanilla player inventory, positioned above the offhand slot when a belt is available.
 - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
-- **Crafting recipe:** The belt is crafted with three leather across the top row, an iron ingot in the center, and leather in the center of the bottom row.
+- **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
 
 ### Radial selector and borrowing
 
