@@ -48,6 +48,10 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        // The belt may have been moved out of player storage while this menu
+        // was open. Refuse any further transfer rather than acting on a stale
+        // snapshot or detached owner stack.
+        if (!stillValid(player)) return ItemStack.EMPTY;
         beltInv.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
