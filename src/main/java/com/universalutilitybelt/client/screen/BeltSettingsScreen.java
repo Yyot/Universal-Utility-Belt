@@ -42,7 +42,7 @@ public class BeltSettingsScreen extends Screen {
         return Component.literal("⏻").withStyle(style ->
                 style.withColor(BeltClientConfig.beltEnabled() ? 0x55FF55 : 0xFF5555));
     }
-    private Component toolUseLabel() { return stateLabel("Manual Tool Use", BeltClientConfig.beltToolUse()); }
+    private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", BeltClientConfig.beltToolUse()); }
     private Component spyglassLabel() { return stateLabel("Spyglass", BeltClientConfig.spyglass()); }
     private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", BeltClientConfig.protectGrowingCrops()); }
     private Component permanentToolLabel() { return stateLabel("Permanent Tool", BeltClientConfig.permanentToolSlotEnabled()); }
@@ -124,8 +124,6 @@ public class BeltSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int startY = Math.max(150, height / 2 - 68);
-        int rowStep = Math.min(18, Math.max(8, (height - startY - 24) / 9));
         int settingGap = 3;
         int powerWidth = 22;
         int settingWidth = Math.min(90, Math.max(64, (width - 24 - powerWidth - settingGap * 3) / 3));
@@ -197,24 +195,34 @@ public class BeltSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
             BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
             b.setMessage(cropProtectionLabel());
-        }).bounds(center - 145, 122, 290, 20).build());
+        }).bounds(center - 90, 122, 180, 18).build());
+
+        int gridWidth = Math.min(450, width - 32);
+        int gridGap = 4;
+        int gridButtonWidth = (gridWidth - gridGap * 2) / 3;
+        int gridStartX = center - gridWidth / 2;
+        int gridStartY = 148;
+        int gridRowStep = 24;
 
         for (int i = 0; i < 9; i++) {
             final int slot = i;
+            int column = i % 3;
+            int row = i / 3;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
-            Button button = addRenderableWidget(Button.builder(slotLabel(slot, stack, 270), b -> {
+            Button button = addRenderableWidget(Button.builder(slotLabel(slot, stack, gridButtonWidth - 12), b -> {
                 boolean enabled = !BeltClientConfig.autoReturn(slot);
                 BeltClientConfig.setAutoReturn(slot, enabled);
                 if (Minecraft.getInstance().player != null)
                     ClientPlayNetworking.send(new SetAutoReturnPayload(slot, enabled));
-                b.setMessage(slotLabel(slot, stack, 270));
-            }).bounds(center - 145, startY + i * rowStep, 290, rowStep - 1).build());
+                b.setMessage(slotLabel(slot, stack, gridButtonWidth - 12));
+            }).bounds(gridStartX + column * (gridButtonWidth + gridGap),
+                    gridStartY + row * gridRowStep, gridButtonWidth, 20).build());
             button.active = !stack.isEmpty();
         }
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
                 b -> Minecraft.getInstance().gui.setScreen(parent))
-                .bounds(center - 100, startY + 9 * rowStep + 2, 200, 20).build());
+                .bounds(center - 100, gridStartY + 3 * gridRowStep + 4, 200, 20).build());
     }
 
     @Override
