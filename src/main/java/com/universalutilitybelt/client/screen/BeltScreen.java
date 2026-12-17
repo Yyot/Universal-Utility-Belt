@@ -36,7 +36,7 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
         // Center "Inventory" in the framed heading box in the supplied artwork.
         this.inventoryLabelX =
                 (TEXTURE_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
-        this.inventoryLabelY = 40;
+        this.inventoryLabelY = 38;
     }
 
     @Override
