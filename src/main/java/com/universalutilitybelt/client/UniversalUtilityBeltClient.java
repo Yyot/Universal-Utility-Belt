@@ -218,16 +218,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
-            boolean radialMenuDown = InputConstants.isKeyDown(InputConstants.KEY_R);
-            if (radialMenuDown && !radialMenuWasDown && client.player != null
-                    && findBelt(client) != null) {
-                client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
-                radialMenuOpenedByHold = true;
-            } else if (!radialMenuDown && radialMenuWasDown && radialMenuOpenedByHold) {
-                client.gui.setScreen(null);
-                radialMenuOpenedByHold = false;
+            while (RADIAL_MENU.consumeClick()) {
+                if (client.player != null && findBelt(client) != null) {
+                    client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
+                }
             }
-            radialMenuWasDown = radialMenuDown;
             while (TOGGLE_ENABLED.consumeClick()) {
                 setBeltEnabled(!enabled);
                 if (client.player != null)
