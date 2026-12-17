@@ -98,6 +98,17 @@ Investigate supported accessory APIs for each loader/version and design a narrow
 
 Minecraft 1.21.x and 26.x may differ in mappings, item components, registries, rendering, networking, and Java requirements. Keep version-specific compatibility isolated rather than spreading version checks through shared gameplay logic.
 
+## NeoForge 26.4 build baseline
+
+- Target: Minecraft 26.4, Java 25.
+- NeoForge template: ModDevGradle 2.0.150.
+- Current official MDK template version observed: NeoForge 26.4.0.34-beta.
+- Accessory dependency candidate: Trinkets Updated 4.3.1+26.4, whose release lists both Fabric and NeoForge and notes a NeoForge support fix.
+- NeoForge 26.4 remains beta; pin a known build for reproducibility and update it deliberately after CI/runtime checks.
+- Keep this as an independent build directory so the root Fabric/Loom build remains unchanged.
+
+Research sources: [NeoForge 26.4 MDK](https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle), [Trinkets Updated 26.4.1 release page](https://modrinth.com/mod/trinkets-updated/version/vL6jFN3i), [NeoForge setup documentation](https://docs.neoforged.net/docs/gettingstarted/).
+
 ## Source-boundary inventory (initial pass)
 
 A recursive tree and focused source inspection on the compatibility branch found the following integration boundaries:
@@ -114,7 +125,7 @@ A recursive tree and focused source inspection on the compatibility branch found
 
 ### First-port recommendation
 
-Start by evaluating **NeoForge 26.3** as the first non-Fabric port: it shares the 26.x Java/toolchain family with the current 26.4 target, and Trinkets Updated publishes a 26.3 Fabric + NeoForge release. This is a recommendation for the first experiment, not a claim that the current source compiles there. Keep the existing Fabric 26.4 build as the baseline and do not switch its Trinkets version.
+Start with **NeoForge 26.4**, as requested. The official NeoForge 26.4 MDK uses ModDevGradle 2.0.150 and Java 25; its current template lists NeoForge 26.4.0.34-beta. Trinkets Updated 4.3.1+26.4 explicitly lists Fabric + NeoForge and says its NeoForge support was fixed. This is a strong foundation, but the Utility Belt source still needs a loader port and a real build/runtime verification. Keep the existing Fabric 26.4 build and its Loom configuration untouched.
 
 Forge should be a separate adapter using a verified Forge-compatible accessory API (Curios is the leading candidate). Do not try to force Fabric/NeoForge Trinkets classes into Forge. For Fabric 1.21.1, evaluate the original Trinkets 3.10.0 API separately from Trinkets Updated.
 
@@ -163,4 +174,4 @@ A successful Gradle build proves compilation/package generation only. Each matri
 - [ ] Choose and prove a Gradle multi-loader/version strategy.
 - [ ] Implement and test one additional target before expanding the matrix.
 
-No runtime source files, build files, metadata, or existing UI files have been changed as part of this foundation step.
+The initial planning commits changed documentation only. The next implementation commit adds a separate NeoForge build directory; root Fabric build files and the existing UI source remain untouched.
