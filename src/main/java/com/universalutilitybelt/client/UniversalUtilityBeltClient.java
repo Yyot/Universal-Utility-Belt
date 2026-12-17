@@ -34,6 +34,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
@@ -665,7 +666,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // period, regardless of whether the crosshair lands on farmland, logs,
         // stone, or another nearby block. This prevents the post-harvest target
         // from pulling out a different tool while the player is still farming.
-        if (state.getBlock() instanceof CropBlock) {
+        if (isMatureHarvestCrop(state)) {
             cropSoilProtectionTicks = 12;
         } else if (cropSoilProtectionTicks > 0) {
             cropSoilProtectionTicks--;
@@ -802,14 +803,37 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
     }
 
+    /**
+     * Identifies mature vanilla crops that can be harvested by attacking them.
+     * Standard CropBlock crops use their own maximum age; other crop types
+     * require explicit state checks.
+     */
+    private static boolean isMatureHarvestCrop(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) {
+            return state.getValue(CropBlock.AGE) >= crop.getMaxAge();
+        }
+        if (state.is(Blocks.NETHER_WART)) {
+            return state.getValue(BlockStateProperties.AGE_3) >= 3;
+        }
+        if (state.is(Blocks.COCOA)) {
+            return state.getValue(BlockStateProperties.AGE_2) >= 2;
+        }
+        if (state.is(Blocks.SWEET_BERRY_BUSH)) {
+            return state.getValue(BlockStateProperties.AGE_3) >= 2;
+        }
+        if (state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)) {
+            return state.getValue(BlockStateProperties.BERRIES);
+        }
+        return false;
+    }
+
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
 
-        // Fully grown crops are harvested with the belt hoe, just like other
-        // automatic mining targets. Immature crops do not trigger a tool swap.
-        if (state.getBlock() instanceof CropBlock crop) {
-            return state.getValue(CropBlock.AGE) >= crop.getMaxAge()
-                    && stack.is(ItemTags.HOES);
+        // Mature harvestable crops use the belt hoe, including crops that
+        // do not extend CropBlock and therefore need explicit maturity checks.
+        if (isMatureHarvestCrop(state)) {
+            return stack.is(ItemTags.HOES);
         }
 
         // isCorrectToolForDrops alone is too broad for blocks that do not
