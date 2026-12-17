@@ -96,6 +96,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean automaticSelectionPending = false;
     private static int automaticSelectionRetryTicks = 0;
     private static boolean radialMenuWasDown = false;
+    private static boolean radialMenuOpenedByHold = false;
 
     private static boolean isImmatureCrop(BlockState state) {
         if (!state.is(BlockTags.CROPS)) return false;
@@ -219,11 +220,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             boolean radialMenuDown = RADIAL_MENU.isDown();
             if (radialMenuDown && !radialMenuWasDown && client.player != null
-                    && client.getScreen() == null && findBelt(client) != null) {
+                    && findBelt(client) != null) {
                 client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
-            } else if (!radialMenuDown && radialMenuWasDown
-                    && client.getScreen() instanceof RadialMenuScreen) {
+                radialMenuOpenedByHold = true;
+            } else if (!radialMenuDown && radialMenuWasDown && radialMenuOpenedByHold) {
                 client.gui.setScreen(null);
+                radialMenuOpenedByHold = false;
             }
             radialMenuWasDown = radialMenuDown;
             while (TOGGLE_ENABLED.consumeClick()) {
