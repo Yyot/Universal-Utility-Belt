@@ -30,17 +30,21 @@ public class BeltSettingsScreen extends Screen {
         this.beltInventory = beltInventory;
     }
 
-    private static final int MINECRAFT_YELLOW = 0xFFFF55;
+    private static final int ON_TEXT = 0x55FF55;
+    private static final int OFF_TEXT = 0xFF5555;
+    private static final int VALUE_TEXT = 0xFFFF55;
     private static final int STANDARD_TEXT = 0xFFFFFF;
-    private static final int SECTION_TEXT = 0xAAAAAA;
+    private static final int MUTED_TEXT = 0xAAAAAA;
+    private static final int HEADER_TEXT = 0xFFAA00;
 
     private Component stateLabel(String name, boolean enabled) {
-        return Component.literal(name + ": " + (enabled ? "ON" : "OFF"))
-                .withStyle(style -> style.withColor(enabled ? MINECRAFT_YELLOW : STANDARD_TEXT));
+        return Component.literal(name + ": ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(enabled ? "ON" : "OFF")
+                        .withStyle(style -> style.withColor(enabled ? ON_TEXT : OFF_TEXT)));
     }
     private Component powerLabel() {
         return Component.literal("⏻").withStyle(style ->
-                style.withColor(BeltClientConfig.beltEnabled() ? 0x55FF55 : 0xFF5555));
+                style.withColor(BeltClientConfig.beltEnabled() ? ON_TEXT : OFF_TEXT));
     }
     private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", BeltClientConfig.beltToolUse()); }
     private Component spyglassLabel() { return stateLabel("Spyglass", BeltClientConfig.spyglass()); }
@@ -48,15 +52,23 @@ public class BeltSettingsScreen extends Screen {
     private Component permanentToolLabel() { return stateLabel("Permanent Tool", BeltClientConfig.permanentToolSlotEnabled()); }
     private Component dirtToolLabel() {
         boolean shovel = BeltClientConfig.dirtRightClickShovel();
-        return Component.literal("Dirt Tool: ").append(
-                Component.literal("Shovel").withStyle(style -> style.withColor(shovel ? MINECRAFT_YELLOW : STANDARD_TEXT)))
-                .append(Component.literal(" / "))
-                .append(Component.literal("Hoe").withStyle(style -> style.withColor(shovel ? STANDARD_TEXT : MINECRAFT_YELLOW)));
+        return Component.literal("Dirt Tool: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal("Shovel").withStyle(style ->
+                        style.withColor(shovel ? VALUE_TEXT : STANDARD_TEXT)))
+                .append(Component.literal(" / ").withStyle(style -> style.withColor(STANDARD_TEXT)))
+                .append(Component.literal("Hoe").withStyle(style ->
+                        style.withColor(shovel ? STANDARD_TEXT : VALUE_TEXT)));
     }
-    private Component permanentSlotLabel() { return Component.literal("Hotbar Slot: " + (BeltClientConfig.permanentToolSlot() + 1)); }
+    private Component permanentSlotLabel() {
+        return Component.literal("Hotbar Slot: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(String.valueOf(BeltClientConfig.permanentToolSlot() + 1))
+                        .withStyle(style -> style.withColor(VALUE_TEXT)));
+    }
     private static Component spyglassDelayLabel() {
-        return Component.literal(String.format(java.util.Locale.ROOT, "Spyglass Hold Delay: %.1fs",
-                BeltClientConfig.spyglassDelayTicks() / 20.0));
+        return Component.literal("Spyglass Hold Delay: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(String.format(java.util.Locale.ROOT, "%.1fs",
+                        BeltClientConfig.spyglassDelayTicks() / 20.0))
+                        .withStyle(style -> style.withColor(VALUE_TEXT)));
     }
     private void sendUseOptions() {
         if (Minecraft.getInstance().player != null)
@@ -116,9 +128,9 @@ public class BeltSettingsScreen extends Screen {
                 item = item.substring(0, item.length() - 1);
             item += "…";
         }
-        return Component.literal(prefix + item + "  ")
+        return Component.literal(prefix + item + "  ").withStyle(style -> style.withColor(STANDARD_TEXT))
                 .append(Component.literal(status).withStyle(style ->
-                        style.withColor(BeltClientConfig.autoReturn(slot) ? MINECRAFT_YELLOW : STANDARD_TEXT)));
+                        style.withColor(BeltClientConfig.autoReturn(slot) ? ON_TEXT : OFF_TEXT)));
     }
 
     @Override
@@ -230,10 +242,12 @@ public class BeltSettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
-        Component title = Component.translatable("screen.universalutilitybelt.settings");
+        Component title = Component.translatable("screen.universalutilitybelt.settings")
+                .withStyle(style -> style.withColor(HEADER_TEXT));
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
         Component hint = Component.literal(
-                "Power, tool settings, and Auto Return controls. Enabled options are yellow.");
+                "Power, tool settings, and Auto Return controls. Enabled options are yellow.")
+                .withStyle(style -> style.withColor(MUTED_TEXT));
         g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
     }
 
