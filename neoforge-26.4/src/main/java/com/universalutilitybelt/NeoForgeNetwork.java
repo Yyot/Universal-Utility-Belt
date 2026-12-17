@@ -128,11 +128,4 @@ public final class NeoForgeNetwork {
         }
     }
 
-    public static void openBelt() {
-        ClientClientPacketDistributor.sendToServer(new NeoForgeOpenBeltPayload());
-    }
-
-    public static void depositHeld() {
-        PacketDistributor.sendToServer(new NeoForgeDepositHeldPayload());
-    }
 }
