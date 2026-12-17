@@ -1,4 +1,5 @@
 name: Build Universal Utility Belt
+# Build and verify feature branches before merging.
 
 on:
   push:
