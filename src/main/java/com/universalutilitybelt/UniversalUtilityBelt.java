@@ -130,10 +130,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         return ACTIVE_BELT_SELECTIONS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
     }
 
-    /** Move a complete stack into one main-inventory slot; never split it. */
-    private static boolean moveWholeStackToMainInventory(ServerPlayer player, ItemStack stack) {
+    /**
+     * Move a complete displaced stack out of the working slot.
+     * Prefer the main inventory, then use another empty hotbar slot as a
+     * fallback. Never use the protected working slot or a slot holding a
+     * borrowed belt item, and never split the displaced stack.
+     */
+    private static boolean moveWholeStackToMainInventory(ServerPlayer player, ItemStack stack, int protectedSlot) {
         if (stack.isEmpty()) return true;
         var inventory = player.getInventory();
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of());
+
         for (int slot = 9; slot < 36; slot++) {
             ItemStack target = inventory.getItem(slot);
             if (target.isEmpty() && stack.getCount() <= stack.getMaxStackSize()) {
@@ -144,6 +151,16 @@ public class UniversalUtilityBelt implements ModInitializer {
             if (!target.isEmpty() && ItemStack.isSameItemSameComponents(target, stack)
                     && target.getMaxStackSize() - target.getCount() >= stack.getCount()) {
                 target.grow(stack.getCount());
+                inventory.setChanged();
+                return true;
+            }
+        }
+
+        // A free hotbar slot is still usable storage; do not mistake it for a full inventory.
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == protectedSlot || active.containsKey(slot)) continue;
+            if (inventory.getItem(slot).isEmpty() && stack.getCount() <= stack.getMaxStackSize()) {
+                inventory.setItem(slot, stack.copy());
                 inventory.setChanged();
                 return true;
             }
@@ -591,7 +608,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             ItemStack occupying = player.getInventory().getItem(slot);
             ActiveBeltSelection alreadyBorrowed = activeSelections(player).get(slot);
             if (!occupying.isEmpty() && alreadyBorrowed == null && !isToolStack(occupying)) {
-                if (occupying.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, occupying)) {
+                if (occupying.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, occupying, slot)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "Permanent Tool Slot not enabled: clear hotbar slot " + (slot + 1) + " or make room in your inventory."), true);
                     return;
@@ -697,7 +714,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack held = player.getInventory().getItem(targetSlot);
         // The reserved slot never stores a displaced stack in the belt's hidden selection cache.
         if (usePermanentSlot && !held.isEmpty()) {
-            if (held.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, held)) {
+            if (held.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, held, targetSlot)) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Permanent Tool Slot is full: make room in your inventory before switching tools."), true);
                 return;
