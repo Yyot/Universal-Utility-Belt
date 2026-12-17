@@ -65,7 +65,7 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
-      - name: Build NeoForge 26.4 bootstrap
+      - name: Build NeoForge 26.4 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.4 clean build --stacktrace
 
       - name: Upload NeoForge JAR
