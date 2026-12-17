@@ -168,22 +168,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 BeltClientConfig.setBeltHudEnabled(!BeltClientConfig.beltHudEnabled());
                 button.setMessage(beltHudLabel());
             }).bounds(buttonX, firstY + 24, 80, 20).build());
-        });
 
-        // Draw the belt sprite in the backpack button. Register once, not once per inventory opening.
-        ScreenEvents.AFTER_RENDER.register((screen, graphics, mouseX, mouseY, tickDelta) -> {
-            Minecraft currentClient = Minecraft.getInstance();
-            if (!(screen instanceof InventoryScreen) || currentClient.player == null || findBelt(currentClient) == null) return;
-            int scaledWidth = screen.width;
-            int scaledHeight = screen.height;
-            int buttonX = scaledWidth >= 400
-                    ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
-                    : 4;
-            int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
-            Identifier beltSprite = Identifier.fromNamespaceAndPath(
-                    UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-            graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 32, firstY + 4,
-                    0, 0, 16, 16, 16, 16, 16, 16);
+            // Fabric API 26.4 renamed the old after-render event to afterExtract.
+            // Register on this screen instance so resize/reopen lifecycle is handled cleanly.
+            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
+                if (client.player == null || findBelt(client) == null) return;
+                Identifier beltSprite = Identifier.fromNamespaceAndPath(
+                        UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
+                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 32, firstY + 4,
+                        0, 0, 16, 16, 16, 16, 16, 16);
+            });
         });
 
         // Optional, client-side protection: cancel the initial left-click attack
