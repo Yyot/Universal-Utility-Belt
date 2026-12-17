@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
@@ -477,6 +478,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    private static boolean isToolStack(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES)
+                || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
+                || stack.is(Items.SHEARS) || stack.is(Items.BRUSH));
+    }
+
     private static PermanentToolSlotSettings permanentToolSlot(ServerPlayer player) {
         return PERMANENT_TOOL_SLOTS.getOrDefault(player.getUUID(), new PermanentToolSlotSettings(false, 8));
     }
@@ -502,7 +509,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (enabled) {
             ItemStack occupying = player.getInventory().getItem(slot);
             ActiveBeltSelection alreadyBorrowed = activeSelections(player).get(slot);
-            if (!occupying.isEmpty() && alreadyBorrowed == null) {
+            if (!occupying.isEmpty() && alreadyBorrowed == null && !isToolStack(occupying)) {
                 if (occupying.getItem() instanceof UtilityBeltItem || !moveWholeStackToMainInventory(player, occupying)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "Permanent Tool Slot not enabled: clear hotbar slot " + (slot + 1) + " or make room in your inventory."), true);
