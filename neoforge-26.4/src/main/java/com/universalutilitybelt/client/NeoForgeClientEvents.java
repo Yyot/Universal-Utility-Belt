@@ -14,11 +14,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 @EventBusSubscriber(modid = "universalutilitybelt", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD;
 
     private NeoForgeClientEvents() {}
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
+    public static boolean depositHeldKeyDown() { return DEPOSIT_HELD != null && DEPOSIT_HELD.consumeClick(); }
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -26,6 +27,10 @@ public final class NeoForgeClientEvents {
                 InputConstants.KEY_B,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("universalutilitybelt", "controls")));
         event.register(OPEN_BELT);
+        DEPOSIT_HELD = new KeyMapping("key.universalutilitybelt.deposit_held",
+                InputConstants.KEY_G,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("universalutilitybelt", "controls")));
+        event.register(DEPOSIT_HELD);
     }
 
     @SubscribeEvent

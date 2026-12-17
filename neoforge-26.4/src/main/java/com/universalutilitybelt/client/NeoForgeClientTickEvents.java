@@ -13,8 +13,9 @@ public final class NeoForgeClientTickEvents {
 
     @SubscribeEvent
     public static void clientTick(ClientTickEvent.Post event) {
-        if (NeoForgeClientEvents.openBeltKeyDown() && Minecraft.getInstance().player != null) {
-            NeoForgeNetwork.openBelt();
+        if (Minecraft.getInstance().player != null) {
+            if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeNetwork.openBelt();
+            if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeNetwork.depositHeld();
         }
     }
 }
