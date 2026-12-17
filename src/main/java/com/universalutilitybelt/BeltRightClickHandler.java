@@ -27,6 +27,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -130,6 +131,13 @@ public final class BeltRightClickHandler {
      * place on this click. A BlockItem that cannot be placed here (for example,
      * seeds aimed at ordinary dirt) must not block belt-tool fallback.
      */
+    private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
+                                                           Level level, BlockHitResult hit, ItemStack heldStack) {
+        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
+        if (!(blockItem.getBlock() instanceof CropBlock)) return true;
+        return canHeldBlockItemPlace(player, level, hit, heldStack);
+    }
+
     private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
                                                   Level level, BlockHitResult hit, ItemStack heldStack) {
         if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
@@ -170,9 +178,9 @@ public final class BeltRightClickHandler {
             // try to use a separate copy from the belt instead (breaking native
             // interactions such as hoe tilling).
             if (isRelevantBlockTool(heldStack, level, hit, player)) return InteractionResult.PASS;
-            // Preserve a held block item only when it can actually be placed
-            // at this target. Otherwise allow the belt's matching tool to act.
-            if (canHeldBlockItemPlace(player, level, hit, heldStack)) return InteractionResult.PASS;
+            // Normal block placement wins over belt hoeing. CropBlock items
+            // remain special so seeds aimed at untilled soil can borrow the hoe.
+            if (shouldPreserveHeldBlockItem(player, level, hit, heldStack)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit, player);
             if (slot < 0) return InteractionResult.PASS;
