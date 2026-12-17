@@ -782,6 +782,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
+
+        // Crop blocks are a deliberate exception to their vanilla mining tags:
+        // mature crops are harvested with hoes, and growing crops must never
+        // cause the automatic selector to pull out a shovel. Treat every crop
+        // growth stage as a hoe target so a shovel can never be selected here.
+        if (state.getBlock() instanceof CropBlock) return stack.is(ItemTags.HOES);
+
         // isCorrectToolForDrops alone is too broad for blocks that do not
         // require a specific tool to drop themselves (for example, sand).
         // It can report an unrelated pickaxe as suitable for sand, causing
