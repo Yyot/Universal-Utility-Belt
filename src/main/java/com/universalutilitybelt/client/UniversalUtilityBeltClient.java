@@ -26,6 +26,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
@@ -105,7 +109,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return false;
     }
 
-    private static BeltInventory findBelt(Minecraft client) {
+    public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
         ItemStack equipped = ItemStack.EMPTY;
         var attachment = TrinketsApi.getAttachment(client.player);
@@ -119,6 +123,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
         }
         return null;
+    }
+
+    private static Component beltHudLabel() {
+        return Component.literal("Belt HUD: " + (BeltClientConfig.beltHudEnabled() ? "ON" : "OFF"));
     }
 
     /** Update the master power state from either the settings screen or keybind. */
@@ -139,6 +147,23 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         enabled = BeltClientConfig.beltEnabled();
+        BeltHud.register();
+
+        // Add belt access and HUD controls to the normal E inventory screen.
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
+            int buttonX = scaledWidth >= 400
+                    ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
+                    : Math.max(4, scaledWidth / 2 - 40);
+            int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
+            Screens.getWidgets(screen).add(Button.builder(Component.literal("Belt Slots"), button ->
+                    ClientPlayNetworking.send(new OpenBeltPayload()))
+                    .bounds(buttonX, firstY, 80, 20).build());
+            Screens.getWidgets(screen).add(Button.builder(beltHudLabel(), button -> {
+                BeltClientConfig.setBeltHudEnabled(!BeltClientConfig.beltHudEnabled());
+                button.setMessage(beltHudLabel());
+            }).bounds(buttonX, firstY + 24, 80, 20).build());
+        });
 
         // Optional, client-side protection: cancel the initial left-click attack
         // only for immature blocks tagged as crops. With the setting off, this
