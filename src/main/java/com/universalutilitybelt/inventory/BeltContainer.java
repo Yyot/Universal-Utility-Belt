@@ -47,7 +47,16 @@ public class BeltContainer extends AbstractContainerMenu {
     }
 
     @Override
+    public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
+        // Reconcile external server-side returns/deposits before applying a menu
+        // click, so this screen never writes an obsolete belt snapshot.
+        beltInv.refreshFromOwner();
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        beltInv.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
@@ -75,9 +84,10 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
+        // Every successful menu mutation is persisted immediately by
+        // BeltInventory.setChanged(). Do not commit the view again here:
+        // it may have been refreshed or superseded by another server action.
         super.removed(player);
-        // BeltInventory writes every mutation directly to its owning ItemStack.
-        beltInv.setChanged();
     }
 
     public BeltInventory getBeltInventory() {
