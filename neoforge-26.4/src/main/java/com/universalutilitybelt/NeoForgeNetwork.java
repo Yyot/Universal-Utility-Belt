@@ -80,18 +80,23 @@ public final class NeoForgeNetwork {
             var beltStack = find(player);
             var inventory = player.getInventory();
             var held = inventory.getItem(borrowed.hotbarSlot());
-            if (!beltStack.isEmpty() && !held.isEmpty()) {
-                NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
-                if (belt.getItem(borrowed.beltSlot()).isEmpty()) {
-                    belt.setItem(borrowed.beltSlot(), held.copy());
-                    inventory.setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
-                } else if (inventory.add(held.copy())) {
-                    inventory.setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
-                } else {
+
+            if (!held.isEmpty()) {
+                boolean returnedToBelt = false;
+                if (!beltStack.isEmpty()) {
+                    NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+                    if (belt.getItem(borrowed.beltSlot()).isEmpty()) {
+                        belt.setItem(borrowed.beltSlot(), held.copy());
+                        returnedToBelt = true;
+                    }
+                }
+                if (!returnedToBelt && !inventory.add(held.copy())) {
                     ACTIVE.put(player.getUUID(), borrowed);
                     return;
                 }
             }
+
+            inventory.setItem(borrowed.hotbarSlot(), borrowed.previousStack().copy());
             inventory.setChanged();
             player.containerMenu.broadcastChanges();
         }
