@@ -87,44 +87,55 @@ public class BeltSettingsScreen extends Screen {
     }
 
     private Component slotLabel(int slot, ItemStack stack) {
-        if (stack.isEmpty()) return Component.literal((slot + 1) + ". Empty");
+        String item = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
+        if (item.length() > 13) item = item.substring(0, 12) + "…";
         String status = BeltClientConfig.autoReturn(slot) ? "ON" : "OFF";
-        return Component.literal((slot + 1) + ". " + stack.getHoverName().getString() + " — Auto Return: " + status);
+        return Component.literal((slot + 1) + "  " + item + "  ·  " + status);
     }
 
     @Override
     protected void init() {
-        int center = width / 2;
-        int startY = Math.max(143, height / 2 - 82);
-        // Tighten the rows on short screens so the Done button stays visible.
-        int rowStep = Math.min(18, (height - startY - 24) / 9);
-        int settingGap = 3;
-        int powerWidth = 22;
-        int settingWidth = Math.min(90, Math.max(64, (width - 24 - powerWidth - settingGap * 3) / 3));
-        int groupWidth = powerWidth + settingGap + settingWidth * 3 + settingGap * 2;
-        int settingStart = center - groupWidth / 2;
-        addRenderableWidget(Button.builder(powerLabel(), b -> {
-            boolean enabled = !BeltClientConfig.beltEnabled();
-            UniversalUtilityBeltClient.setBeltEnabled(enabled);
-            b.setMessage(powerLabel());
-        }).bounds(settingStart, 55, powerWidth, 20).build());
-        int togglesStart = settingStart + powerWidth + settingGap;
+        int panelWidth = Math.min(440, width - 20);
+        int left = (width - panelWidth) / 2;
+        int innerLeft = left + 12;
+        int innerWidth = panelWidth - 24;
+        int gap = 6;
+        int thirdWidth = (innerWidth - gap * 2) / 3;
+        int halfWidth = (innerWidth - gap) / 2;
+        int row1 = 54;
+        int row2 = 79;
+        int sliderY = 104;
+        int permanentY = 130;
+        int autoStartY = 177;
+        int autoStep = 23;
+
+        addRenderableWidget(Button.builder(powerLabel().copy().append(Component.literal(
+                "  " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF"))), b -> {
+            UniversalUtilityBeltClient.setBeltEnabled(!BeltClientConfig.beltEnabled());
+            b.setMessage(Component.literal("Belt Power  " + (BeltClientConfig.beltEnabled() ? "ON" : "OFF")));
+        }).bounds(innerLeft, row1, thirdWidth, 20).build());
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
             BeltClientConfig.setBeltToolUse(!BeltClientConfig.beltToolUse());
             sendUseOptions();
             b.setMessage(toolUseLabel());
-        }).bounds(togglesStart, 55, settingWidth, 20).build());
+        }).bounds(innerLeft + thirdWidth + gap, row1, thirdWidth, 20).build());
         addRenderableWidget(Button.builder(spyglassLabel(), b -> {
             BeltClientConfig.setSpyglass(!BeltClientConfig.spyglass());
             sendUseOptions();
             b.setMessage(spyglassLabel());
-        }).bounds(togglesStart + settingWidth + settingGap, 55, settingWidth, 20).build());
+        }).bounds(innerLeft + (thirdWidth + gap) * 2, row1, thirdWidth, 20).build());
+
         addRenderableWidget(Button.builder(dirtToolLabel(), b -> {
             BeltClientConfig.setDirtRightClickShovel(!BeltClientConfig.dirtRightClickShovel());
             sendUseOptions();
             b.setMessage(dirtToolLabel());
-        }).bounds(togglesStart + (settingWidth + settingGap) * 2, 55, settingWidth, 20).build());
-        addRenderableWidget(new AbstractSliderButton(center - 100, 76, 200, 18,
+        }).bounds(innerLeft, row2, halfWidth, 20).build());
+        addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
+            BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
+            b.setMessage(cropProtectionLabel());
+        }).bounds(innerLeft + halfWidth + gap, row2, halfWidth, 20).build());
+
+        addRenderableWidget(new AbstractSliderButton(innerLeft + (innerWidth - 230) / 2, sliderY, 230, 18,
                 spyglassDelayLabel(), BeltClientConfig.spyglassDelayTicks() / 40.0) {
             @Override protected void updateMessage() {
                 setMessage(spyglassDelayLabel());
@@ -134,10 +145,7 @@ public class BeltSettingsScreen extends Screen {
                 updateMessage();
             }
         });
-        addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
-            BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
-            b.setMessage(cropProtectionLabel());
-        }).bounds(center - 100, 120, 200, 20).build());
+
         addRenderableWidget(Button.builder(permanentToolLabel(), b -> {
             boolean enabling = !BeltClientConfig.permanentToolSlotEnabled();
             if (enabling && !canClearHotbarSlot(BeltClientConfig.permanentToolSlot())) {
@@ -147,7 +155,7 @@ public class BeltSettingsScreen extends Screen {
             BeltClientConfig.setPermanentToolSlotEnabled(enabling);
             sendPermanentToolSettings();
             b.setMessage(permanentToolLabel());
-        }).bounds(center - 145, 98, 170, 20).build());
+        }).bounds(innerLeft, permanentY, innerWidth - 112 - gap, 20).build());
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
             int nextSlot = (BeltClientConfig.permanentToolSlot() + 1) % 9;
             if (BeltClientConfig.permanentToolSlotEnabled() && !canClearHotbarSlot(nextSlot)) {
@@ -157,7 +165,8 @@ public class BeltSettingsScreen extends Screen {
             BeltClientConfig.setPermanentToolSlot(nextSlot);
             sendPermanentToolSettings();
             b.setMessage(permanentSlotLabel());
-        }).bounds(center + 28, 98, 117, 20).build());
+        }).bounds(innerLeft + innerWidth - 112, permanentY, 112, 20).build());
+
         for (int i = 0; i < 9; i++) {
             final int slot = i;
             ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
@@ -167,20 +176,39 @@ public class BeltSettingsScreen extends Screen {
                 if (Minecraft.getInstance().player != null)
                     ClientPlayNetworking.send(new SetAutoReturnPayload(slot, enabled));
                 b.setMessage(slotLabel(slot, stack));
-            }).bounds(center - 145, startY + i * rowStep, 290, rowStep - 1).build());
+            }).bounds(innerLeft + (i % 3) * (thirdWidth + gap),
+                    autoStartY + (i / 3) * autoStep, thirdWidth, 20).build());
             button.active = !stack.isEmpty();
         }
+
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
                 b -> Minecraft.getInstance().gui.setScreen(parent))
-                .bounds(center - 100, startY + 9 * rowStep + 2, 200, 20).build());
+                .bounds(width / 2 - 90, height - 29, 180, 20).build());
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
-        g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Power off to pause belt automation while building. Configure automatic tools, right-click tools, spyglass, and Auto Return below.");
-        g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
+
+        int panelWidth = Math.min(440, width - 20);
+        int left = (width - panelWidth) / 2;
+        int right = left + panelWidth;
+        // Fine leather-toned rules frame the settings without obscuring controls.
+        g.fill(left, 38, right, 39, 0xFFC18A52);
+        g.fill(left, 38, left + 1, height - 18, 0xFF70472D);
+        g.fill(right - 1, 38, right, height - 18, 0xFF70472D);
+        g.fill(left, height - 18, right, height - 17, 0xFFC18A52);
+
+        Component powerTitle = Component.literal("UTILITY BELT SETTINGS");
+        g.text(font, powerTitle, width / 2 - font.width(powerTitle) / 2, 13, 0xFFFFD79A, true);
+        Component general = Component.literal("AUTOMATION & TOOL BEHAVIOR");
+        g.text(font, general, left + 12, 42, 0xFFE5C49A, false);
+        Component delay = Component.literal("Spyglass hold delay");
+        g.text(font, delay, width / 2 - font.width(delay) / 2, 96, 0xFFBFA98E, false);
+        Component permanent = Component.literal("PERMANENT TOOL SLOT");
+        g.text(font, permanent, left + 12, 124, 0xFFE5C49A, false);
+        Component autoReturn = Component.literal("AUTO RETURN  ·  Toggle each occupied belt slot");
+        g.text(font, autoReturn, left + 12, 158, 0xFFE5C49A, false);
     }
 
     @Override
