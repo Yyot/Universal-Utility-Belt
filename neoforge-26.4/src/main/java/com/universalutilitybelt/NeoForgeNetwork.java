@@ -92,11 +92,11 @@ public final class NeoForgeNetwork {
                     player.getInventory().setItem(selected, net.minecraft.world.item.ItemStack.EMPTY);
                     player.getInventory().setChanged();
                     player.containerMenu.broadcastChanges();
-                    player.displayClientMessage(Component.literal("Deposited into Utility Belt."), true);
+                    player.sendSystemMessage(Component.literal("Deposited into Utility Belt."), true);
                     return;
                 }
             }
-            player.displayClientMessage(Component.literal("No available belt slot for that item."), true);
+            player.sendSystemMessage(Component.literal("No available belt slot for that item."), true);
         }
 
         private static net.minecraft.world.item.ItemStack find(ServerPlayer player) {
@@ -125,7 +125,7 @@ public final class NeoForgeNetwork {
     }
 
     public static void openBelt() {
-        ClientPacketDistributor.sendToServer(new NeoForgeOpenBeltPayload());
+        ClientClientPacketDistributor.sendToServer(new NeoForgeOpenBeltPayload());
     }
 
     public static void depositHeld() {
