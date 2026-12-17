@@ -885,9 +885,17 @@ public class UniversalUtilityBelt implements ModInitializer {
                 continue;
             }
 
-            // Also recover if the borrowed item was replaced while its slot
-            // remains selected. With Auto Return disabled, preserve the
-            // existing manual-retention behavior.
+            // If the borrowed item has left all player-accessible storage (for
+            // example, it was placed in a chest), detach its loan record even
+            // when Auto Return is disabled. This frees the working hotbar slot
+            // while preserving the pending return until the item is retrieved.
+            if (!tracked && !hasAccessibleTrackedStack(player, selection.trackingId())) {
+                deactivateBeltItem(player, selection);
+                continue;
+            }
+
+            // If the item is still in player inventory but was replaced in its
+            // working slot, preserve the existing Auto Return setting.
             if (!tracked && autoReturnEnabled(player, selection.beltSlot())) {
                 deactivateBeltItem(player, selection);
             }
