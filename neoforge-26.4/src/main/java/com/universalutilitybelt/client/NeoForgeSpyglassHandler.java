@@ -9,7 +9,6 @@ import net.minecraft.world.phys.HitResult;
 
 /** Automatic belt spyglass activation while right-click is held at open sky. */
 public final class NeoForgeSpyglassHandler {
-    private static final int DEFAULT_DELAY_TICKS = 8;
     private static int holdTicks;
     private static int pendingSlot = -1;
     private static boolean useStarted;
@@ -26,7 +25,7 @@ public final class NeoForgeSpyglassHandler {
         boolean useHeld = client.options.keyUse.isDown();
         ItemStack mainHand = client.player.getMainHandItem();
 
-        if (!NeoForgeClientEvents.powerEnabled()) {
+        if (!NeoForgeClientEvents.powerEnabled() || !NeoForgeClientConfig.spyglass()) {
             if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
                 useStarted = true;
                 holdTicks = 0;
@@ -75,7 +74,7 @@ public final class NeoForgeSpyglassHandler {
             return;
         }
 
-        if (++holdTicks < DEFAULT_DELAY_TICKS) return;
+        if (++holdTicks < NeoForgeClientConfig.spyglassDelayTicks()) return;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(
                 NeoForgeBeltMenu.findBeltStack(client.player));
         for (int slot = 0; slot < belt.getContainerSize(); slot++) {
