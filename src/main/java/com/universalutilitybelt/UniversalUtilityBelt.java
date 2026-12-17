@@ -525,11 +525,16 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
             if (selection.beltSlot() == slot) {
                 PermanentToolSlotSettings currentPermanent = permanentToolSlot(player);
-                if (automaticToolSelection && currentPermanent.enabled()
-                        && selection.hotbarSlot() == currentPermanent.slot()) {
-                    player.getInventory().setSelectedSlot(currentPermanent.slot());
-                    ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(currentPermanent.slot()));
-                    return;
+                if (automaticToolSelection && currentPermanent.enabled()) {
+                    if (selection.hotbarSlot() == currentPermanent.slot()) {
+                        player.getInventory().setSelectedSlot(currentPermanent.slot());
+                        ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(currentPermanent.slot()));
+                        return;
+                    }
+                    // A manually borrowed copy of this tool is returned first;
+                    // the automatic selection then borrows it into the reserved slot.
+                    deactivateBeltItem(player, selection);
+                    break;
                 }
                 deactivateBeltItem(player, selection);
                 return;
@@ -725,7 +730,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(RecoverCachedItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
-                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) deactivateBeltItem(context.player(), selection);
+                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                        PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                        deactivateBeltItem(context.player(), selection);
+                    }
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
