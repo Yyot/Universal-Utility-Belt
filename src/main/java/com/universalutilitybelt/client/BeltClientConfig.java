@@ -15,6 +15,8 @@ public final class BeltClientConfig {
     private static boolean beltToolUse = true;
     private static boolean spyglass = true;
     private static boolean dirtRightClickShovel = false;
+    private static boolean permanentToolSlotEnabled = false;
+    private static int permanentToolSlot = 8;
     private static int spyglassDelayTicks = 8;
     private BeltClientConfig() {}
 
@@ -33,11 +35,15 @@ public final class BeltClientConfig {
     public static boolean spyglass() { return spyglass; }
     public static boolean dirtRightClickShovel() { return dirtRightClickShovel; }
     public static int spyglassDelayTicks() { return spyglassDelayTicks; }
+    public static boolean permanentToolSlotEnabled() { return permanentToolSlotEnabled; }
+    public static int permanentToolSlot() { return permanentToolSlot; }
 
     public static void setBeltEnabled(boolean enabled) { beltEnabled = enabled; save(); }
     public static void setBeltToolUse(boolean enabled) { beltToolUse = enabled; save(); }
     public static void setSpyglass(boolean enabled) { spyglass = enabled; save(); }
     public static void setDirtRightClickShovel(boolean enabled) { dirtRightClickShovel = enabled; save(); }
+    public static void setPermanentToolSlotEnabled(boolean enabled) { permanentToolSlotEnabled = enabled; save(); }
+    public static void setPermanentToolSlot(int slot) { permanentToolSlot = Math.max(0, Math.min(8, slot)); save(); }
     public static void setSpyglassDelayTicks(int ticks) { spyglassDelayTicks = Math.max(0, Math.min(40, ticks)); save(); }
 
     public static void load() {
@@ -47,6 +53,8 @@ public final class BeltClientConfig {
         beltToolUse = true;
         spyglass = true;
         dirtRightClickShovel = false;
+        permanentToolSlotEnabled = false;
+        permanentToolSlot = 8;
         spyglassDelayTicks = 8;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
@@ -56,6 +64,9 @@ public final class BeltClientConfig {
             beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
+            permanentToolSlotEnabled = Boolean.parseBoolean(p.getProperty("permanentToolSlotEnabled", "false"));
+            try { permanentToolSlot = Math.max(0, Math.min(8, Integer.parseInt(p.getProperty("permanentToolSlot", "8")))); }
+            catch (NumberFormatException ignored) { permanentToolSlot = 8; }
             try { spyglassDelayTicks = Math.max(0, Math.min(40, Integer.parseInt(p.getProperty("spyglassDelayTicks", "8")))); }
             catch (NumberFormatException ignored) { spyglassDelayTicks = 8; }
         } catch (IOException ignored) {}
@@ -69,6 +80,8 @@ public final class BeltClientConfig {
         p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
         p.setProperty("spyglass", Boolean.toString(spyglass));
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
+        p.setProperty("permanentToolSlotEnabled", Boolean.toString(permanentToolSlotEnabled));
+        p.setProperty("permanentToolSlot", Integer.toString(permanentToolSlot));
         p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
         try {
             Files.createDirectories(FILE.getParent());
