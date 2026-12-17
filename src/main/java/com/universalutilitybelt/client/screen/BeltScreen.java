@@ -34,7 +34,9 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
         // The title and inventory heading are already part of the artwork.
         this.titleLabelX = -1000;
         this.titleLabelY = -1000;
-        this.inventoryLabelY = -1000;
+        // Center the vanilla "Inventory" heading in the label panel of the artwork.
+        this.inventoryLabelX = (ART_WIDTH - this.font.width(Component.translatable("container.inventory"))) / 2;
+        this.inventoryLabelY = 29;
     }
 
     @Override
