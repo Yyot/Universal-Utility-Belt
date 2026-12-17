@@ -592,16 +592,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (old.enabled() && (!enabled || old.slot() != slot)) {
             ActiveBeltSelection active = activeSelections(player).get(old.slot());
             if (active != null) {
-                if (BELT_POWER_SETTINGS.getOrDefault(player.getUUID(), true)) {
-                    deactivateBeltItem(player, active);
-                } else {
-                    ItemStack held = player.getInventory().getItem(old.slot());
-                    if (hasTrackingId(held, active.trackingId())) {
-                        CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> tag.remove(BORROWED_TRACKING_KEY));
-                    }
-                    activeSelections(player).remove(old.slot());
-                    saveSelections(player);
-                }
+                // Reconfigure through the normal return path even while belt power is
+                // off. Power-off pauses automation; it must not discard cached stacks
+                // or the tracking identity of an item that is still borrowed.
+                deactivateBeltItem(player, active);
             }
         }
         if (enabled) {
