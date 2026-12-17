@@ -25,16 +25,41 @@ The current main head used to create this branch was `1c76570c5eff3729f3b0166766
 
 ## Requested target matrix
 
-These are desired targets, not yet verified build targets:
+Initial release/dependency research confirms that all four requested Minecraft version labels are real targets and that loader distributions exist for the requested families. This is **not** a claim that this mod builds or runs on those targets yet.
 
 | Minecraft version | Fabric | Forge | NeoForge |
-|---|---:|---:|---:|
-| 1.21.1 | Investigate | Investigate | Investigate |
-| 1.21.11 | Investigate | Investigate | Investigate |
-| 26.2 | Investigate | Investigate | Investigate |
-| 26.3 | Investigate | Investigate | Investigate |
+|---|---|---|---|
+| 1.21.1 | Release confirmed | Release confirmed | Release/dependency listed; verify exact toolchain |
+| 1.21.11 | Release confirmed | Release confirmed | Release confirmed |
+| 26.2 | Release confirmed | Release confirmed | Release/dependency listed; verify exact toolchain |
+| 26.3 | Release confirmed | Release confirmed | Release/dependency listed; verify exact toolchain |
 
-Before marking any cell supported, verify that the Minecraft release, loader release, mappings/toolchain, required dependencies, and build plugins exist and are mutually compatible. Confirm the exact meaning and availability of the requested `1.21.11` target rather than silently substituting another patch version.
+### Accessory API findings
+
+- **Fabric 1.21.1:** the original Trinkets project has a 1.21–1.21.1 Fabric release (3.10.0).
+- **Fabric + NeoForge 1.21.11 and 26.2/26.3:** Trinkets Updated lists these version families and both loaders. Its project description says the API is intended to be used the same way on Fabric and NeoForge.
+- **Forge:** Trinkets Updated does not list Forge. Curios API lists Fabric, Forge, and NeoForge support, including 1.21–1.21.1, 1.21.4–1.21.11, 26.2, and 26.3.
+- **Important:** do not assume these APIs are drop-in replacements. The current belt uses Trinkets Updated's `legs/belt` slot and may depend on its slot rendering, screen integration, component access, and lifecycle behavior. Inspect the actual source call sites and compare the APIs before selecting an adapter. A shared Curios-based route is worth evaluating, but it must not change the current Fabric experience or either existing belt screen.
+
+### Java/toolchain split
+
+- Minecraft 1.21.x targets use Java 21.
+- Minecraft 26.x targets use Java 25; NeoForge's 26.1 migration documentation explicitly records the Java 25 toolchain change.
+- Keep Java/toolchain selection per version family rather than forcing the current Java 25 setup onto older 1.21.x builds.
+
+### Research references
+
+- [Trinkets Updated compatibility and developer notes](https://modrinth.com/project/XaT8sLP6)
+- [Original Trinkets 1.21.1 release](https://modrinth.com/mod/trinkets/version/3.10.0)
+- [Curios API compatibility](https://modrinth.com/mod/curios)
+- [Forge 1.21.1 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.21.1.html)
+- [Forge 1.21.11 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.21.11.html)
+- [Forge 26.2 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_26.2.html)
+- [Forge 26.3 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/?k=articleforge&top=)
+- [NeoForge 1.21.11 setup documentation](https://docs.neoforged.net/docs/1.21.11/gettingstarted/)
+- [NeoForge 26.1 Java 25 migration primer](https://docs.neoforged.net/primer/docs/26.1/)
+
+Before marking any cell supported, verify exact loader/plugin versions, mappings, dependency artifacts, and build success together. The source and runtime behavior still need validation for every cell.
 
 ## Architecture direction
 
@@ -111,7 +136,8 @@ A successful Gradle build proves compilation/package generation only. Each matri
 
 - [x] Create an isolated compatibility branch from the inspected main head.
 - [x] Record the existing implementation baseline and safety boundaries.
-- [ ] Verify the complete loader/version/dependency matrix.
+- [x] Confirm requested Minecraft version labels and locate loader/accessory API releases for the requested families.
+- [ ] Verify exact Gradle plugin, mappings, dependency coordinates, and build compatibility for every matrix cell.
 - [ ] Map current source files into shared behavior and loader integration.
 - [ ] Choose and prove a Gradle multi-loader/version strategy.
 - [ ] Implement and test one additional target before expanding the matrix.
