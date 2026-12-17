@@ -260,7 +260,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
                     .getOrDefault(player.getUUID(), Map.of())
                     .get(player.getInventory().getSelectedSlot());
-            if (selected != null && repairTransformedBucketTracking(selected, held)) borrowed = selected;
+            if (selected != null && repairTransformedBucketTracking(player, selected, held)) borrowed = selected;
         }
         if (borrowed == null) return;
         deactivateBeltItem(player, borrowed);
@@ -275,7 +275,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (active == null) {
             ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
                     .getOrDefault(player.getUUID(), Map.of()).get(selected);
-            if (selectedActive != null && repairTransformedBucketTracking(selectedActive, held)) active = selectedActive;
+            if (selectedActive != null && repairTransformedBucketTracking(player, selectedActive, held)) active = selectedActive;
         }
         if (active != null) {
             deactivateBeltItem(player, active);
@@ -336,7 +336,7 @@ public class UniversalUtilityBelt implements ModInitializer {
      * the tracking identity before any return/deposit logic runs. Non-buckets
      * never use this recovery path.
      */
-    private static boolean repairTransformedBucketTracking(ActiveBeltSelection selection, ItemStack current) {
+    private static boolean repairTransformedBucketTracking(ServerPlayer player, ActiveBeltSelection selection, ItemStack current) {
         if (current.isEmpty() || !isBucketItem(selection.borrowedItem())
                 || !isExpectedBucketTransformation(selection.borrowedItem(), current.getItem())) return false;
         // If the original borrowed stack still exists elsewhere (including
@@ -757,7 +757,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             // Vanilla bucket use can replace the stack and discard its custom
             // tracking data. Repair it before deciding whether the player has
             // switched away, so a same-tick bucket transformation is returned.
-            if (!tracked && repairTransformedBucketTracking(selection, current)) {
+            if (!tracked && repairTransformedBucketTracking(player, selection, current)) {
                 tracked = true;
             }
 
