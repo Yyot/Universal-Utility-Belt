@@ -9,14 +9,17 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Server-side menu for the belt inventory.
- * The custom leather UI uses a wide 9-slot row above the player inventory.
+ * Slot positions are scaled to Minecraft 26.4's fixed container dimensions.
  */
 public class BeltContainer extends AbstractContainerMenu {
 
     private final BeltInventory beltInv;
 
-    // Coordinates are aligned to the nine pouch centers in belt_inventory.png.
-    private static final int[] SLOT_X = {15, 41, 67, 93, 120, 147, 173, 200, 226};
+    // Original artwork coordinates scaled from the 256px design to 176px.
+    private static final int[] SLOT_X = {10, 28, 46, 64, 82, 101, 119, 137, 155};
+    private static final int[] INVENTORY_ROWS = {43, 58, 74};
+    private static final int HOTBAR_Y = 93;
+    private static final int BELT_Y = 16;
 
     public BeltContainer(int syncId, Inventory playerInv) {
         this(syncId, playerInv, new BeltInventory());
@@ -26,23 +29,19 @@ public class BeltContainer extends AbstractContainerMenu {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
 
-        // Nine belt pouches across the top.
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new BeltSlot(beltInv, i, SLOT_X[i], 24));
+            this.addSlot(new BeltSlot(beltInv, i, SLOT_X[i], BELT_Y));
         }
 
-        // Player main inventory: three rows of nine.
-        int[] inventoryRows = {63, 85, 107};
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 this.addSlot(new Slot(playerInv, col + row * 9 + 9,
-                        SLOT_X[col], inventoryRows[row], Slot.Section.INVENTORY));
+                        SLOT_X[col], INVENTORY_ROWS[row], Slot.Section.INVENTORY));
             }
         }
 
-        // Player hotbar.
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, SLOT_X[col], 135, Slot.Section.HOTBAR));
+            this.addSlot(new Slot(playerInv, col, SLOT_X[col], HOTBAR_Y, Slot.Section.HOTBAR));
         }
     }
 

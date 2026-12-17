@@ -10,8 +10,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Leather-and-gold utility belt inventory. Slot hitboxes are positioned by BeltContainer
- * to line up with the artwork, while vanilla renders the real item stacks above it.
+ * Leather-and-gold utility belt inventory. Minecraft 26.4 fixes the container
+ * dimensions, so the source artwork and slot coordinates are scaled to that layout.
  */
 public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
@@ -21,11 +21,11 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
     private static final int TEXTURE_WIDTH = 1536;
     private static final int TEXTURE_HEIGHT = 1024;
+    private static final int ART_WIDTH = 176;
+    private static final int ART_HEIGHT = 117;
 
     public BeltScreen(BeltContainer menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 256;
-        this.imageHeight = 171;
     }
 
     @Override
@@ -41,8 +41,8 @@ public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.blit(GuiPipeline.TEXTURED, TEXTURE,
                 this.leftPos, this.topPos, 0, 0,
-                this.imageWidth, this.imageHeight,
-                this.imageWidth, this.imageHeight,
+                ART_WIDTH, ART_HEIGHT,
+                ART_WIDTH, ART_HEIGHT,
                 TEXTURE_WIDTH, TEXTURE_HEIGHT);
         super.extractRenderState(graphics);
     }
