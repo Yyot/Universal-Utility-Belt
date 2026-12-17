@@ -600,7 +600,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Move a tool already in another hotbar slot into the working slot first
         // when that slot is empty. This preserves the user's normal tool instead
         // of leaving it stranded while the belt supplies the next tool.
-        if (held.isEmpty()) {
+        if (held.isEmpty() && !BeltClientConfig.permanentToolSlotEnabled()) {
             for (int slot = 0; slot < 9; slot++) {
                 if (slot == selectedSlot) continue;
                 ItemStack candidate = playerInventory.getItem(slot);
@@ -647,16 +647,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // If the belt has no matching tool, fall back to the player's inventory.
         // Prefer a suitable tool already in the hotbar.
-        for (int slot = 0; slot < 9; slot++) {
-            if (slot == selectedSlot) continue;
-            ItemStack candidate = playerInventory.getItem(slot);
-            if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
-                // A suitable tool already in another hotbar slot still moves
-                // into the fixed working slot; never switch the working slot.
-                ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
-                lastTarget = null;
-                autoCooldown = 8;
-                return;
+        if (!BeltClientConfig.permanentToolSlotEnabled()) {
+            for (int slot = 0; slot < 9; slot++) {
+                if (slot == selectedSlot) continue;
+                ItemStack candidate = playerInventory.getItem(slot);
+                if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
+                    // In normal mode, a suitable tool in another hotbar slot
+                    // can be moved into the selected working slot.
+                    ClientPlayNetworking.send(new SwapHotbarToolPayload(slot));
+                    lastTarget = null;
+                    autoCooldown = 8;
+                    return;
+                }
             }
         }
 
