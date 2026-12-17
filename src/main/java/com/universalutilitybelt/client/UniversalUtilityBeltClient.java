@@ -154,7 +154,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             int inventoryLeft = (scaledWidth - 176) / 2;
             int inventoryTop = (scaledHeight - 166) / 2;
             // Center the belt button directly above the vanilla offhand/shield slot.
-            int buttonX = inventoryLeft + 76;
+            int buttonX = inventoryLeft + 77;
             int buttonY = inventoryTop + 42;
             Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
@@ -230,7 +230,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             // so close the wheel on the first client tick after R is released.
             if (radialMenuOpenedByHold && client.screen instanceof RadialMenuScreen
                     && !RADIAL_MENU.isDown()) {
-                client.gui.setScreen(null);
+                client.setScreen(null);
                 radialMenuOpenedByHold = false;
             } else if (radialMenuOpenedByHold && !(client.screen instanceof RadialMenuScreen)) {
                 radialMenuOpenedByHold = false;
