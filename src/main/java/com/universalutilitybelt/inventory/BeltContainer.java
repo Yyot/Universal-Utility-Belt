@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Server-side menu for the belt inventory.
- * Layout: 9 belt slots in a single row, then standard player inventory below.
+ * Coordinates align with the stitched leather reference GUI texture.
  */
 public class BeltContainer extends AbstractContainerMenu {
 
@@ -23,21 +23,22 @@ public class BeltContainer extends AbstractContainerMenu {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
 
-        // Belt slots: row of 9, centered
+        // Nine belt pouches across the upper leather strip.
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18));
+            this.addSlot(new BeltSlot(beltInv, i, 15 + i * 26, 24));
         }
 
-        // Player main inventory (3 rows of 9)
+        // Player inventory: three main rows and the hotbar.
+        int[] rowY = {63, 86, 108};
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 50 + row * 18, Slot.Section.INVENTORY));
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9,
+                        15 + col * 26, rowY[row], Slot.Section.INVENTORY));
             }
         }
 
-        // Player hotbar
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
+            this.addSlot(new Slot(playerInv, col, 15 + col * 26, 138, Slot.Section.HOTBAR));
         }
     }
 
@@ -55,12 +56,10 @@ public class BeltContainer extends AbstractContainerMenu {
             ItemStack stack = slot.getItem();
             result = stack.copy();
             if (index < 9) {
-                // From belt to player inventory
                 if (!this.moveItemStackTo(stack, 9, this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
-                // From player inventory to belt
                 if (!this.moveItemStackTo(stack, 0, 9, false)) {
                     return ItemStack.EMPTY;
                 }
@@ -97,8 +96,6 @@ public class BeltContainer extends AbstractContainerMenu {
 
         @Override
         public ItemStack getItem() {
-            // Refresh when a belt slot is read. This catches external server
-            // returns/deposits before any menu operation can act on stale data.
             ((BeltInventory) this.container).refreshFromOwner();
             return super.getItem();
         }
