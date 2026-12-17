@@ -385,7 +385,27 @@ public class UniversalUtilityBelt implements ModInitializer {
             found.add(returned);
             inventory.setItem(slot, ItemStack.EMPTY);
         }
+
+        // A borrowed stack can be moved into a container while its screen is
+        // open. Search the active menu as well, including the cursor, so an
+        // Auto Return or manual recovery can retrieve it before that menu closes.
+        ItemStack carried = player.containerMenu.getCarried();
+        if (hasTrackingId(carried, trackingId)) {
+            ItemStack returned = carried.copy();
+            CustomData.update(DataComponents.CUSTOM_DATA, returned, tag -> tag.remove(BORROWED_TRACKING_KEY));
+            found.add(returned);
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+        for (net.minecraft.world.inventory.Slot menuSlot : player.containerMenu.slots) {
+            ItemStack candidate = menuSlot.getItem();
+            if (!hasTrackingId(candidate, trackingId)) continue;
+            ItemStack returned = candidate.copy();
+            CustomData.update(DataComponents.CUSTOM_DATA, returned, tag -> tag.remove(BORROWED_TRACKING_KEY));
+            found.add(returned);
+            menuSlot.set(ItemStack.EMPTY);
+        }
         inventory.setChanged();
+        player.containerMenu.broadcastChanges();
         return found;
     }
 
