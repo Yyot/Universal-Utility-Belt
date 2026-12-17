@@ -523,7 +523,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
         Map<Integer, ActiveBeltSelection> active = activeSelections(player);
         for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
-            if (selection.beltSlot() == slot) { deactivateBeltItem(player, selection); return; }
+            if (selection.beltSlot() == slot) {
+                PermanentToolSlotSettings currentPermanent = permanentToolSlot(player);
+                if (automaticToolSelection && currentPermanent.enabled()
+                        && selection.hotbarSlot() == currentPermanent.slot()) {
+                    player.getInventory().setSelectedSlot(currentPermanent.slot());
+                    ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(currentPermanent.slot()));
+                    return;
+                }
+                deactivateBeltItem(player, selection);
+                return;
+            }
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
