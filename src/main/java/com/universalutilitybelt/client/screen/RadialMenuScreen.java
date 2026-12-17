@@ -1,22 +1,39 @@
 package com.universalutilitybelt.client.screen;
 
+import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
-/** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
+/**
+ * Nine-position radial utility selector using the supplied leather pouch artwork.
+ * The artwork is only the visual layer: each pouch remains a real clickable
+ * belt slot, and item stacks are rendered over the matching pouch.
+ */
 public class RadialMenuScreen extends Screen {
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "textures/gui/radial_menu.png");
+    private static final int ART_WIDTH = 1536;
+    private static final int ART_HEIGHT = 1024;
+
+    // Pouch centers measured in the reference artwork, in slot order 1..9.
+    private static final int[] ART_CENTER_X = {768, 984, 1077, 984, 768, 553, 445, 553, 768};
+    private static final int[] ART_CENTER_Y = {201, 299, 511, 723, 817, 723, 511, 299, 511};
+    private static final int HIT_HALF_WIDTH = 78;
+    private static final int HIT_HALF_HEIGHT = 74;
+
     private final BeltInventory inventory;
-    private static final int RADIUS = 82;
-    private static final int BOX = 38;
     private static int activeSlot = -1;
     private static int activeHotbarSlot = -1;
     private static ItemStack activeStack = ItemStack.EMPTY;
@@ -26,66 +43,122 @@ public class RadialMenuScreen extends Screen {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
     }
+
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
         Minecraft client = Minecraft.getInstance();
-        if (activeSlot >= 0 && client.player != null && client.player.getInventory().getSelectedSlot() != activeHotbarSlot) {
+        if (activeSlot >= 0 && client.player != null
+                && client.player.getInventory().getSelectedSlot() != activeHotbarSlot) {
             activeSlot = -1;
             activeHotbarSlot = -1;
             activeStack = ItemStack.EMPTY;
         }
     }
-    @Override public boolean isPauseScreen() { return false; }
 
-    private int centerX() { return this.width / 2; }
-    private int centerY() { return this.height / 2; }
-    private int xFor(int slot) { return slot == 8 ? centerX() - BOX / 2 : centerX() + (int)(Math.cos(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
-    private int yFor(int slot) { return slot == 8 ? centerY() - BOX / 2 : centerY() + (int)(Math.sin(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+    private int artworkWidth() {
+        return Math.max(1, Math.min(768, Math.min(this.width - 24, (this.height - 16) * 3 / 2)));
+    }
+
+    private int artworkHeight() {
+        return artworkWidth() * ART_HEIGHT / ART_WIDTH;
+    }
+
+    private int artworkLeft() {
+        return (this.width - artworkWidth()) / 2;
+    }
+
+    private int artworkTop() {
+        return (this.height - artworkHeight()) / 2;
+    }
+
+    private int slotCenterX(int slot) {
+        return artworkLeft() + ART_CENTER_X[slot] * artworkWidth() / ART_WIDTH;
+    }
+
+    private int slotCenterY(int slot) {
+        return artworkTop() + ART_CENTER_Y[slot] * artworkHeight() / ART_HEIGHT;
+    }
+
+    private int hitHalfWidth() {
+        return Math.max(12, HIT_HALF_WIDTH * artworkWidth() / ART_WIDTH);
+    }
+
+    private int hitHalfHeight() {
+        return Math.max(12, HIT_HALF_HEIGHT * artworkHeight() / ART_HEIGHT);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        graphics.fill(centerX() - 3, centerY() - 3, centerX() + 3, centerY() + 3, 0xFFB68B45);
+
+        int drawWidth = artworkWidth();
+        int drawHeight = artworkHeight();
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE,
+                artworkLeft(), artworkTop(),
+                0, 0, drawWidth, drawHeight,
+                drawWidth, drawHeight, ART_WIDTH, ART_HEIGHT);
+
         Minecraft client = Minecraft.getInstance();
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
-        if (!carried.isEmpty()) {
-            graphics.item(carried, centerX() - 8, centerY() - 8);
-            graphics.itemDecorations(this.font, carried, centerX() - 8, centerY() - 8);
-        }
-        graphics.text(this.font, this.title, centerX() - this.font.width(this.title) / 2, centerY() - RADIUS - 42, 0xFFFFFFFF, true);
+
         for (int i = 0; i < 9; i++) {
-            int x = xFor(i), y = yFor(i);
-            graphics.fill(x, y, x + BOX, y + BOX, 0xDD202020);
-            graphics.fill(x, y, x + BOX, y + 1, 0xFFE0B96A);
-            // Always render the belt snapshot: remaining items must stay visible after a one-item withdrawal.
-            ItemStack stack = inventory.getItem(i);
+            int centerX = slotCenterX(i);
+            int centerY = slotCenterY(i);
+            ItemStack stack = i == activeSlot && !carried.isEmpty()
+                    ? carried : inventory.getItem(i);
+
+            // Keep the currently borrowed tool visible in its original pouch.
             if (!stack.isEmpty()) {
-                graphics.item(stack, x + 11, y + 11);
-                graphics.itemDecorations(this.font, stack, x + 11, y + 11);
-            } else {
-                graphics.fill(x + 17, y + 17, x + 21, y + 21, 0xFF777777);
+                graphics.item(stack, centerX - 8, centerY - 8);
+                graphics.itemDecorations(this.font, stack, centerX - 8, centerY - 8);
+            }
+
+            // Add a small live selection edge without covering the artwork.
+            if (i == activeSlot) {
+                int halfW = hitHalfWidth();
+                int halfH = hitHalfHeight();
+                graphics.fill(centerX - halfW, centerY - halfH,
+                        centerX + halfW, centerY - halfH + 2, 0xFFFFD36A);
+                graphics.fill(centerX - halfW, centerY + halfH - 2,
+                        centerX + halfW, centerY + halfH, 0xFFFFD36A);
+                graphics.fill(centerX - halfW, centerY - halfH,
+                        centerX - halfW + 2, centerY + halfH, 0xFFFFD36A);
+                graphics.fill(centerX + halfW - 2, centerY - halfH,
+                        centerX + halfW, centerY + halfH, 0xFFFFD36A);
             }
         }
-        Component hint = carried.isEmpty()
-                ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to return the held tool to its original belt slot");
-        graphics.text(this.font, hint, centerX() - this.font.width(hint) / 2, centerY() + RADIUS + 28, 0xFFCCCCCC, false);
     }
 
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        int mx = (int) event.x(), my = (int) event.y();
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        int mouseX = (int) event.x();
+        int mouseY = (int) event.y();
+        int halfW = hitHalfWidth();
+        int halfH = hitHalfHeight();
+
         for (int i = 0; i < 9; i++) {
-            int x = xFor(i), y = yFor(i);
-            if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
-                        : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
+            int centerX = slotCenterX(i);
+            int centerY = slotCenterY(i);
+            if (mouseX >= centerX - halfW && mouseX < centerX + halfW
+                    && mouseY >= centerY - halfH && mouseY < centerY + halfH) {
+                Minecraft client = Minecraft.getInstance();
+                ItemStack carried = client.player == null ? ItemStack.EMPTY
+                        : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
+
                 if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
-                        && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
+                        && !(carried.getItem() instanceof UtilityBeltItem)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
                     return true;
                 }
+
                 if (i == activeSlot) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = -1;
@@ -93,16 +166,12 @@ public class RadialMenuScreen extends Screen {
                     activeStack = ItemStack.EMPTY;
                 } else if (!inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
-                    ItemStack chosen = inventory.getItem(i);
-                    // The selected item is now cached as the live held stack on the
-                    // server, so keep its radial slot visually empty for every item.
-                    // Switching hotbar slots returns the used stack (including updated
-                    // bucket contents/durability) to this exact belt slot.
                     activeSlot = i;
                     activeStack = ItemStack.EMPTY;
-                    Minecraft client = Minecraft.getInstance();
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    activeHotbarSlot = client.player == null
+                            ? -1 : client.player.getInventory().getSelectedSlot();
                 }
+
                 this.onClose();
                 return true;
             }
