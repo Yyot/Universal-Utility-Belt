@@ -6,6 +6,9 @@
   "mixins": [
     "ItemEntityMixin"
   ],
+  "client": [
+    "MouseHandlerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
