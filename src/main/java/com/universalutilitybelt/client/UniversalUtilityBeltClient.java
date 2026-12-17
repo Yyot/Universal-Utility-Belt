@@ -369,11 +369,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        // Building blocks, slabs, stairs, saplings, flowers, etc. should never
-        // be pre-empted by a belt hoe just because the clicked block is tillable.
-        // CropBlock items retain the special seed-on-dirt -> hoe behavior.
-        if (!(blockItem.getBlock() instanceof CropBlock)) return true;
+        if (!(heldStack.getItem() instanceof BlockItem)) return false;
+        // Preserve vanilla placement only when this exact item can place here.
+        // If placement is invalid, a belt hoe/shovel may still handle the click.
         return canHeldBlockItemPlace(player, level, hit, heldStack);
     }
 
