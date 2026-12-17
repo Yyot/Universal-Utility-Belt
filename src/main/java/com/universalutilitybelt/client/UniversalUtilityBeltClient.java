@@ -127,10 +127,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return null;
     }
 
-    private static Component beltHudLabel() {
-        return Component.literal("Belt HUD: " + (BeltClientConfig.beltHudEnabled() ? "ON" : "OFF"));
-    }
-
     /** Update the master power state from either the settings screen or keybind. */
     public static void setBeltEnabled(boolean value) {
         enabled = value;
@@ -149,33 +145,24 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         enabled = BeltClientConfig.beltEnabled();
-        BeltHud.register();
-
-        // Add belt access and HUD controls to the normal E inventory screen.
+        // Add a compact belt-access icon inside the vanilla inventory panel,
+        // mirrored toward the right side to balance the recipe-book control.
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
-            int buttonX = scaledWidth >= 400
-                    ? Math.min(scaledWidth - 84, scaledWidth / 2 + 92)
-                    : 4;
-            int firstY = scaledWidth >= 400 ? scaledHeight / 2 - 80 : scaledHeight / 2 + 88;
-            // Compact icon button: use the actual utility-belt item sprite rather than text.
+            int inventoryLeft = (scaledWidth - 176) / 2;
+            int inventoryTop = (scaledHeight - 166) / 2;
+            int buttonX = inventoryLeft + 151;
+            int buttonY = inventoryTop + 7;
             Screens.getWidgets(screen).add(Button.builder(Component.empty(), button ->
                     ClientPlayNetworking.send(new OpenBeltPayload()))
-                    .bounds(buttonX + 28, firstY, 24, 24)
+                    .bounds(buttonX, buttonY, 20, 20)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
                     .build());
-            Screens.getWidgets(screen).add(Button.builder(beltHudLabel(), button -> {
-                BeltClientConfig.setBeltHudEnabled(!BeltClientConfig.beltHudEnabled());
-                button.setMessage(beltHudLabel());
-            }).bounds(buttonX, firstY + 24, 80, 20).build());
-
-            // Fabric API 26.4 renamed the old after-render event to afterExtract.
-            // Register on this screen instance so resize/reopen lifecycle is handled cleanly.
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 if (client.player == null || findBelt(client) == null) return;
                 Identifier beltSprite = Identifier.fromNamespaceAndPath(
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 32, firstY + 4,
+                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 2, buttonY + 2,
                         0, 0, 16, 16, 16, 16, 16, 16);
             });
         });
