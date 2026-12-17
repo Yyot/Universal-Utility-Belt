@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * Utility belt inventory using the artwork supplied in belt_screen.zip.
- * The texture is authored at the GUI's native 176x132 pixel size.
+ * The texture is extracted from belt_screen.zip and authored at the GUI's native 176x132 pixel size.
  */
 public class BeltScreen extends AbstractContainerScreen<BeltContainer> {
 
