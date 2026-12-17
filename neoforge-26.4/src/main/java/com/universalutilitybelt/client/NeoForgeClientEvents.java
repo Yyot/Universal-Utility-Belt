@@ -39,8 +39,8 @@ public final class NeoForgeClientEvents {
         OPEN_BELT = new KeyMapping("key.universalutilitybelt.open_belt", InputConstants.KEY_B, category);
         DEPOSIT_HELD = new KeyMapping("key.universalutilitybelt.deposit_held", InputConstants.KEY_G, category);
         RADIAL_MENU = new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, category);
-        TOGGLE_POWER = new KeyMapping("key.universalutilitybelt.toggle_power", InputConstants.KEY_H, category);
-        RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_borrowed", InputConstants.KEY_V, category);
+        TOGGLE_POWER = new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, category);
+        RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
