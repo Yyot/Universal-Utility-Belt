@@ -34,6 +34,7 @@ public class BeltSettingsScreen extends Screen {
     private Component toolUseLabel() { return Component.literal("Tool Use: " + (BeltClientConfig.beltToolUse() ? "ON" : "OFF")); }
     private Component spyglassLabel() { return Component.literal("Spyglass: " + (BeltClientConfig.spyglass() ? "ON" : "OFF")); }
     private Component dirtToolLabel() { return Component.literal(BeltClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
+    private Component cropProtectionLabel() { return Component.literal("Protect Growing Crops: " + (BeltClientConfig.protectGrowingCrops() ? "ON" : "OFF")); }
     private Component permanentToolLabel() { return Component.literal("Permanent Tool: " + (BeltClientConfig.permanentToolSlotEnabled() ? "ON" : "OFF")); }
     private Component permanentSlotLabel() { return Component.literal("Hotbar Slot: " + (BeltClientConfig.permanentToolSlot() + 1)); }
     private static Component spyglassDelayLabel() {
@@ -94,7 +95,7 @@ public class BeltSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        int startY = Math.max(122, height / 2 - 82);
+        int startY = Math.max(143, height / 2 - 82);
         // Tighten the rows on short screens so the Done button stays visible.
         int rowStep = Math.min(18, (height - startY - 24) / 9);
         int settingGap = 3;
@@ -133,6 +134,10 @@ public class BeltSettingsScreen extends Screen {
                 updateMessage();
             }
         });
+        addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
+            BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
+            b.setMessage(cropProtectionLabel());
+        }).bounds(center - 100, 120, 200, 20).build());
         addRenderableWidget(Button.builder(permanentToolLabel(), b -> {
             boolean enabling = !BeltClientConfig.permanentToolSlotEnabled();
             if (enabling && !canClearHotbarSlot(BeltClientConfig.permanentToolSlot())) {
