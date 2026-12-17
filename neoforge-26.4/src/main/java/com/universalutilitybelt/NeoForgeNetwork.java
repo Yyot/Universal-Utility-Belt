@@ -27,7 +27,7 @@ public final class NeoForgeNetwork {
     public static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) { boolean[] slots=AUTO_RETURN.get(player.getUUID()); return slots==null || beltSlot<0 || beltSlot>=9 || slots[beltSlot]; }
     public static PermanentSlot permanentSlot(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false,8)); }
     public static void returnBorrowedOnExit(ServerPlayer player) {
-        ItemStackLookup.returnBorrowed(player);
+        ItemStackLookup.returnBorrowed(player, true);
         POWER.remove(player.getUUID());
         AUTO_RETURN.remove(player.getUUID()); CLIENT_OPTIONS.remove(player.getUUID()); PERMANENT_SLOT.remove(player.getUUID());
     }
@@ -75,7 +75,7 @@ public final class NeoForgeNetwork {
         static void toggle(ServerPlayer player, int beltSlot, boolean wholeStack) {
             Borrowed previous = ACTIVE.get(player.getUUID());
             if (previous != null) {
-                returnBorrowed(player);
+                returnBorrowed(player, true);
                 if (previous.beltSlot() == beltSlot) return;
             }
             if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
@@ -96,9 +96,9 @@ public final class NeoForgeNetwork {
             player.containerMenu.broadcastChanges();
         }
 
-        static void returnBorrowed(ServerPlayer player) {
+        static void returnBorrowed(ServerPlayer player, boolean force) {
             Borrowed borrowed = ACTIVE.get(player.getUUID());
-            if (borrowed == null || !autoReturnEnabled(player, borrowed.beltSlot())) return;
+            if (borrowed == null || (!force && !autoReturnEnabled(player, borrowed.beltSlot()))) return;
             ACTIVE.remove(player.getUUID());
             var beltStack = find(player);
             var inventory = player.getInventory();
