@@ -8,6 +8,7 @@ import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
@@ -285,6 +286,40 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+    }
+
+    /** Deposit the server-authoritative cursor stack into the belt without opening its menu. */
+    private static void depositCursorItem(ServerPlayer player) {
+        ItemStack carried = player.containerMenu.getCarried();
+        if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return;
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) return;
+
+        BeltInventory belt = new BeltInventory(location.stack(), location.update());
+        if (!belt.canAccept(carried)) return;
+
+        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
+            ItemStack existing = belt.getItem(slot);
+            if (!existing.isEmpty()) {
+                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
+                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
+                int moved = Math.min(carried.getCount(), limit - existing.getCount());
+                if (moved <= 0) continue;
+                existing.grow(moved);
+                carried.shrink(moved);
+                belt.setChanged();
+            } else if (belt.canPlaceItem(slot, carried)) {
+                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+                ItemStack inserted = carried.copy();
+                inserted.setCount(moved);
+                belt.setItem(slot, inserted);
+                carried.shrink(moved);
+            }
+        }
+
+        player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
     }
 
     private static void depositHeldItem(ServerPlayer player) {
@@ -917,6 +952,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 .register(output -> output.accept(UTILITY_BELT));
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositToBeltSlotPayload.TYPE, DepositToBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
@@ -932,6 +968,8 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> openBelt(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositHeldItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositHeldItem(context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(DepositCursorItemPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> depositCursorItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
         // Automatic selection uses the dedicated reserved slot when enabled;
