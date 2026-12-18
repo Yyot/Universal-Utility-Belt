@@ -27,9 +27,13 @@ public final class NeoForgeClientTickEvents {
             settingsSynced = true;
         }
         int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
-        if (lastSelectedSlot != -1 && selected != lastSelectedSlot && NeoForgeClientEvents.powerEnabled()
-                && !(NeoForgeClientConfig.permanentToolSlotEnabled() && selected == NeoForgeClientConfig.permanentToolSlot())) {
-            NeoForgeClientNetwork.returnBorrowed();
+        if (lastSelectedSlot != -1 && selected != lastSelectedSlot) {
+            // Treat a manual hotbar-focus change as the end of the current auto-tool selection.
+            NeoForgeAutoToolHandler.onHotbarFocusChanged(Minecraft.getInstance());
+            if (NeoForgeClientEvents.powerEnabled()
+                    && !(NeoForgeClientConfig.permanentToolSlotEnabled() && selected == NeoForgeClientConfig.permanentToolSlot())) {
+                NeoForgeClientNetwork.returnBorrowed();
+            }
         }
         lastSelectedSlot = selected;
 
