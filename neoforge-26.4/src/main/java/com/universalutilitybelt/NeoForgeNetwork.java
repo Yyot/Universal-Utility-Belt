@@ -51,11 +51,26 @@ public final class NeoForgeNetwork {
                     if (!(context.player() instanceof ServerPlayer player)) return;
                     ItemStackLookup.open(player);
                 });
+        registrar.playToServer(NeoForgeDepositToBeltSlotPayload.TYPE, NeoForgeDepositToBeltSlotPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot()); });
+        registrar.playToServer(NeoForgeSelectBeltSlotPayload.TYPE, NeoForgeSelectBeltSlotPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) {
+                    if (payload.slot() < 0) NeoForgeBorrowedToolManager.tick(player);
+                    else NeoForgeBorrowedToolManager.toggle(player, payload.slot(), false, true);
+                }});
+        registrar.playToServer(NeoForgeSwapInventoryToolPayload.TYPE, NeoForgeSwapInventoryToolPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.swapInventory(player, payload.slot()); });
+        registrar.playToServer(NeoForgeSwapHotbarToolPayload.TYPE, NeoForgeSwapHotbarToolPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.swapHotbar(player, payload.slot()); });
+        registrar.playToServer(NeoForgeRecoverCachedItemPayload.TYPE, NeoForgeRecoverCachedItemPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.recoverCached(player); });
         registrar.playToServer(NeoForgeDepositHeldPayload.TYPE, NeoForgeDepositHeldPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) ItemStackLookup.depositHeld(player);
                 });
-        registrar.playToServer(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC,\n                (payload, context) -> { if (context.player() instanceof ServerPlayer player && payload.slot() >= 0 && payload.slot() < 9) player.getInventory().setSelectedSlot(payload.slot()); });\n        registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
+        registrar.playToServer(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player && payload.slot() >= 0 && payload.slot() < 9) player.getInventory().setSelectedSlot(payload.slot()); });
+        registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.toggle(player, payload.slot(), payload.takeWholeStack(), payload.automaticToolSelection());
                 });
@@ -80,7 +95,9 @@ public final class NeoForgeNetwork {
                 });
     }
 
-    public static void tick(ServerPlayer player) { NeoForgeBorrowedToolManager.tick(player); }\n\n    private static final class ItemStackLookup {
+    public static void tick(ServerPlayer player) { NeoForgeBorrowedToolManager.tick(player); }
+
+    private static final class ItemStackLookup {
         static void toggle(ServerPlayer player, int beltSlot, boolean wholeStack) {
             Borrowed previous = ACTIVE.get(player.getUUID());
             if (previous != null) {
