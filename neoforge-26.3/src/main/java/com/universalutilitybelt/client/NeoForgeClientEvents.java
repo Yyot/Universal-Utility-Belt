@@ -15,22 +15,23 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public final class NeoForgeClientEvents {
     private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS;
     private static boolean powerEnabled = true;
-    private static final DependentDeferredRegister.MenuScreen SCREENS =
-            DependentDeferredRegister.createMenuScreens("universalutilitybelt");
 
     private NeoForgeClientEvents() {}
 
     public static void register(IEventBus modBus) {
-        SCREENS.registerScreen(NeoForgeContent.BELT_MENU, NeoForgeBeltScreen::new);
-        SCREENS.register(modBus);
+        modBus.addListener(NeoForgeClientEvents::registerScreens);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
+    }
+
+    private static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(NeoForgeContent.BELT_MENU.get(), NeoForgeBeltScreen::new);
     }
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
