@@ -10,7 +10,7 @@ This is the dedicated Fabric build target for Minecraft 26.3. It carries the cur
 - Trinkets Updated: 4.2.1+26.3
 - Mod Menu: 21.0.3 (optional integration)
 - Java: 25
-- Fabric Loom: 1.17.0
+- Fabric Loom: 1.17.21
 
 ## Verification
 
