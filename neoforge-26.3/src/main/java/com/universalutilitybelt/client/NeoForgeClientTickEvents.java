@@ -47,6 +47,7 @@ public final class NeoForgeClientTickEvents {
                 Minecraft.getInstance().gui.setScreen(new NeoForgeRadialScreen(new NeoForgeBeltInventory(beltStack)));
             }
         }
+        NeoForgeBeltToolUseHandler.tick(Minecraft.getInstance());
         NeoForgeAutoToolHandler.tick(Minecraft.getInstance());
         NeoForgeSpyglassHandler.tick(Minecraft.getInstance());
     }

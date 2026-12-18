@@ -98,7 +98,7 @@ public final class NeoForgeSpyglassHandler {
         }
 
         if ((client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS))
-                || client.options.keyAttack.isDown() || NeoForgeAutoToolHandler.isSelectionPending()) {
+                || client.options.keyAttack.isDown() || NeoForgeBeltToolUseHandler.isPending()) {
             holdTicks = 0;
             return;
         }
