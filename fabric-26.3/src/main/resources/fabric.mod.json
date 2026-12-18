@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "universalutilitybelt",
   "version": "${version}",
-  "name": "Universal Utility Belt (Beta)",
-  "description": "BETA / WORK IN PROGRESS: An unfinished equippable utility belt. Expect bugs, incomplete features, and breaking changes.",
+  "name": "Universal Utility Belt (Alpha)",
+  "description": "ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.",
   "authors": [
     "UniversalUtilityBelt Contributors"
   ],
