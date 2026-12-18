@@ -1,5 +1,9 @@
 # Universal Utility Belt
 
+<badge> BETA — WORK IN PROGRESS </badge>
+
+**This project is an unfinished beta build.** It is actively being developed and is not feature-complete or considered a stable release. Expect bugs, incomplete systems, balance changes, compatibility issues, and breaking changes. Back up worlds before testing and report issues with logs and reproduction steps.
+
 An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
 
