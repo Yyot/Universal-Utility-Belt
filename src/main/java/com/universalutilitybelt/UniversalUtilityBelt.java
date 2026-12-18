@@ -985,8 +985,13 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
         ServerPlayNetworking.registerGlobalReceiver(SetUseOptionsPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    BELT_POWER_SETTINGS.put(context.player().getUUID(), payload.beltEnabled());
-                    BeltRightClickHandler.setOptions(context.player(), payload.beltEnabled(),
+                    ServerPlayer player = context.player();
+                    boolean wasEnabled = BELT_POWER_SETTINGS.getOrDefault(player.getUUID(), true);
+                    BELT_POWER_SETTINGS.put(player.getUUID(), payload.beltEnabled());
+                    if (!wasEnabled && payload.beltEnabled()) {
+                        returnBorrowedOnHotbarFocusChange(player);
+                    }
+                    BeltRightClickHandler.setOptions(player, payload.beltEnabled(),
                             payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel());
                 }));
 
