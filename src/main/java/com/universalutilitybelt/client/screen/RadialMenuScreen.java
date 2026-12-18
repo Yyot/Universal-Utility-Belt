@@ -57,8 +57,82 @@ public class RadialMenuScreen extends Screen {
 
     private int centerX() { return this.width / 2; }
     private int centerY() { return this.height / 2; }
-    private int xFor(int slot) { return slot == 8 ? centerX() - BOX / 2 : centerX() + (int)(Math.cos(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
-    private int yFor(int slot) { return slot == 8 ? centerY() - BOX / 2 : centerY() + (int)(Math.sin(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
+
+    // ---- Animated, symmetric layout -------------------------------------------------
+    // Slots 0-7 are pouches on the ring; slot 8 is the buckle hub and is always shown.
+    // Empty pouches stay hidden. Occupied pouches pop out of the hub, and the visible
+    // ones are always spaced evenly around the ring (1 = top, 2 = top/bottom, 3 = triangle,
+    // 4 = diamond, ...). When the count changes, pouches glide to their new angles.
+    private static final float POP_SPEED = 4.5f;      // progress per second (~0.22s pop)
+    private static final float POP_STAGGER = 0.05f;   // seconds between pouches on open
+    private static final float GLIDE_SPEED = 10f;     // angle easing, higher = snappier
+    private static final float CLICKABLE_AT = 0.6f;   // progress needed before a pouch can be clicked
+    private final float[] angle = new float[8];
+    private final float[] prog = new float[8];
+    private final boolean[] angleInit = new boolean[8];
+    private final int[] drawX = new int[9];
+    private final int[] drawY = new int[9];
+    private final boolean[] clickable = new boolean[9];
+    private long lastNanos = -1;
+    private final long openNanos = System.nanoTime();
+
+    private static float easeOutBack(float t) {
+        float c1 = 1.70158f, c3 = c1 + 1f;
+        float u = t - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
+    }
+
+    private static float wrapToPi(float a) {
+        while (a > Math.PI) a -= (float) (2 * Math.PI);
+        while (a < -Math.PI) a += (float) (2 * Math.PI);
+        return a;
+    }
+
+    private boolean canDeposit(ItemStack carried) {
+        return !carried.isEmpty() && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
+    }
+
+    /** Advances pop/glide animation and recomputes every slot's on-screen position. */
+    private void updateLayout(ItemStack carried) {
+        long now = System.nanoTime();
+        float dt = lastNanos < 0 ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
+        lastNanos = now;
+        float elapsed = (now - openNanos) / 1_000_000_000f;
+
+        // A pouch is shown if it holds something, or (while carrying a depositable item)
+        // so the player has an empty slot to drop it into.
+        boolean[] want = new boolean[8];
+        int[] rank = new int[8];
+        int count = 0;
+        for (int i = 0; i < 8; i++) {
+            want[i] = !inventory.getItem(i).isEmpty() || canDeposit(carried);
+            rank[i] = want[i] ? count++ : -1;
+        }
+
+        for (int i = 0; i < 8; i++) {
+            if (want[i]) {
+                float target = (float) (-Math.PI / 2 + 2 * Math.PI * rank[i] / count);
+                if (!angleInit[i]) {
+                    angle[i] = target;
+                    angleInit[i] = true;
+                } else {
+                    angle[i] += wrapToPi(target - angle[i]) * Math.min(1f, dt * GLIDE_SPEED);
+                }
+            }
+            float goal = want[i] && elapsed >= rank[i] * POP_STAGGER ? 1f : 0f;
+            float step = dt * POP_SPEED;
+            prog[i] += Math.max(-step, Math.min(step, goal - prog[i]));
+            if (!want[i] && prog[i] <= 0f) angleInit[i] = false;
+
+            float radius = prog[i] <= 0f ? 0f : RADIUS * easeOutBack(Math.min(1f, prog[i]));
+            drawX[i] = centerX() + (int) (Math.cos(angle[i]) * radius) - BOX / 2;
+            drawY[i] = centerY() + (int) (Math.sin(angle[i]) * radius) - BOX / 2;
+            clickable[i] = want[i] && prog[i] >= CLICKABLE_AT;
+        }
+        drawX[8] = centerX() - BOX / 2;
+        drawY[8] = centerY() - BOX / 2;
+        clickable[8] = true;
+    }
 
     private static final Identifier WHEEL = texture("radial_wheel");
     private static final Identifier POUCH = texture("radial_pouch");
@@ -95,12 +169,19 @@ public class RadialMenuScreen extends Screen {
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
 
+        updateLayout(carried);
+
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
-        for (int i = 0; i < 9; i++) {
-            int x = xFor(i), y = yFor(i);
-            boolean hovered = pointerX >= x && pointerX < x + BOX && pointerY >= y && pointerY < y + BOX;
+        // Pouches first, buckle hub last so the pouches appear to emerge from underneath it.
+        for (int n = 0; n < 9; n++) {
+            int i = n == 8 ? 8 : n;
+            if (i < 8 && prog[i] <= 0f) continue;
+            int x = drawX[i], y = drawY[i];
+            boolean hovered = clickable[i] && pointerX >= x && pointerX < x + BOX && pointerY >= y && pointerY < y + BOX;
             Identifier frame = i == 8 ? (hovered ? BUCKLE_HOVER : BUCKLE) : (hovered ? POUCH_HOVER : POUCH);
             draw(graphics, frame, x, y, BOX);
+            // Only show contents/number once the pouch has mostly popped out.
+            if (i < 8 && prog[i] < CLICKABLE_AT) continue;
             // Always render the belt snapshot: remaining items must stay visible after a one-item withdrawal.
             ItemStack stack = inventory.getItem(i);
             if (!stack.isEmpty()) {
@@ -138,8 +219,8 @@ public class RadialMenuScreen extends Screen {
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
         for (int i = 0; i < 9; i++) {
-            int x = xFor(i), y = yFor(i);
-            if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
+            int x = drawX[i], y = drawY[i];
+            if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
                 if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
