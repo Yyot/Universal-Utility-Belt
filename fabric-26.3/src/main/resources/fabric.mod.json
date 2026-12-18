@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "universalutilitybelt",
+  "version": "${version}",
+  "name": "Universal Utility Belt",
+  "description": "An equippable utility belt with automatic tool selection and a radial menu for non-combat items.",
+  "authors": [
+    "UniversalUtilityBelt Contributors"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/universalutilitybelt/icon.png",
+  "environment": "*",
+  "mixins": [
+    "universalutilitybelt.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.universalutilitybelt.UniversalUtilityBelt"
+    ],
+    "client": [
+      "com.universalutilitybelt.client.UniversalUtilityBeltClient"
+    ],
+    "modmenu": [
+      "com.universalutilitybelt.client.compat.UniversalUtilityBeltModMenu"
+    ],
+    "universalutilitybelt:config": [
+      "com.universalutilitybelt.client.compat.UniversalUtilityBeltConfigScreenProvider"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.169.4",
+    "trinkets_updated": ">=4.2.1"
+  },
+  "suggests": {
+    "cloth-config": "*",
+    "modmenu": "*"
+  }
+}
