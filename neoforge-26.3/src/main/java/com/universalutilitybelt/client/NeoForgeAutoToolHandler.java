@@ -85,7 +85,7 @@ public final class NeoForgeAutoToolHandler {
             return;
         }
 
-        NeoForgeClientNetwork.toggleBeltSlot(best, true);
+        NeoForgeClientNetwork.toggleBeltSlot(best, true, true);
         selectionPending = true;
         retryTicks = 0;
         cooldown = 8;
