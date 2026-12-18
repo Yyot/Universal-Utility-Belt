@@ -297,6 +297,10 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void depositHeldItem(ServerPlayer player) {
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+
+        // G returns a borrowed tool to its original slot before considering a
+        // normal deposit, preserving the existing borrowed-tool behavior.
         ActiveBeltSelection active = findActiveSelection(player, held);
         if (active == null) {
             ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
@@ -309,8 +313,21 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // Ordinary items are not belt contents. Only tracked borrowed tools
-        // can be returned through this action.
+        BeltLocation beltLocation = findBelt(player);
+        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
+        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
+        for (int beltSlot = 0; beltSlot < UtilityBeltItem.SLOT_COUNT; beltSlot++) {
+            if (!beltInventory.getItem(beltSlot).isEmpty()
+                    || !beltInventory.canPlaceItem(beltSlot, held)) continue;
+            beltInventory.setItem(beltSlot, held.copy());
+            player.getInventory().setItem(selected, ItemStack.EMPTY);
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+            return;
+        }
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No empty belt slot can hold that item."), true);
     }
 
     /** True if this exact belt stack is still equipped or in the player's inventory. */
