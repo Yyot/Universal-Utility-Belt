@@ -219,6 +219,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     lastObservedSelectedSlot = selectedSlot;
                 } else if (selectedSlot != lastObservedSelectedSlot) {
                     lastObservedSelectedSlot = selectedSlot;
+                    // A manual hotbar-focus change ends the current automatic tool selection.
+                    // Stop the mining selector from immediately borrowing the same tool again
+                    // while attack remains held on the same block (the NeoForge behavior).
+                    onHotbarFocusChanged(client);
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
@@ -670,6 +674,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
                 return;
             }
+        }
+    }
+
+    /** Stop a pending automatic tool swap from reclaiming a tool after manual hotbar navigation. */
+    private static void onHotbarFocusChanged(Minecraft client) {
+        automaticSelectionPending = false;
+        automaticSelectionRetryTicks = 0;
+        autoCooldown = 0;
+        if (client != null && client.options.keyAttack.isDown()
+                && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            lastTarget = hit.getBlockPos();
+        } else {
+            lastTarget = null;
         }
     }
 
