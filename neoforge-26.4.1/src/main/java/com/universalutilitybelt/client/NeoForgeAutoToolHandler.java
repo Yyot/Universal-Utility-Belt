@@ -20,6 +20,7 @@ import net.minecraft.world.phys.HitResult;
 public final class NeoForgeAutoToolHandler {
     private static BlockPos lastTarget;
     private static int cooldown;
+    private static BlockPos lastAttackedCropPos;
     private static int cropProtectionTicks;
     private static boolean selectionPending;
     private static int retryTicks;
@@ -33,10 +34,37 @@ public final class NeoForgeAutoToolHandler {
             return;
         }
         if (client.player.isUsingItem()) return;
+        // Detect an actual crop break at the position we were attacking.
+        // Merely looking away from an intact crop must not start the delay.
+        if (lastAttackedCropPos != null
+                && !(client.level.getBlockState(lastAttackedCropPos).getBlock() instanceof CropBlock)) {
+            cropProtectionTicks = 12;
+            lastAttackedCropPos = null;
+        }
+
         if (!client.options.keyAttack.isDown()) {
-            reset();
+            // Preserve the harvest delay across attack release; it resumes if
+            // the player starts another mining action immediately afterward.
+            lastTarget = null;
+            selectionPending = false;
+            retryTicks = 0;
             return;
         }
+
+        if (cropProtectionTicks > 0) {
+            cropProtectionTicks--;
+            selectionPending = false;
+            retryTicks = 0;
+            if (cropProtectionTicks > 0) {
+                lastTarget = client.hitResult instanceof BlockHitResult currentHit
+                        && currentHit.getType() == HitResult.Type.BLOCK
+                        ? currentHit.getBlockPos() : null;
+                if (cooldown > 0) cooldown--;
+                return;
+            }
+            lastTarget = null;
+        }
+
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             lastTarget = null;
             selectionPending = false;
@@ -47,15 +75,7 @@ public final class NeoForgeAutoToolHandler {
         BlockPos target = hit.getBlockPos();
         BlockState state = client.level.getBlockState(target);
         if (state.getBlock() instanceof CropBlock) {
-            cropProtectionTicks = 12;
-        } else if (cropProtectionTicks > 0) {
-            cropProtectionTicks--;
-            if (cropProtectionTicks > 0) {
-                lastTarget = target;
-                if (cooldown > 0) cooldown--;
-                return;
-            }
-            cropProtectionTicks = 0;
+            lastAttackedCropPos = target.immutable();
         }
 
         if (cooldown > 0) { cooldown--; return; }
@@ -112,6 +132,7 @@ public final class NeoForgeAutoToolHandler {
 
     private static void reset() {
         lastTarget = null;
+        lastAttackedCropPos = null;
         cropProtectionTicks = 0;
         selectionPending = false;
         retryTicks = 0;
