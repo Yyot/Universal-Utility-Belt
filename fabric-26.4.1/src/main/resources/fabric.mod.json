@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "universalutilitybelt",
+  "version": "${version}",
+  "name": "Universal Utility Belt (Alpha)",
+  "description": "ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.",
+  "authors": [
+    "UniversalUtilityBelt Contributors"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/universalutilitybelt/icon.png",
+  "environment": "*",
+  "mixins": [
+    "universalutilitybelt.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.universalutilitybelt.UniversalUtilityBelt"
+    ],
+    "client": [
+      "com.universalutilitybelt.client.UniversalUtilityBeltClient"
+    ],
+    "modmenu": [
+      "com.universalutilitybelt.client.compat.UniversalUtilityBeltModMenu"
+    ],
+    "universalutilitybelt:config": [
+      "com.universalutilitybelt.client.compat.UniversalUtilityBeltConfigScreenProvider"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": ">=0.169.5"
+  },
+  "suggests": {
+    "cloth-config": "*",
+    "modmenu": "*",
+    "trinkets_updated": "*"
+  }
+}

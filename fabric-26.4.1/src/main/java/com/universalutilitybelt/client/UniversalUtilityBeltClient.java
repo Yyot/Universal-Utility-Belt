@@ -11,6 +11,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -20,8 +21,7 @@ import com.universalutilitybelt.network.SetUseOptionsPayload;
 import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SelectHotbarSlotPayload;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -115,12 +115,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
-        ItemStack equipped = ItemStack.EMPTY;
-        var attachment = TrinketsApi.getAttachment(client.player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(client.player);
         if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
@@ -146,6 +141,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
         BeltClientConfig.load();
+        BeltItemDepositClient.register();
         enabled = BeltClientConfig.beltEnabled();
         // Add a compact belt-access icon inside the vanilla inventory panel,
         // mirrored toward the right side to balance the recipe-book control.
@@ -167,7 +163,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 if (event.isLeftMouse()
                         && event.x() >= buttonX && event.x() < buttonX + 18
                         && event.y() >= buttonY && event.y() < buttonY + 18) {
-                    ClientPlayNetworking.send(new OpenBeltPayload());
+                    ItemStack carried = client.player == null
+                            ? ItemStack.EMPTY : client.player.containerMenu.getCarried();
+                    BeltInventory belt = findBelt(client);
+                    if (belt != null && belt.canAccept(carried)) {
+                        ClientPlayNetworking.send(new DepositCursorItemPayload());
+                    } else {
+                        ClientPlayNetworking.send(new OpenBeltPayload());
+                    }
                 }
             });
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
@@ -176,6 +179,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
                 graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
                         0, 0, 16, 16, 16, 16, 16, 16);
+                ItemStack carried = client.player.containerMenu.getCarried();
+                BeltInventory belt = findBelt(client);
+                if (belt != null && belt.canAccept(carried)) {
+                    graphics.text(client.font, Component.literal("+"),
+                            buttonX + 12, buttonY + 1, 0xFFFF55, true);
+                }
             });
         });
 
