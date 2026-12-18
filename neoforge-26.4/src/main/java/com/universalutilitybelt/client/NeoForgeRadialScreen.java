@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -38,6 +40,10 @@ public final class NeoForgeRadialScreen extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean keyReleased(KeyEvent event) {
+        if (NeoForgeClientEvents.radialMenuMatches(event)) { Minecraft.getInstance().gui.setScreen(null); return true; }
+        return super.keyReleased(event);
+    }
     private int centerX() { return width / 2; }
     private int centerY() { return height / 2; }
     private int xFor(int slot) { return slot == 8 ? centerX() - BOX / 2 : centerX() + (int)(Math.cos(-Math.PI / 2 + slot * Math.PI / 4) * RADIUS) - BOX / 2; }
@@ -72,9 +78,10 @@ public final class NeoForgeRadialScreen extends Screen {
             graphics.fill(x + 2, y + 2, x + 11, y + 12, 0xB0201008);
             graphics.text(font, Component.literal(String.valueOf(i + 1)), x + 4, y + 3, 0xFFFFFFFF, true);
         }
-        int titleWidth = font.width(title), titleY = centerY() - RADIUS - 42;
+        Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
+        int titleWidth = font.width(header), titleY = centerY() - RADIUS - 42;
         tag(graphics, centerX() - titleWidth / 2 - 8, titleY - 4, centerX() + titleWidth / 2 + 8, titleY + 12);
-        graphics.text(font, title, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
+        graphics.text(font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
         Component hint = carried.isEmpty() ? Component.translatable("screen.universalutilitybelt.radial_hint")
                 : Component.literal("Click an empty slot to return your tool");
         int iconSpace = carried.isEmpty() ? 0 : 20, textWidth = font.width(hint) + iconSpace;
@@ -92,19 +99,23 @@ public final class NeoForgeRadialScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = xFor(i), y = yFor(i);
             if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                if (inventory.getItem(i).isEmpty()) {
-                    NeoForgeClientNetwork.returnBorrowed();
-                    activeSlot = -1; activeHotbarSlot = -1;
-                } else {
+                ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
+                        : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
+                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
+                        && !(carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) {
+                    NeoForgeClientNetwork.depositToBeltSlot(i);
+                    onClose();
+                    return true;
+                }
+                if (i == activeSlot) {
                     NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
-                    if (activeSlot == i) {
-                        activeSlot = -1;
-                        activeHotbarSlot = -1;
-                    } else {
-                        activeSlot = i;
-                        Minecraft client = Minecraft.getInstance();
-                        activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
-                    }
+                    activeSlot = -1;
+                    activeHotbarSlot = -1;
+                } else if (!inventory.getItem(i).isEmpty()) {
+                    NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
+                    activeSlot = i;
+                    Minecraft client = Minecraft.getInstance();
+                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 }
                 onClose();
                 return true;
@@ -112,4 +123,4 @@ public final class NeoForgeRadialScreen extends Screen {
         }
         return super.mouseClicked(event, doubleClick);
     }
-}
+}}
