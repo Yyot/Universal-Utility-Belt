@@ -1,0 +1,174 @@
+# Universal Utility Belt
+
+An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+
+
+## Features
+
+### Belt and inventory
+
+- **Wearable belt:** Equip the Utility Belt in the Trinkets Updated `legs/belt` slot. The belt also works while carried in your inventory.
+- **Nine utility slots:** Store tools and other supported utility items in the belt.
+- **Dedicated inventory screen:** Open the belt inventory to manage its contents. A belt shortcut is also added to the vanilla player inventory, positioned above the offhand slot when a belt is available.
+- **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
+- **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
+- **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
+
+### Radial selector and borrowing
+
+- **Nine-position radial menu:** Open the radial selector to choose an item from the belt and borrow it into your selected hotbar slot.
+- **Borrowed-item tracking:** Borrowed items are tracked so the mod can return them to their original belt slots and restore the displaced hotbar item.
+- **Radial deposit and return:** While holding an ordinary supported item, click an empty radial slot to deposit it there. Borrowed belt items still return through their loan record to the original belt slot, restoring the displaced hotbar item.
+- **Per-slot Auto Return:** Each belt slot can independently enable or disable automatic return.
+- **Recovery handling:** A recovery keybind is available for cached or borrowed items. The mod also saves borrowed-selection state with player data and attempts to restore outstanding borrowed items after reconnecting or other player lifecycle transitions.
+
+### Automatic tool selection
+
+When automation is enabled, holding the attack control while targeting a block lets the belt select an appropriate tool.
+
+- Supports axes, pickaxes, shovels, hoes, and shears for their matching block categories.
+- Uses one working hotbar slot. By default this is the currently selected slot; the optional **Permanent Tool** setting lets you choose a fixed hotbar slot.
+- If the working slot is empty, a suitable ordinary hotbar tool can be moved into it. If needed, a suitable tool from the main inventory can be swapped into the working slot.
+- Matching belt tools are borrowed into the working slot. When the tool changes or is returned, the borrowed item goes back to its original belt slot and the displaced stack is restored.
+- The belt ranks suitable tools by effective mining speed, including the vanilla Efficiency bonus. Tools within 5% of the fastest option are treated as comparable, with remaining durability used as the tie-breaker.
+- A suitable tool already in hand is kept unless a belt tool is meaningfully faster.
+- Crop targeting has a short harvest grace period to prevent an immediate tool swap after a crop breaks. The optional **Protect Growing Crops** setting can also prevent accidental breaking of immature crops while attacking.
+
+### Right-click tool actions
+
+With **Right-Click Tool Use** enabled, supported tools stored in the belt can be used without manually moving them into your hand first.
+
+- **Axes:** Supported axe actions on logs and other axe-mineable blocks.
+- **Hoes and shovels:** Supported dirt interactions. Choose whether dirt interactions use a hoe or shovel in the settings.
+- **Brushes:** Brush suspicious sand and suspicious gravel using a belt-stored brush.
+- **Shears:** Shear sheep, mooshrooms, and snow golems using shears stored in the belt.
+- **Native interaction priority:** Normal held-item actions take priority, including eating, drinking, shields, bows/crossbows, projectiles, buckets, and valid block placement. Holding a matching tool also leaves its normal vanilla interaction intact.
+
+### Spyglass
+
+- The belt can automatically supply a stored spyglass while you aim into open air.
+- Configure the hold delay in the settings screen.
+- A quiet period after projectile throws helps prevent repeated throws from being interrupted by spyglass activation.
+
+### Master power switch
+
+The belt's master power setting can be toggled in the settings screen or with its keybind.
+
+When power is OFF, automatic tool selection, belt right-click tools, automatic spyglass activation, and per-slot Auto Return are paused. Manual belt inventory and radial access remain available, so you can still borrow and manage items yourself.
+
+## Controls
+
+The defaults below can all be changed in Minecraft's **Options → Controls → Key Binds** menu.
+
+| Default key | Action |
+|---|---|
+| **B** | Open belt inventory |
+| **G** | Deposit held item into the belt |
+| **R** | Open radial selector |
+| **H** | Toggle belt automation power |
+| **V** | Recover cached/borrowed items |
+| **K** | Open belt settings |
+
+The mod registers its own **Universal Utility Belt** keybind category.
+
+## Settings
+
+Open the settings screen with **K**, or access it through a compatible Mod Menu configuration entry.
+
+| Setting | What it does |
+|---|---|
+| **Power** | Master switch for automatic belt behavior |
+| **Right-Click Tool Use** | Enables supported belt-stored tool actions |
+| **Spyglass** | Enables automatic spyglass activation |
+| **Dirt Tool** | Chooses hoe or shovel behavior for dirt interactions |
+| **Spyglass Hold Delay** | Sets the delay before the belt supplies a spyglass |
+| **Permanent Tool** | Enables a fixed working hotbar slot for automatic tool selection |
+| **Hotbar Slot** | Selects the fixed working slot when Permanent Tool is enabled |
+| **Protect Growing Crops** | Prevents accidental breaking of immature crops while attacking |
+| **Auto Return (per slot)** | Controls automatic return independently for each occupied belt slot |
+
+Enabled options are highlighted in the settings UI. Client settings are saved to:
+
+```
+config/universalutilitybelt.properties
+```
+
+## Item compatibility and datapack tags
+
+The belt uses item tags to define which items are accepted and which are explicitly denied. The built-in allowed tag includes vanilla utility tools and items such as spyglasses, fishing rods, flint and steel, brushes, buckets, leads, compasses, clocks, torches, pearls, eyes, flint, fire charges, and maps.
+
+Vanilla swords, bows, crossbows, tridents, shields, and totems are listed in the denied tag. The denied list takes precedence over the allowed list. Vanilla utility tools are also recognized by built-in checks.
+
+Datapacks can extend or adjust these tags:
+
+- `universalutilitybelt:allowed`
+- `universalutilitybelt:denied`
+
+Modded tool behavior depends on the relevant item/block tags or Minecraft's correct-tool behavior. A modded item being accepted into the belt does not automatically guarantee that every mod-specific interaction is supported.
+
+## Mod manager integration
+
+Universal Utility Belt includes a small client-side API for mod managers and other integrations to open the existing settings screen. Mod Menu uses this same provider rather than maintaining a separate configuration screen.
+
+- **Fabric entrypoint:** `universalutilitybelt:config`
+- **API interface:** `com.universalutilitybelt.api.client.BeltConfigScreenProvider`
+- **API version:** `BeltConfigScreenProvider.API_VERSION` (currently `1`)
+
+A compatible Fabric integration can discover the provider at runtime:
+
+```java
+if (FabricLoader.getInstance().isModLoaded("universalutilitybelt")) {
+    List<BeltConfigScreenProvider> providers = FabricLoader.getInstance()
+            .getEntrypoints(
+                    BeltConfigScreenProvider.ENTRYPOINT,
+                    BeltConfigScreenProvider.class
+            );
+
+    if (!providers.isEmpty()) {
+        Screen configScreen = providers.get(0).createConfigScreen(parent);
+        // Open configScreen using the manager's normal screen-navigation flow.
+    }
+}
+```
+
+The API is client-side and optional. Integrations should check that the mod is installed before requesting the entrypoint and should not make Universal Utility Belt a hard dependency. The API gives compatible managers a supported way to open this mod's settings; it does not make unrelated mod managers automatically discover every mod's configuration.
+
+## Requirements
+
+All 26.x targets require **Java 25**.
+
+| Minecraft | Loader | Project module | Notes |
+|---|---|---|---|
+| **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
+| **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
+| **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
+| **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
+| **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
+
+Mod Menu 22.0.0-rc.1 is an optional configuration integration for the Fabric build. Loader-specific JARs are not interchangeable. NeoForge 26.4 and 26.4.1 currently use beta NeoForge builds.
+
+## Build
+
+The project uses Gradle **9.9.4** and Fabric Loom. To build locally with Java 25:
+
+**Windows**
+```powershell
+.\gradlew.bat build
+```
+
+**macOS / Linux**
+```bash
+./gradlew build
+```
+
+GitHub Actions also builds the project with Java 25 and publishes the built JAR as a workflow artifact.
+
+## Testing and support notes
+
+A successful Gradle or GitHub Actions build confirms compilation and packaging; it does not by itself confirm every interaction in a live game. In-game verification should cover item persistence, borrowing and return behavior, bucket/map transformations, right-click priority, inventory-full handling, death/reconnect recovery, multiplayer synchronization, and model alignment with different player models, animations, and resource packs.
+
+Known compatibility boundaries:
+
+- Modded tool matching relies on compatible item/block tags or Minecraft's correct-tool behavior.
+- Player model, animation, and resource-pack combinations can affect the visual alignment of the worn belt.
+- The public config-screen API is a Fabric integration point; third-party managers must explicitly support it.
