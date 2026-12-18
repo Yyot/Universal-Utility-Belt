@@ -5,8 +5,8 @@ license="MIT"
 [[mods]]
 modId="universalutilitybelt"
 version="1.1.0-neoforge.26.3"
-displayName="Universal Utility Belt"
-description='''An equippable utility belt with automatic tool selection and a radial menu for non-combat items.'''
+displayName="Universal Utility Belt (Beta)"
+description='''BETA / WORK IN PROGRESS: An unfinished equippable utility belt. Expect bugs, incomplete features, and breaking changes.'''
 
 [[dependencies.universalutilitybelt]]
 modId="neoforge"
