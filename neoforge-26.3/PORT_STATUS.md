@@ -20,6 +20,7 @@ The 26.4 module is maintained independently from Fabric and from the 26.3 module
 - Current settings screen controls and saved options, including crop protection.
 - Inventory shortcut button above the offhand slot, reusing the existing belt sprite.
 - Radial selector's existing layout/artwork, return-to-original-slot action, and release-to-close key behavior.
+- Radial deposit of ordinary supported held items into a clicked empty belt slot; borrowed items continue returning to their original slot.
 
 ## Runtime validation still required
 
@@ -34,6 +35,7 @@ Compilation and packaging do not prove the item lifecycle works in a live world.
 7. Test permanent-slot enable/disable/reconfiguration while a tool is borrowed and while the reserved slot is occupied.
 8. Test automatic mining selection, hoe/shovel mode, axes, brushes, and shears while preserving native item use and valid block placement.
 9. Throw multiple projectiles and verify spyglass selection waits for the full quiet period.
-10. Verify crop protection, settings persistence, radial release-to-close, and the inventory belt shortcut.
+10. Verify radial deposit of an untracked held tool (for example, a newly crafted diamond hoe or shears) into each empty slot; confirm occupied slots reject the deposit and borrowed tools still return to their original slot.
+11. Verify crop protection, settings persistence, radial release-to-close, and the inventory belt shortcut.
 
 Do not treat this module as runtime-validated until those checks pass in a real NeoForge client/server session.
