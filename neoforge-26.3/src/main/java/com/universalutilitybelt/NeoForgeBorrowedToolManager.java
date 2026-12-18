@@ -171,16 +171,39 @@ public final class NeoForgeBorrowedToolManager {
 
     public static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
-        Selection selection = findSelection(player, player.getInventory().getItem(player.getInventory().getSelectedSlot()));
+
+        int selectedSlot = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selectedSlot);
+        Selection selection = findSelection(player, held);
         if (selection == null) {
-            Selection selected = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(player.getInventory().getSelectedSlot());
-            ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
+            Selection selected = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(selectedSlot);
             if (selected != null && repairBucket(player, selected, held)) selection = selected;
         }
+
+        // A borrowed item must always return through its loan record so its
+        // displaced stack and original belt slot are restored correctly.
         if (selection != null) {
             deactivate(player, selection);
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+            return;
         }
+
+        // Ordinary held tools/items can also be deposited directly into the
+        // empty radial slot. Validate again on the server; the client view may
+        // be stale or a forged payload may target an occupied/invalid slot.
+        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return;
+
+        belt.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(selectedSlot, ItemStack.EMPTY);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
     }
 
     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
