@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
@@ -111,10 +112,12 @@ public class RadialMenuScreen extends Screen {
             graphics.text(this.font, Component.literal(String.valueOf(i + 1)), x + 4, y + 3, 0xFFFFFFFF, true);
         }
 
-        int titleWidth = this.font.width(this.title);
+        // Keep the screen's translatable title for accessibility; render the branded radial header separately.
+        Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
+        int titleWidth = this.font.width(header);
         int titleY = centerY() - RADIUS - 42;
         tag(graphics, centerX() - titleWidth / 2 - 8, titleY - 4, centerX() + titleWidth / 2 + 8, titleY + 12);
-        graphics.text(this.font, this.title, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
+        graphics.text(this.font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
 
         Component hint = carried.isEmpty()
                 ? Component.translatable("screen.universalutilitybelt.radial_hint")
