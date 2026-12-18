@@ -12,7 +12,8 @@ public final class UniversalUtilityBeltNeoForge {
     public static final String MOD_ID = "universalutilitybelt";
 
     public UniversalUtilityBeltNeoForge(IEventBus modEventBus) {
-        NeoForgeBorrowedToolManager.register(modEventBus);\n        NeoForgeContent.ITEMS.register(modEventBus);
+        NeoForgeBorrowedToolManager.register(modEventBus);
+        NeoForgeContent.ITEMS.register(modEventBus);
         NeoForgeContent.MENUS.register(modEventBus);
         modEventBus.addListener(NeoForgeContent::addCreativeTab);
         modEventBus.addListener(NeoForgeNetwork::register);
@@ -20,7 +21,10 @@ public final class UniversalUtilityBeltNeoForge {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBeltRightClickHandler::onRightClickEntity);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onLogout);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onDeath);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onServerStopping);\n        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBorrowedToolManager::onPickup);\n        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeServerTickEvents::onServerTick);\n        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onLogin);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onServerStopping);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeBorrowedToolManager::onPickup);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeServerTickEvents::onServerTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onLogin);
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.universalutilitybelt.client.NeoForgeClientEvents.register(modEventBus);
         }
