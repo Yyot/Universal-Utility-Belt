@@ -7,7 +7,7 @@
 - `review` — staging branch for human review before changes are accepted into `develop`.
 - `images-preview` — image-only workspace. Use it exclusively for belt texture/image work and visual review. Do not put Java code, build files, documentation, or general feature work here.
 - `backup/<description>` — immutable restore points created before risky edits or asset replacement.
-- Short-lived work branches — focused feature, bug-fix, compatibility, or documentation work.
+- Short-lived work branches — focused feature, bug-fix, compatibility, asset-promotion, or documentation work.
 
 ## Standard change flow
 
@@ -15,6 +15,7 @@
    - `feature/<short-name>`
    - `fix/<short-name>`
    - `compat/<platform-or-mod>`
+   - `assets/<short-name>`
    - `docs/<short-name>`
 2. Make the smallest coherent change and commit it with a descriptive message.
 3. Build/test the affected targets and inspect the complete diff.
@@ -25,13 +26,19 @@
 
 Do not develop directly on `main`, `develop`, or `review`. Do not force-push shared branches.
 
-## Image-only workflow
+## Image-only workflow and promotion
 
 1. Create a dated backup branch from the exact source branch before changing existing textures.
-2. Create or update `images-preview` from that backup/source commit.
-3. Keep `images-preview` limited to image assets being reviewed. Do not modify model geometry, UVs, code, GUI, or unrelated files as part of a texture pass.
-4. Show the actual committed PNGs for review. Do not treat mockups or generated alternatives as replacements for the in-game assets.
-5. After approval, move the approved image changes into the normal work/review flow through a focused pull request. Keep the image-preview branch dedicated to visual work.
+2. Use `images-preview` exclusively for image/texture experimentation and visual review. Keep it limited to the relevant image assets; do not modify model geometry, UVs, code, GUI, documentation, or unrelated files during an image pass.
+3. Show the actual committed PNGs for review. Mockups and generated alternatives are not replacements for the in-game assets until their exact files have been inspected and approved.
+4. Do not merge `images-preview` directly into `review`, `develop`, or `main`.
+5. Only after the user explicitly approves specific image revisions, create a focused branch named `assets/<description>` from the latest `develop`.
+6. Copy only the explicitly approved image files from `images-preview` into that asset branch, preserving their repository paths and required dimensions. Do not merge the preview branch or bring its unrelated commit history into the asset branch.
+7. Inspect the asset branch diff and verify that it contains only the approved image changes. Confirm that no unapproved images, code, models, UI, documentation, or unrelated assets changed.
+8. Open a pull request from the focused asset branch into `review`. Include the approved file list and visual/build validation evidence.
+9. After review and approval, promote the change through the normal `review` to `develop` process. Leave `images-preview` available for further experimentation; promotion must not modify or merge it.
+
+Unapproved image experiments must never enter the production development flow. If an approved image needs further edits, repeat the approval and focused-promotion process for the revised files.
 
 ## Minecraft version and loader strategy
 
