@@ -1,7 +1,7 @@
 package com.universalutilitybelt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.universalutilitybelt.NeoForgeContent;
+import com.universalutilitybelt.NeoForgeContent;\nimport com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;\nimport net.minecraft.client.Minecraft;\nimport net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.tags.BlockTags;
@@ -28,9 +28,16 @@ public final class NeoForgeClientEvents {
     public static void register(IEventBus modBus) {
         SCREENS.registerScreen(NeoForgeContent.BELT_MENU, NeoForgeBeltScreen::new);
         SCREENS.register(modBus);
-        modBus.addListener(NeoForgeClientEvents::registerKeys);
+        modBus.addListener(NeoForgeClientEvents::registerKeys);\n        modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
+    }
+
+    private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(NeoForgeSelectHotbarSlotPayload.TYPE, (payload, context) -> {
+            if (Minecraft.getInstance().player != null && payload.slot() >= 0 && payload.slot() < 9)
+                Minecraft.getInstance().player.getInventory().setSelectedSlot(payload.slot());
+        });
     }
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
