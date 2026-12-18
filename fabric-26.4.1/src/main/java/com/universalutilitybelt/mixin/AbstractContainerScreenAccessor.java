@@ -1,0 +1,15 @@
+package com.universalutilitybelt.mixin;
+
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+/** Exposes the screen's panel origin so slot positions can be computed in screen space. */
+@Mixin(AbstractContainerScreen.class)
+public interface AbstractContainerScreenAccessor {
+    @Accessor("leftPos")
+    int universalutilitybelt$leftPos();
+
+    @Accessor("topPos")
+    int universalutilitybelt$topPos();
+}

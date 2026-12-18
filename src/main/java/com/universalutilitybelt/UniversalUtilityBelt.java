@@ -255,6 +255,53 @@ public class UniversalUtilityBelt implements ModInitializer {
         return null;
     }
 
+    /**
+     * Radial right-click. Exchanges the item in the selected hotbar slot with the clicked belt slot:
+     * the belt tool goes to the hand as an ordinary item (it is NOT tracked as borrowed), and the
+     * held item is stored in that belt slot. With an empty hand this simply takes the tool out.
+     * Everything is validated here because the client view may be stale or the payload forged.
+     */
+    private static void swapWithBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
+        var inventory = player.getInventory();
+        int selected = inventory.getSelectedSlot();
+        ItemStack held = inventory.getItem(selected);
+        if (held.getItem() instanceof UtilityBeltItem) return;
+
+        // A borrowed tool is tracked by its hotbar slot and tracking ID; swapping it out would orphan the record.
+        if (!held.isEmpty() && (isBorrowedStack(held) || findActiveSelection(player, held) != null)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Return the borrowed tool first (left-click it again)."), true);
+            return;
+        }
+        if (ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That hotbar slot holds a borrowed belt tool. Pick another slot to swap."), true);
+            return;
+        }
+
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty() || held == location.stack()) return;
+        BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        ItemStack beltStack = beltInventory.getItem(beltSlot);
+        if (beltStack.isEmpty()) return;
+        if (!held.isEmpty() && !beltInventory.canPlaceItem(beltSlot, held)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That item can't be stored in the belt."), true);
+            return;
+        }
+
+        // Copy both sides first, then assign, so neither stack can be duplicated or lost.
+        ItemStack toHand = beltStack.copy();
+        ItemStack toBelt = held.copy();
+        beltInventory.setItem(beltSlot, toBelt);
+        inventory.setItem(selected, toHand);
+        inventory.setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Swapped with belt slot " + (beltSlot + 1) + "."), true);
+    }
+
     private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
         ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
@@ -925,6 +972,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositToBeltSlotPayload.TYPE, DepositToBeltSlotPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, com.universalutilitybelt.network.SwapBeltSlotPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, com.universalutilitybelt.network.DepositOntoBeltPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, com.universalutilitybelt.network.WithdrawFromBeltPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, com.universalutilitybelt.network.StoreFromSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapHotbarToolPayload.TYPE, SwapHotbarToolPayload.CODEC);
@@ -941,6 +992,14 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> depositHeldItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> swapWithBeltSlot(context.player(), payload.slot())));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handle(context.player(), payload.containerId(), payload.slotIndex())));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> com.universalutilitybelt.inventory.BeltWithdraw.handle(context.player(), payload.containerId(), payload.slotIndex())));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(context.player(), payload.containerId(), payload.slotIndex())));
         // Automatic selection uses the dedicated reserved slot when enabled;
         // otherwise it retains the standard active-selection behavior.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
