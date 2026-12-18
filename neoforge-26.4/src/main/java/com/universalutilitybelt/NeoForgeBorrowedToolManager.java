@@ -146,6 +146,74 @@ public final class NeoForgeBorrowedToolManager {
         save(player);
     }
 
+    public static void depositHeld(ServerPlayer player) {
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        Selection selection = findSelection(player, held);
+        if (selection == null) {
+            Selection selectedLoan = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(selected);
+            if (selectedLoan != null && repairBucket(player, selectedLoan, held)) selection = selectedLoan;
+        }
+        if (selection != null) deactivate(player, selection);
+    }
+
+    public static void depositToBeltSlot(ServerPlayer player, int beltSlot) { depositHeld(player); }
+
+    private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
+        if (id.isEmpty()) return null;
+        for (Selection s : ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())
+            if (id.equals(s.trackingId())) return s;
+        return null;
+    }
+
+    public static void recoverCached(ServerPlayer player) {
+        Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+        if (selections == null) return;
+        for (Selection s : new ArrayList<>(selections.values())) {
+            if (NeoForgeNetwork.permanentSlotEnabled(player)
+                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) continue;
+            deactivate(player, s);
+        }
+    }
+
+    public static void swapHotbar(ServerPlayer player, int hotbarSlot) {
+        if (hotbarSlot < 0 || hotbarSlot >= 9) return;
+        int selected = NeoForgeNetwork.permanentSlotEnabled(player)
+                ? NeoForgeNetwork.permanentSlotIndex(player) : player.getInventory().getSelectedSlot();
+        if (hotbarSlot == selected) return;
+        ItemStack tool = player.getInventory().getItem(hotbarSlot);
+        ItemStack held = player.getInventory().getItem(selected);
+        if (tool.isEmpty() || isMarked(tool) || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        player.getInventory().setItem(selected, tool);
+        player.getInventory().setItem(hotbarSlot, held);
+        if (NeoForgeNetwork.permanentSlotEnabled(player)) NeoForgeNetwork.selectHotbarSlot(player, selected);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
+    public static void swapInventory(ServerPlayer player, int inventorySlot) {
+        if (inventorySlot < 9 || inventorySlot >= 36) return;
+        int selected = NeoForgeNetwork.permanentSlotEnabled(player)
+                ? NeoForgeNetwork.permanentSlotIndex(player) : player.getInventory().getSelectedSlot();
+        ItemStack tool = player.getInventory().getItem(inventorySlot);
+        ItemStack held = player.getInventory().getItem(selected);
+        if (tool.isEmpty() || isMarked(tool) || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        player.getInventory().setItem(selected, tool);
+        player.getInventory().setItem(inventorySlot, held);
+        if (NeoForgeNetwork.permanentSlotEnabled(player)) NeoForgeNetwork.selectHotbarSlot(player, selected);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
+    private static boolean isMarked(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString(TRACKING_KEY).orElse("").isEmpty();
+    }
+
     public static void returnBorrowed(ServerPlayer player, boolean force) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
         if (selections == null) return;
