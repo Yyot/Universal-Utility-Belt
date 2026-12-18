@@ -18,7 +18,7 @@ An equipment-based utility system for Minecraft Java 26.4. Wear a nine-slot belt
 
 - **Nine-position radial menu:** Open the radial selector to choose an item from the belt and borrow it into your selected hotbar slot.
 - **Borrowed-item tracking:** Borrowed items are tracked so the mod can return them to their original belt slots and restore the displaced hotbar item.
-- **Radial return:** While holding a borrowed belt item, click an empty radial slot to return it to its original belt slot. Ordinary, untracked inventory items cannot be deposited through this radial return action.
+- **Radial deposit and return:** While holding an ordinary supported item, click an empty radial slot to deposit it there. Borrowed belt items still return through their loan record to the original belt slot, restoring the displaced hotbar item.
 - **Per-slot Auto Return:** Each belt slot can independently enable or disable automatic return.
 - **Recovery handling:** A recovery keybind is available for cached or borrowed items. The mod also saves borrowed-selection state with player data and attempts to restore outstanding borrowed items after reconnecting or other player lifecycle transitions.
 
