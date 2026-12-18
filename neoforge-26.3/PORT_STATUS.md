@@ -1,25 +1,39 @@
 # NeoForge 26.3 port status
 
-This is a native NeoForge 26.3 module. It is maintained separately from the 26.4 module because Minecraft 26.3 and 26.4 have different GUI, menu-slot, and screen-registration APIs. Both use Java 25.
+The 26.4 module is maintained independently from Fabric and from the 26.3 module so each target can use its own Minecraft/NeoForge APIs.
 
-## Ported
+## Implemented in the parity port
 
-- Native NeoForge item, menu, payload, and client registration.
-- Utility Belt item, recipe, creative-tab entry, wearable model, textures, translations, and Trinkets Updated slot data.
-- Nine-slot belt inventory and belt screen.
-- Inventory, deposit, radial selector, power, recovery, and settings keybinds.
-- Automatic tool selection and supported belt right-click actions.
-- Spyglass handling.
-- Settings screen layout aligned with the current Fabric settings screen, including the 3×3 Auto Return controls, permanent working slot, spyglass delay, dirt-tool preference, and crop-protection toggle.
-- Persistent local client settings, including per-slot Auto Return and crop protection.
-- 26.3-specific GUI render pipeline, render method signatures, menu slot constructors, and RegisterMenuScreensEvent integration.
+- Identity-based borrowed-item tracking: each loan receives its own tracking ID stored on the borrowed stack.
+- Multiple active loans and independent pending returns.
+- Persistent player attachment data for active and pending loans, including copy-on-death behavior.
+- Login restoration; logout, death, and server-shutdown return handling.
+- Detachment when a borrowed stack leaves player-accessible storage (such as being placed in a chest), including when Auto Return is disabled.
+- Pending-return completion when the tracked stack is picked up again.
+- Pickup routing into cached displaced stacks before the remaining pickup is given to the inventory.
+- Bucket transformation tracking repair and immediate return after vanilla bucket conversion.
+- Original belt-slot return priority, compatible-stack merging, inventory fallback, and world drop fallback.
+- Auto Return per belt slot, master power, permanent working slot validation, and automatic tool selection.
+- Cached-item recovery and inventory/hotbar tool swap payloads.
+- Fabric-aligned right-click target matching, held-item/placement priority, delayed tool borrowing, and interaction replay.
+- Spyglass hold delay, projectile-consumption quiet period, and mining/right-click tool priority.
+- Current settings screen controls and saved options, including crop protection.
+- Inventory shortcut button above the offhand slot, reusing the existing belt sprite.
+- Radial selector's existing layout/artwork, return-to-original-slot action, and release-to-close key behavior.
 
-## Still not at full Fabric parity
+## Runtime validation still required
 
-- Full borrowed-item identity and multi-pending-return tracking.
-- Persistent server-side borrowed-selection recovery across reconnects.
-- Bucket transformation repair and cached-pickup routing.
-- Spyglass projectile quiet-period parity.
-- Live client/world and dedicated-server gameplay validation.
+Compilation and packaging do not prove the item lifecycle works in a live world. The following in-game checks remain required before merging or publishing:
 
-A successful Gradle build confirms compilation and packaging only. It does not establish runtime correctness. Keep this port separate from `main` until the remaining behavioral gaps are addressed and runtime testing passes.
+1. Borrow two different belt tools and verify each returns to its own belt slot.
+2. With Auto Return disabled, move a borrowed tool into a chest; confirm the working slot is freed and the pending return survives logout/rejoin.
+3. Retrieve the chest-stored tool and confirm it returns to the original belt slot.
+4. Borrow empty and filled buckets, use them to transform, and verify the transformed bucket returns correctly.
+5. Partially fill the displaced cached stack, pick up matching items, and verify pickup quantities route into the cache before the remainder enters inventory.
+6. Test inventory-full fallback, compatible-stack merging, and dropped-item fallback.
+7. Test permanent-slot enable/disable/reconfiguration while a tool is borrowed and while the reserved slot is occupied.
+8. Test automatic mining selection, hoe/shovel mode, axes, brushes, and shears while preserving native item use and valid block placement.
+9. Throw multiple projectiles and verify spyglass selection waits for the full quiet period.
+10. Verify crop protection, settings persistence, radial release-to-close, and the inventory belt shortcut.
+
+Do not treat this module as runtime-validated until those checks pass in a real NeoForge client/server session.
