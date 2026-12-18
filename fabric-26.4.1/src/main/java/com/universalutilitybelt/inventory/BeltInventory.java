@@ -112,5 +112,17 @@ public class BeltInventory extends SimpleContainer {
                 || UniversalUtilityBelt.isBucketStack(stack);
     }
 
+    /** True when the cursor stack can be inserted without opening the belt GUI. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
+    }
+
     @Override public int getMaxStackSize() { return 64; }
 }
