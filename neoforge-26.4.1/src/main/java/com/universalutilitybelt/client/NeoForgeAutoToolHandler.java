@@ -95,6 +95,19 @@ public final class NeoForgeAutoToolHandler {
         cooldown = 8;
     }
 
+    /** Stops a pending auto-selection from immediately reclaiming the tool after manual hotbar navigation. */
+    public static void onHotbarFocusChanged(Minecraft client) {
+        selectionPending = false;
+        retryTicks = 0;
+        cooldown = 0;
+        if (client != null && client.options.keyAttack.isDown()
+                && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            lastTarget = hit.getBlockPos();
+        } else {
+            lastTarget = null;
+        }
+    }
+
     public static boolean isSelectionPending() { return selectionPending; }
 
     private static void reset() {
