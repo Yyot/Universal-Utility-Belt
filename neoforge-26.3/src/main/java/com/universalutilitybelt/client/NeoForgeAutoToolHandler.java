@@ -91,6 +91,8 @@ public final class NeoForgeAutoToolHandler {
         cooldown = 8;
     }
 
+    public static boolean isSelectionPending() { return selectionPending; }
+
     private static void reset() {
         lastTarget = null;
         cropProtectionTicks = 0;
