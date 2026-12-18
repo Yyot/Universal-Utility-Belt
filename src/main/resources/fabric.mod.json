@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "universalutilitybelt",
   "version": "${version}",
-  "name": "Universal Utility Belt",
-  "description": "An equippable utility belt with automatic tool selection and a radial menu for non-combat items.",
+  "name": "Universal Utility Belt (Beta)",
+  "description": "BETA / WORK IN PROGRESS: An unfinished equippable utility belt. Expect bugs, incomplete features, and breaking changes.",
   "authors": [
     "UniversalUtilityBelt Contributors"
   ],
