@@ -2,6 +2,8 @@ package com.universalutilitybelt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
+import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.tags.BlockTags;
@@ -26,8 +28,16 @@ public final class NeoForgeClientEvents {
     public static void register(IEventBus modBus) {
         modBus.addListener(NeoForgeClientEvents::registerScreens);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
+        modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
+    }
+
+    private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(NeoForgeSelectHotbarSlotPayload.TYPE, (payload, context) -> {
+            if (Minecraft.getInstance().player != null && payload.slot() >= 0 && payload.slot() < 9)
+                Minecraft.getInstance().player.getInventory().setSelectedSlot(payload.slot());
+        });
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
