@@ -624,6 +624,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         completePendingReturns(player);
     }
 
+    /** Return loans with Auto Return enabled when master Automatic Mode is re-enabled. */
+    private static void returnBorrowedOnHotbarFocusChange(ServerPlayer player) {
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active == null || active.isEmpty()) return;
+        PermanentToolSlotSettings permanent = permanentToolSlot(player);
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+            if (autoReturnEnabled(player, selection.beltSlot())) deactivateBeltItem(player, selection);
+        }
+    }
+
     private static boolean isToolStack(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES)
                 || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
@@ -974,8 +985,13 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
         ServerPlayNetworking.registerGlobalReceiver(SetUseOptionsPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    BELT_POWER_SETTINGS.put(context.player().getUUID(), payload.beltEnabled());
-                    BeltRightClickHandler.setOptions(context.player(), payload.beltEnabled(),
+                    ServerPlayer player = context.player();
+                    boolean wasEnabled = BELT_POWER_SETTINGS.getOrDefault(player.getUUID(), true);
+                    BELT_POWER_SETTINGS.put(player.getUUID(), payload.beltEnabled());
+                    if (!wasEnabled && payload.beltEnabled()) {
+                        returnBorrowedOnHotbarFocusChange(player);
+                    }
+                    BeltRightClickHandler.setOptions(player, payload.beltEnabled(),
                             payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel());
                 }));
 
