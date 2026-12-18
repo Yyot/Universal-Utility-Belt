@@ -24,10 +24,19 @@ public final class NeoForgeNetwork {
     public static boolean isBeltToolUseEnabled(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).beltToolUse(); }
     public static boolean isSpyglassEnabled(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).spyglass(); }
     public static boolean useDirtShovel(ServerPlayer player) { return CLIENT_OPTIONS.getOrDefault(player.getUUID(), new ClientOptions(true,true,false)).dirtRightClickShovel(); }
-    public static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) { boolean[] slots=AUTO_RETURN.get(player.getUUID()); return slots==null || beltSlot<0 || beltSlot>=9 || slots[beltSlot]; }
+    public static boolean autoReturnEnabled(ServerPlayer player, int beltSlot) {
+        boolean[] slots = AUTO_RETURN.get(player.getUUID());
+        return isPowerEnabled(player) && (slots == null || beltSlot < 0 || beltSlot >= 9 || slots[beltSlot]);
+    }
+    public static boolean permanentSlotEnabled(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false, 8)).enabled(); }
+    public static int permanentSlotIndex(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false, 8)).slot(); }
+    public static void selectHotbarSlot(ServerPlayer player, int slot) {
+        player.getInventory().setSelectedSlot(slot);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new NeoForgeSelectHotbarSlotPayload(slot));
+    }
     public static PermanentSlot permanentSlot(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false,8)); }
     public static void returnBorrowedOnExit(ServerPlayer player) {
-        ItemStackLookup.returnBorrowed(player, true);
+        NeoForgeBorrowedToolManager.returnAll(player);
         POWER.remove(player.getUUID());
         AUTO_RETURN.remove(player.getUUID()); CLIENT_OPTIONS.remove(player.getUUID()); PERMANENT_SLOT.remove(player.getUUID());
     }
@@ -46,13 +55,13 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) ItemStackLookup.depositHeld(player);
                 });
-        registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
+        registrar.playToServer(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC,\n                (payload, context) -> { if (context.player() instanceof ServerPlayer player && payload.slot() >= 0 && payload.slot() < 9) player.getInventory().setSelectedSlot(payload.slot()); });\n        registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
                 (payload, context) -> {
-                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.toggle(player, payload.slot(), payload.takeWholeStack());
+                    if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.toggle(player, payload.slot(), payload.takeWholeStack(), payload.automaticToolSelection());
                 });
         registrar.playToServer(NeoForgeReturnBorrowedPayload.TYPE, NeoForgeReturnBorrowedPayload.CODEC,
                 (payload, context) -> {
-                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.returnBorrowed(player, payload.force());
+                    if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.returnBorrowed(player, payload.force());
                 });
         registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player)
@@ -71,7 +80,7 @@ public final class NeoForgeNetwork {
                 });
     }
 
-    private static final class ItemStackLookup {
+    public static void tick(ServerPlayer player) { NeoForgeBorrowedToolManager.tick(player); }\n\n    private static final class ItemStackLookup {
         static void toggle(ServerPlayer player, int beltSlot, boolean wholeStack) {
             Borrowed previous = ACTIVE.get(player.getUUID());
             if (previous != null) {

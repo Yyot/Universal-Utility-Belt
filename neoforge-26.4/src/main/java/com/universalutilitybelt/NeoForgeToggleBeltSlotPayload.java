@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record NeoForgeToggleBeltSlotPayload(int slot, boolean takeWholeStack) implements CustomPacketPayload {
+public record NeoForgeToggleBeltSlotPayload(int slot, boolean takeWholeStack, boolean automaticToolSelection) implements CustomPacketPayload {
     public static final Type<NeoForgeToggleBeltSlotPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath("universalutilitybelt", "toggle_belt_slot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, NeoForgeToggleBeltSlotPayload> CODEC =

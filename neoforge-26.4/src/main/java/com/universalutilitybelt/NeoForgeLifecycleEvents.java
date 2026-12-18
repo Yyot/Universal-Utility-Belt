@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 public final class NeoForgeLifecycleEvents {
     private NeoForgeLifecycleEvents() {}
 
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {\n        if (event.getEntity() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.restore(player);\n    }\n\n    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) NeoForgeNetwork.returnBorrowedOnExit(player);
     }
 

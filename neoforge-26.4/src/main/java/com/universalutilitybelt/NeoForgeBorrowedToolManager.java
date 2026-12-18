@@ -104,7 +104,7 @@ public final class NeoForgeBorrowedToolManager {
         if (beltStack.isEmpty()) return;
 
         boolean useAutoReturn = NeoForgeNetwork.autoReturnEnabled(player, beltSlot);
-        int target = player.getInventory().getSelectedSlot();
+        boolean usePermanentSlot = automatic && NeoForgeNetwork.permanentSlotEnabled(player);\n        int target = usePermanentSlot ? NeoForgeNetwork.permanentSlotIndex(player) : player.getInventory().getSelectedSlot();
         Selection previous = active.get(target);
         if (previous != null && (automatic || useAutoReturn)) {
             deactivate(player, previous);
@@ -331,10 +331,10 @@ public final class NeoForgeBorrowedToolManager {
                 if (hasId(player.containerMenu.getCarried(), selection.trackingId())) continue;
                 ItemStack current = player.getInventory().getItem(selection.hotbarSlot());
                 boolean tracked = hasId(current, selection.trackingId());
-                if (!tracked && repairBucket(player, selection, current)) tracked = true;
+                boolean transformedBucket = !tracked && repairBucket(player, selection, current);\n                if (transformedBucket) tracked = true;
                 boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
                         && NeoForgeNetwork.permanentSlotIndex(player) == selection.hotbarSlot();
-                if (player.getInventory().getSelectedSlot() != selection.hotbarSlot()
+                if (transformedBucket && !permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot())) {\n                    deactivate(player, selection);\n                    continue;\n                }\n                if (player.getInventory().getSelectedSlot() != selection.hotbarSlot()
                         && !permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot())) {
                     deactivate(player, selection);
                     continue;
