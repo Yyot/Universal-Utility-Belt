@@ -139,6 +139,7 @@ All 26.x targets require **Java 25**.
 
 | Minecraft | Loader | Project module | Notes |
 |---|---|---|---|
+| **26.3** | Fabric 0.19.5+ | `fabric-26.3/` | Fabric API 0.169.4+26.3; Trinkets Updated 4.2.1+26.3; Mod Menu 21.0.3 (optional) |
 | **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
 | **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
@@ -164,6 +165,8 @@ The project uses Gradle **9.9.4** and Fabric Loom. To build locally with Java 25
 GitHub Actions also builds the project with Java 25 and publishes the built JAR as a workflow artifact.
 
 ## Testing and support notes
+
+GitHub Actions runs packaging smoke tests on every Fabric and NeoForge target. They validate JAR integrity, loader metadata, required entrypoint classes, belt/radial assets, and core recipe/tag JSON. These are fast artifact checks, not a substitute for launching Minecraft and testing gameplay.
 
 A successful Gradle or GitHub Actions build confirms compilation and packaging; it does not by itself confirm every interaction in a live game. In-game verification should cover item persistence, borrowing and return behavior, bucket/map transformations, right-click priority, inventory-full handling, death/reconnect recovery, multiplayer synchronization, and model alignment with different player models, animations, and resource packs.
 
