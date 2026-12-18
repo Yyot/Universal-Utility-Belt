@@ -83,7 +83,7 @@ public final class NeoForgeRadialScreen extends Screen {
         tag(graphics, centerX() - titleWidth / 2 - 8, titleY - 4, centerX() + titleWidth / 2 + 8, titleY + 12);
         graphics.text(font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
         Component hint = carried.isEmpty() ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to return your tool");
+                : Component.literal("Click an empty slot to deposit or return your item");
         int iconSpace = carried.isEmpty() ? 0 : 20, textWidth = font.width(hint) + iconSpace;
         int left = centerX() - textWidth / 2, hintY = centerY() + RADIUS + 30;
         tag(graphics, left - 6, hintY - 6, left + textWidth + 6, hintY + 14);
