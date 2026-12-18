@@ -163,10 +163,25 @@ public final class NeoForgeBorrowedToolManager {
             Selection selectedLoan = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(selected);
             if (selectedLoan != null && repairBucket(player, selectedLoan, held)) selection = selectedLoan;
         }
-        if (selection != null) deactivate(player, selection);
+        if (selection != null) {
+            deactivate(player, selection);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
+        }
     }
 
-    public static void depositToBeltSlot(ServerPlayer player, int beltSlot) { depositHeld(player); }
+    public static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+        Selection selection = findSelection(player, player.getInventory().getItem(player.getInventory().getSelectedSlot()));
+        if (selection == null) {
+            Selection selected = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(player.getInventory().getSelectedSlot());
+            ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
+            if (selected != null && repairBucket(player, selected, held)) selection = selected;
+        }
+        if (selection != null) {
+            deactivate(player, selection);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+        }
+    }
 
     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return null;
