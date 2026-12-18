@@ -1,31 +1,22 @@
 package com.universalutilitybelt.item;
 
 import com.universalutilitybelt.inventory.BeltInventory;
-import eu.pb4.trinkets.api.callback.TrinketCallback;
-import eu.pb4.trinkets.api.TrinketSlotAccess;
-import net.minecraft.core.Holder;
+import com.universalutilitybelt.UniversalUtilityBelt;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
-import eu.pb4.trinkets.api.TrinketInventory;
-import eu.pb4.trinkets.api.TrinketsApi;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 
-import java.util.List;
-import java.util.function.BiConsumer;
 
-/** A data-driven Trinkets Updated item with no stat modifiers. */
-public class UtilityBeltItem extends Item implements TrinketCallback {
+/** A utility belt whose core item behavior does not depend on an accessory API. */
+public class UtilityBeltItem extends Item {
     public static final int SLOT_COUNT = 9;
 
     public UtilityBeltItem(Properties properties) { super(properties); }
@@ -36,41 +27,16 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
         stack.set(net.minecraft.core.component.DataComponents.CONTAINER, inventory.toComponentContents());
     }
 
-    /** Right-click equips the belt into the Trinkets legs/belt slot when it is available. */
+    /** Equip through Trinkets when present; otherwise open the belt from inventory. */
     @Override
     public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer)) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+        if (AccessoryCompat.tryEquipBelt(serverPlayer, hand,
+                stack -> stack.getItem() instanceof UtilityBeltItem)) {
             return InteractionResult.SUCCESS;
         }
-
-        var attachment = TrinketsApi.getAttachment(serverPlayer);
-        if (attachment == null) return InteractionResult.PASS;
-        TrinketInventory beltInventory = attachment.getInventory("legs/belt");
-        if (beltInventory == null || beltInventory.getContainerSize() == 0
-                || !beltInventory.getItem(0).isEmpty()) {
-            return InteractionResult.PASS;
-        }
-
-        ItemStack held = serverPlayer.getItemInHand(hand);
-        if (held.isEmpty() || !(held.getItem() instanceof UtilityBeltItem)
-                || !beltInventory.canPlaceItem(0, held)) {
-            return InteractionResult.PASS;
-        }
-
-        ItemStack equipped = held.copy();
-        equipped.setCount(1);
-        beltInventory.setItem(0, equipped);
-        held.shrink(1);
-        serverPlayer.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
-        serverPlayer.getInventory().setChanged();
-        serverPlayer.containerMenu.broadcastChanges();
+        UniversalUtilityBelt.openBelt(serverPlayer);
         return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    public void forEachTrinketModifier(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier id,
-                                       BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
-        // The belt provides storage and tool selection, not attribute bonuses.
     }
 
     @Override

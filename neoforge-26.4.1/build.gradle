@@ -15,14 +15,6 @@ java {
     withSourcesJar()
 }
 
-repositories {
-    mavenCentral()
-    maven {
-        name = 'Nucleoid'
-        url = 'https://maven.nucleoid.xyz/releases'
-    }
-}
-
 neoForge {
     version = neo_version
 
@@ -41,11 +33,6 @@ neoForge {
             sourceSet sourceSets.main
         }
     }
-}
-
-dependencies {
-    // Trinkets Updated publishes a universal Fabric/NeoForge API jar for 26.4.
-    implementation "eu.pb4:trinkets:4.3.1+26.4"
 }
 
 tasks.withType(JavaCompile).configureEach {

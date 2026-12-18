@@ -1,8 +1,9 @@
 package com.universalutilitybelt;
 
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -26,18 +27,22 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     }
 
     public static ItemStack findBeltStack(Player player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0
-                    && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return slot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+            return equipped;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return stack;
         }
         return ItemStack.EMPTY;
+    }
+
+    public static void open(ServerPlayer player) {
+        ItemStack beltStack = findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (id, inventory, owner) -> new NeoForgeBeltMenu(id, inventory, beltStack),
+                Component.translatable("container.universalutilitybelt.belt")));
     }
 
     @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }

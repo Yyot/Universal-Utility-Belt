@@ -3,6 +3,7 @@ package com.universalutilitybelt;
 import static com.universalutilitybelt.BorrowedToolState.*;
 
 import com.universalutilitybelt.item.UtilityBeltItem;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
@@ -33,8 +34,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.entity.item.ItemEntity;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import com.mojang.serialization.Codec;
@@ -157,16 +156,10 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static BeltLocation findBelt(ServerPlayer player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) {
-                ItemStack stack = beltSlot.getItem(0);
-                if (stack.getItem() instanceof UtilityBeltItem) {
-                    // BeltInventory writes its container component directly to this stack.
-                    return new BeltLocation(stack, () -> {});
-                }
-            }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem) {
+            // BeltInventory writes its container component directly to this stack.
+            return new BeltLocation(equipped, () -> {});
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
@@ -175,7 +168,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         return null;
     }
 
-    private static void openBelt(ServerPlayer player) {
+    public static void openBelt(ServerPlayer player) {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
         BeltInventory inventory = new BeltInventory(location.stack(), location.update());
