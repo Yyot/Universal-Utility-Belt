@@ -276,6 +276,22 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
+        // Ordinary held tools/items can also be deposited directly into the
+        // empty radial slot. Validate again on the server; the client view may
+        // be stale or a forged payload may target an occupied/invalid slot.
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+        BeltLocation beltLocation = findBelt(player);
+        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
+        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
+        if (!beltInventory.getItem(beltSlot).isEmpty()
+                || !beltInventory.canPlaceItem(beltSlot, held)) return;
+
+        beltInventory.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
     }
 
     private static void depositHeldItem(ServerPlayer player) {
