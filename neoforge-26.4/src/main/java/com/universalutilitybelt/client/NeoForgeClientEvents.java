@@ -1,7 +1,10 @@
 package com.universalutilitybelt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.universalutilitybelt.NeoForgeContent;\nimport com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;\nimport net.minecraft.client.Minecraft;\nimport net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import com.universalutilitybelt.NeoForgeContent;
+import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.tags.BlockTags;
@@ -10,7 +13,6 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -28,7 +30,8 @@ public final class NeoForgeClientEvents {
     public static void register(IEventBus modBus) {
         SCREENS.registerScreen(NeoForgeContent.BELT_MENU, NeoForgeBeltScreen::new);
         SCREENS.register(modBus);
-        modBus.addListener(NeoForgeClientEvents::registerKeys);\n        modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
+        modBus.addListener(NeoForgeClientEvents::registerKeys);
+        modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
     }
