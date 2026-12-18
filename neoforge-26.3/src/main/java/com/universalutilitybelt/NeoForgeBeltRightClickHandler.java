@@ -52,6 +52,8 @@ public final class NeoForgeBeltRightClickHandler {
         if (slot < 0) return;
 
         ItemStack tool = belt.getItem(slot);
+        // Hoe actions are replayed client-side after the borrowed hoe reaches the hand.
+        if (tool.is(ItemTags.HOES)) return;
         InteractionResult result = tool.useOn(new UseOnContext(level, player, event.getHand(), tool, hit));
         if (result.consumesAction()) {
             belt.setItem(slot, tool.copy());
