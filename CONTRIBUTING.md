@@ -20,9 +20,14 @@
 2. Make the smallest coherent change and commit it with a descriptive message.
 3. Build/test the affected targets and inspect the complete diff.
 4. Open a pull request from the work branch into `review`. Include validation evidence and disclose anything not tested in game.
-5. Review the change on `review`. Once approved, promote `review` into `develop` with a pull request.
-6. Keep `review` aligned with `develop` after each promotion so it remains a clean staging branch for the next change.
-7. Promote a tested `develop` snapshot into `main` with a separate release pull request. Tag releases from `main`.
+5. Review the change on `review`. Once approved, promote `review` into `develop` with a pull request. Treat this as a promotion of the reviewed snapshot; do not include unreviewed work intentionally.
+6. After that promotion PR is merged, synchronize `review` with the updated `develop` using a separate pull request with `develop` as the source and `review` as the target. This is a merge-forward sync, not a reset.
+7. Review the sync PR's full diff. It must bring the newly promoted `develop` history into `review` without removing or rewriting other work already on `review`. Resolve any conflicts explicitly and inspect the result before merging.
+8. Merge the sync PR into `review` only after the diff is verified. If the sync PR would discard changes, unexpectedly alter files, or cannot be reconciled confidently, stop and investigate rather than forcing the branches into alignment.
+9. Start subsequent work branches from the latest `develop`, not from a stale local copy. Open their PRs into the synchronized `review` branch.
+10. Promote a tested `develop` snapshot into `main` with a separate release pull request. Tag releases from `main`.
+
+Never force-push, reset, or delete/recreate the shared `review` or `develop` branches to synchronize them. Do not use a direct push to make the branches appear aligned. The `develop` → `review` sync pull request is the normal, auditable synchronization mechanism. Do not start another promotion cycle until the previous `review` → `develop` promotion and its follow-up sync have been completed, unless the user explicitly chooses to manage parallel review work.
 
 Do not develop directly on `main`, `develop`, or `review`. Do not force-push shared branches.
 
