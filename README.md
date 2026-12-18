@@ -1,6 +1,6 @@
 # Universal Utility Belt
 
-<badge> BETA — WORK IN PROGRESS </badge>
+> **BETA — WORK IN PROGRESS**
 
 **This project is an unfinished beta build.** It is actively being developed and is not feature-complete or considered a stable release. Expect bugs, incomplete systems, balance changes, compatibility issues, and breaking changes. Back up worlds before testing and report issues with logs and reproduction steps.
 
