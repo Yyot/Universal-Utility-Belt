@@ -31,16 +31,13 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -139,11 +136,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
-        Registry.register(
-                BuiltInClientRegistries.MENU_SCREEN,
-                Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"),
-                (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
-        );
+        MenuScreens.register(UniversalUtilityBelt.BELT_MENU,
+                (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new);
         BeltClientConfig.load();
         enabled = BeltClientConfig.beltEnabled();
         // Add a compact belt-access icon inside the vanilla inventory panel,
@@ -163,17 +157,17 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
                     .build());
             ScreenMouseEvents.beforeMouseClick(screen).register((clickedScreen, event) -> {
-                if (event.isLeftMouse()
+                if (event.button() == 1
                         && event.x() >= buttonX && event.x() < buttonX + 18
                         && event.y() >= buttonY && event.y() < buttonY + 18) {
                     ClientPlayNetworking.send(new OpenBeltPayload());
                 }
             });
-            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
+            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics, mouseX, mouseY, tickProgress) -> {
                 if (client.player == null || findBelt(client) == null) return;
                 Identifier beltSprite = Identifier.fromNamespaceAndPath(
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
+                graphics.blit(RenderPipelines.GUI_TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
                         0, 0, 16, 16, 16, 16, 16, 16);
             });
         });
