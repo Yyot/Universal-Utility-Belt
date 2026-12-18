@@ -99,13 +99,20 @@ public class RadialMenuScreen extends Screen {
         lastNanos = now;
         float elapsed = (now - openNanos) / 1_000_000_000f;
 
-        // A pouch is shown if it holds something, or (while carrying a depositable item)
-        // so the player has an empty slot to drop it into.
+        // A pouch is shown if it holds something. While carrying a depositable item, exactly one
+        // extra pouch (the first empty slot) is also shown as the drop target, so the wheel grows
+        // by one pouch instead of revealing every empty slot.
+        int dropSlot = -1;
+        if (canDeposit(carried)) {
+            for (int i = 0; i < 8; i++) {
+                if (inventory.getItem(i).isEmpty()) { dropSlot = i; break; }
+            }
+        }
         boolean[] want = new boolean[8];
         int[] rank = new int[8];
         int count = 0;
         for (int i = 0; i < 8; i++) {
-            want[i] = !inventory.getItem(i).isEmpty() || canDeposit(carried);
+            want[i] = !inventory.getItem(i).isEmpty() || i == dropSlot;
             rank[i] = want[i] ? count++ : -1;
         }
 
