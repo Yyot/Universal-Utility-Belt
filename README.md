@@ -161,7 +161,7 @@ The project uses Gradle **9.9.4** and Fabric Loom. To build locally with Java 25
 ./gradlew build
 ```
 
-For a version-specific module, pass its project directory to Gradle, for example `./gradlew -p fabric-26.3 build` or `./gradlew -p fabric-26.4.1 build`. GitHub Actions builds each supported target independently with Java 25 and publishes the verified JAR as a workflow artifact.
+For a version-specific module, pass its project directory to Gradle, for example `./gradlew -p fabric-26.3 build`, `./gradlew -p fabric-26.4.1 build`, or `./gradlew -p neoforge-26.3 build`. GitHub Actions builds each supported target independently with Java 25 and publishes the verified JAR as a workflow artifact.
 
 ## Testing and support notes
 
