@@ -1,6 +1,6 @@
 # Universal Utility Belt
 
-An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+An equipment-based utility system for Minecraft Java 26.3, 26.4, and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
 
 ## Features
@@ -139,7 +139,7 @@ All 26.x targets require **Java 25**.
 
 | Minecraft | Loader | Project module | Notes |
 |---|---|---|---|
-| **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
+| **26.3** | Fabric 0.19.5+ | `fabric-26.3/` | Fabric API 0.169.4+26.3; Trinkets Updated 4.2.1+26.3; Mod Menu 21.0.3 (optional) |\n| **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
 | **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
 | **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
@@ -161,7 +161,7 @@ The project uses Gradle **9.9.4** and Fabric Loom. To build locally with Java 25
 ./gradlew build
 ```
 
-GitHub Actions also builds the project with Java 25 and publishes the built JAR as a workflow artifact.
+For a version-specific module, pass its project directory to Gradle, for example `./gradlew -p fabric-26.3 build` or `./gradlew -p fabric-26.4.1 build`. GitHub Actions builds each supported target independently with Java 25 and publishes the verified JAR as a workflow artifact.
 
 ## Testing and support notes
 
