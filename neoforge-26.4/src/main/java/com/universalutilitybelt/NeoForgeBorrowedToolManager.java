@@ -96,6 +96,14 @@ public final class NeoForgeBorrowedToolManager {
         Map<Integer, Selection> active = active(player);
         for (Selection existing : new ArrayList<>(active.values())) {
             if (existing.beltSlot() == beltSlot) {
+                if (automatic && NeoForgeNetwork.permanentSlotEnabled(player)) {
+                    if (existing.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) {
+                        NeoForgeNetwork.selectHotbarSlot(player, existing.hotbarSlot());
+                        return;
+                    }
+                    deactivate(player, existing);
+                    break;
+                }
                 deactivate(player, existing);
                 return;
             }
