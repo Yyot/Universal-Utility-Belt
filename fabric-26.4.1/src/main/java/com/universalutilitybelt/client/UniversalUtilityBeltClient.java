@@ -11,6 +11,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -161,7 +162,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 if (event.isLeftMouse()
                         && event.x() >= buttonX && event.x() < buttonX + 18
                         && event.y() >= buttonY && event.y() < buttonY + 18) {
-                    ClientPlayNetworking.send(new OpenBeltPayload());
+                    ItemStack carried = client.player == null
+                            ? ItemStack.EMPTY : client.player.containerMenu.getCarried();
+                    BeltInventory belt = findBelt(client);
+                    if (belt != null && belt.canAccept(carried)) {
+                        ClientPlayNetworking.send(new DepositCursorItemPayload());
+                    } else {
+                        ClientPlayNetworking.send(new OpenBeltPayload());
+                    }
                 }
             });
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
@@ -170,6 +178,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
                 graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
                         0, 0, 16, 16, 16, 16, 16, 16);
+                ItemStack carried = client.player.containerMenu.getCarried();
+                BeltInventory belt = findBelt(client);
+                if (belt != null && belt.canAccept(carried)) {
+                    graphics.text(client.font, Component.literal("+"),
+                            buttonX + 12, buttonY + 1, 0xFFFF55, true);
+                }
             });
         });
 
