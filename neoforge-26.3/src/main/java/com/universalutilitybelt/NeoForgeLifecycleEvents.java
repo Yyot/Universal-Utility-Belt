@@ -18,7 +18,7 @@ public final class NeoForgeLifecycleEvents {
     }
 
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) NeoForgeNetwork.returnBorrowedOnExit(player);
+        if (event.getEntity() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.returnAll(player);
     }
 
     public static void onServerStopping(ServerStoppingEvent event) {

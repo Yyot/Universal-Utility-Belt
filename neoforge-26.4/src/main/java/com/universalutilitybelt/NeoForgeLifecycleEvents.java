@@ -14,11 +14,11 @@ public final class NeoForgeLifecycleEvents {
     }
 
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.returnAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) NeoForgeNetwork.returnBorrowedOnExit(player);
     }
 
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) NeoForgeNetwork.returnBorrowedOnExit(player);
+        if (event.getEntity() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.returnAll(player);
     }
 
     public static void onServerStopping(ServerStoppingEvent event) {
