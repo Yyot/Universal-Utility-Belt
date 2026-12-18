@@ -50,9 +50,9 @@ public final class NeoForgeBorrowedToolManager {
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, UniversalUtilityBeltNeoForge.MOD_ID);
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<List<Selection>>> SAVED_SELECTIONS =
-            ATTACHMENTS.register("borrowed_items", () -> AttachmentType.builder(ArrayList<Selection>::new)
-                    .serialize(Selection.CODEC.listOf().fieldOf("selections")).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ArrayList<Selection>>> SAVED_SELECTIONS =
+            ATTACHMENTS.register("borrowed_items", () -> AttachmentType.builder((java.util.function.Supplier<ArrayList<Selection>>) ArrayList::new)
+                    .serialize(Selection.CODEC.listOf().xmap(ArrayList::new, list -> list).fieldOf("selections")).build());
 
     private NeoForgeBorrowedToolManager() {}
 
@@ -80,7 +80,7 @@ public final class NeoForgeBorrowedToolManager {
     }
 
     public static void restore(ServerPlayer player) {
-        List<Selection> saved = player.getExistingData(SAVED_SELECTIONS).orElse(List.of());
+        List<Selection> saved = player.getExistingData(SAVED_SELECTIONS).map(list -> (List<Selection>) list).orElse(List.of());
         if (saved.isEmpty()) return;
         for (Selection s : saved) {
             Selection restored = new Selection(s.beltSlot(), s.hotbarSlot(), s.borrowedItem(),
@@ -496,7 +496,7 @@ public final class NeoForgeBorrowedToolManager {
         ItemStack pickup = event.getItemEntity().getItem();
         routePickup(player, pickup);
         if (pickup.isEmpty()) {
-            event.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+            event.setCanPickup(net.minecraft.util.TriState.FALSE);
             event.getItemEntity().discard();
         }
     }
