@@ -71,7 +71,7 @@ public final class NeoForgeBorrowedToolManager {
             player.removeData(SAVED_SELECTIONS);
             return;
         }
-        List<Selection> saved = new ArrayList<>();
+        ArrayList<Selection> saved = new ArrayList<>();
         active.values().forEach(s -> saved.add(new Selection(s.beltSlot(), s.hotbarSlot(),
                 s.borrowedItem(), s.previousStack().copy(), s.automatic(), s.trackingId(), false)));
         pending.values().forEach(s -> saved.add(new Selection(s.beltSlot(), s.hotbarSlot(),
