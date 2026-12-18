@@ -4,9 +4,9 @@ license="MIT"
 
 [[mods]]
 modId="universalutilitybelt"
-version="1.1.0-neoforge.26.4.1"
-displayName="Universal Utility Belt (Beta)"
-description='''BETA / WORK IN PROGRESS: An unfinished equippable utility belt. Expect bugs, incomplete features, and breaking changes.'''
+version="0.1.0-alpha-neoforge.26.4.1"
+displayName="Universal Utility Belt (Alpha)"
+description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.'''
 
 [[dependencies.universalutilitybelt]]
 modId="neoforge"
