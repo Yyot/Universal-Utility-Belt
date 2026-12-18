@@ -1,0 +1,21 @@
+{
+  "item.universalutilitybelt.utility_belt": "Utility Belt",
+  "container.universalutilitybelt.belt": "Utility Belt",
+  "key.universalutilitybelt.open_belt": "Open Belt",
+  "key.universalutilitybelt.deposit_held": "Deposit Held Item",
+  "key.universalutilitybelt.radial_menu": "Radial Menu",
+  "tooltip.universalutilitybelt.empty": "Empty",
+  "tooltip.universalutilitybelt.contents": "%s item(s) stored",
+  "screen.universalutilitybelt.radial": "Utility Belt",
+  "screen.universalutilitybelt.radial_hint": "Click an item to equip it in your hand",
+  "key.universalutilitybelt.toggle_enabled": "Toggle Automation",
+  "key.universalutilitybelt.recover_cached": "Recover Cached",
+  "key.universalutilitybelt.open_settings": "Belt Settings",
+  "screen.universalutilitybelt.settings": "Utility Belt Settings",
+  "settings.universalutilitybelt.auto_return_on": "Auto Return: ON",
+  "settings.universalutilitybelt.auto_return_off": "Auto Return: OFF",
+  "settings.universalutilitybelt.auto_return_hint": "When enabled, automatically restore a borrowed belt item when you change hotbar slots.",
+  "mode.universalutilitybelt.enabled": "Utility Belt enabled",
+  "mode.universalutilitybelt.disabled": "Utility Belt disabled",
+  "key.category.universalutilitybelt.controls": "Universal Utility Belt"
+}

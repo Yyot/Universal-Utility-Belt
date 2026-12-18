@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="universalutilitybelt"
+version="1.1.0-neoforge.26.3"
+displayName="Universal Utility Belt"
+description='''An equippable utility belt with automatic tool selection and a radial menu for non-combat items.'''
+
+[[dependencies.universalutilitybelt]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0.119,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.universalutilitybelt]]
+modId="minecraft"
+type="required"
+versionRange="[26.3,26.4)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.universalutilitybelt]]
+modId="trinkets_updated"
+type="required"
+versionRange="[4.2.1,)"
+ordering="AFTER"
+side="BOTH"
