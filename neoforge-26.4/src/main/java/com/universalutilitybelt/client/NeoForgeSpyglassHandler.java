@@ -3,16 +3,22 @@ package com.universalutilitybelt.client;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.HitResult;
 
-/** Automatic belt spyglass activation while right-click is held at open sky. */
+/** Automatic spyglass selection with the same hold and projectile quiet periods as Fabric. */
 public final class NeoForgeSpyglassHandler {
     private static int holdTicks;
     private static int pendingSlot = -1;
     private static boolean useStarted;
     private static int pendingWaitTicks;
+    private static Item lastProjectileItem;
+    private static int lastProjectileCount = -1;
+    private static int projectileQuietTicks;
+    private static boolean projectileWasConsumed;
+    private static final int MIN_PROJECTILE_QUIET_TICKS = 20;
 
     private NeoForgeSpyglassHandler() {}
 
@@ -26,12 +32,73 @@ public final class NeoForgeSpyglassHandler {
         ItemStack mainHand = client.player.getMainHandItem();
 
         if (!NeoForgeClientEvents.powerEnabled() || !NeoForgeClientConfig.spyglass()) {
-            if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
-                useStarted = true;
+            clearProjectileState();
+            holdTicks = 0;
+            if (pendingSlot >= 0) {
+                if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                    useStarted = true;
+                    return;
+                }
+                if (mainHand.is(Items.SPYGLASS)) NeoForgeClientNetwork.toggleBeltSlot(pendingSlot, false);
+                clearPending();
+            }
+            return;
+        }
+
+        if (!useHeld) {
+            clearProjectileState();
+            holdTicks = 0;
+            if (pendingSlot >= 0) {
+                if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+                    useStarted = true;
+                    return;
+                }
+                if (mainHand.is(Items.SPYGLASS)) NeoForgeClientNetwork.toggleBeltSlot(pendingSlot, false);
+                clearPending();
+            }
+            return;
+        }
+
+        boolean holdingProjectile = isProjectile(mainHand);
+        if (holdingProjectile) {
+            Item projectileItem = mainHand.getItem();
+            int projectileCount = mainHand.getCount();
+            if (projectileItem != lastProjectileItem) {
+                lastProjectileItem = projectileItem;
+                lastProjectileCount = projectileCount;
+                projectileQuietTicks = 0;
+                projectileWasConsumed = false;
+            } else if (projectileCount != lastProjectileCount) {
+                lastProjectileCount = projectileCount;
+                projectileQuietTicks = 0;
+                projectileWasConsumed = true;
+            }
+        } else if (lastProjectileItem != null && lastProjectileCount > 0) {
+            projectileWasConsumed = true;
+        }
+
+        if (client.hitResult == null || client.hitResult.getType() != HitResult.Type.MISS) {
+            holdTicks = 0;
+            return;
+        }
+
+        if (holdingProjectile || lastProjectileItem != null) {
+            if (!projectileWasConsumed) {
                 holdTicks = 0;
                 return;
             }
-            returnIfSafe(mainHand);
+            projectileQuietTicks++;
+            int threshold = Math.max(NeoForgeClientConfig.spyglassDelayTicks(), MIN_PROJECTILE_QUIET_TICKS);
+            if (projectileQuietTicks < threshold) {
+                holdTicks = 0;
+                return;
+            }
+            holdTicks = NeoForgeClientConfig.spyglassDelayTicks();
+            clearProjectileState();
+        }
+
+        if ((client.player.isUsingItem() && !mainHand.is(Items.SPYGLASS))
+                || client.options.keyAttack.isDown() || NeoForgeAutoToolHandler.isSelectionPending()) {
             holdTicks = 0;
             return;
         }
@@ -46,37 +113,19 @@ public final class NeoForgeSpyglassHandler {
                 returnIfSafe(mainHand);
                 return;
             }
-            if (!mainHand.is(Items.SPYGLASS)) {
-                if (++pendingWaitTicks > 20) {
-                    pendingSlot = -1;
-                    useStarted = false;
-                    pendingWaitTicks = 0;
-                }
-                return;
-            }
-            pendingWaitTicks = 0;
-        }
-
-        if (!useHeld) {
-            holdTicks = 0;
-            if (pendingSlot >= 0 && !client.player.isUsingItem()) returnIfSafe(mainHand);
+            if (++pendingWaitTicks > 20) clearPending();
             return;
         }
 
-        if (client.player.isUsingItem() || client.options.keyAttack.isDown()
-                || isProjectile(mainHand) || client.hitResult == null
-                || client.hitResult.getType() != HitResult.Type.MISS) {
-            holdTicks = 0;
+        holdTicks++;
+        if (holdTicks < NeoForgeClientConfig.spyglassDelayTicks()) return;
+
+        if (client.player.isUsingItem() && mainHand.is(Items.SPYGLASS)) {
+            useStarted = true;
             return;
         }
 
-        if (pendingSlot >= 0) {
-            return;
-        }
-
-        if (++holdTicks < NeoForgeClientConfig.spyglassDelayTicks()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(
-                NeoForgeBeltMenu.findBeltStack(client.player));
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(NeoForgeBeltMenu.findBeltStack(client.player));
         for (int slot = 0; slot < belt.getContainerSize(); slot++) {
             if (belt.getItem(slot).is(Items.SPYGLASS)) {
                 pendingSlot = slot;
@@ -95,19 +144,29 @@ public final class NeoForgeSpyglassHandler {
     }
 
     private static void returnIfSafe(ItemStack mainHand) {
-        if (pendingSlot >= 0) {
+        if (pendingSlot >= 0 && mainHand.is(Items.SPYGLASS)) {
             NeoForgeClientNetwork.toggleBeltSlot(pendingSlot, false);
-            pendingSlot = -1;
-            pendingWaitTicks = 0;
-            useStarted = false;
+            clearPending();
             holdTicks = 0;
         }
     }
 
+    private static void clearPending() {
+        pendingSlot = -1;
+        pendingWaitTicks = 0;
+        useStarted = false;
+    }
+
+    private static void clearProjectileState() {
+        lastProjectileItem = null;
+        lastProjectileCount = -1;
+        projectileQuietTicks = 0;
+        projectileWasConsumed = false;
+    }
+
     private static void reset() {
         holdTicks = 0;
-        pendingSlot = -1;
-        useStarted = false;
-        pendingWaitTicks = 0;
+        clearPending();
+        clearProjectileState();
     }
 }
