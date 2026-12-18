@@ -178,7 +178,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-build-neoforge-26-4-1:
+  build-neoforge-26-4-1:
     runs-on: ubuntu-latest
 
     steps:
