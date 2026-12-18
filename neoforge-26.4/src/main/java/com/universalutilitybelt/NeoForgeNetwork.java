@@ -66,10 +66,8 @@ public final class NeoForgeNetwork {
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.recoverCached(player); });
         registrar.playToServer(NeoForgeDepositHeldPayload.TYPE, NeoForgeDepositHeldPayload.CODEC,
                 (payload, context) -> {
-                    if (context.player() instanceof ServerPlayer player) ItemStackLookup.depositHeld(player);
+                    if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.depositHeld(player);
                 });
-        registrar.playToServer(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC,
-                (payload, context) -> { if (context.player() instanceof ServerPlayer player && payload.slot() >= 0 && payload.slot() < 9) player.getInventory().setSelectedSlot(payload.slot()); });
         registrar.playToServer(NeoForgeToggleBeltSlotPayload.TYPE, NeoForgeToggleBeltSlotPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.toggle(player, payload.slot(), payload.takeWholeStack(), payload.automaticToolSelection());
