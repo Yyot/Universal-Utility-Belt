@@ -697,7 +697,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
 
-        // Detect an actual crop break at the position we were attacking.
+        // Detect an actual crop break at the position we were attacking, not just a target change.
         // Merely looking away from an intact crop must not start the delay.
         if (lastAttackedCropPos != null
                 && !(client.level.getBlockState(lastAttackedCropPos).getBlock() instanceof CropBlock)) {
