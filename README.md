@@ -1,6 +1,6 @@
 # Universal Utility Belt
 
-An equipment-based utility system for Minecraft Java 26.4. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
 
 ## Features
@@ -141,6 +141,7 @@ All 26.x targets require **Java 25**.
 |---|---|---|---|
 | **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
 | **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
+| **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
 | **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
 
