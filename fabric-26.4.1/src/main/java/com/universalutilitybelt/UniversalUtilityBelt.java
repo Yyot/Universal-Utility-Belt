@@ -854,6 +854,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    /** Return Auto Return-enabled loans on an explicit client hotbar-focus change. */
+    private static void returnBorrowedOnHotbarFocusChange(ServerPlayer player) {
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active == null || active.isEmpty()) return;
+        PermanentToolSlotSettings permanent = permanentToolSlot(player);
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+            if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+            if (autoReturnEnabled(player, selection.beltSlot())) deactivateBeltItem(player, selection);
+        }
+    }
+
     private static void clearActiveIfHotbarChanged(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
         if (active == null || active.isEmpty()) return;
@@ -946,7 +957,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     if (payload.slot() < 0) {
-                        clearActiveIfHotbarChanged(context.player());
+                        returnBorrowedOnHotbarFocusChange(context.player());
                     } else {
                         toggleActiveBeltItem(context.player(), payload.slot(), false, true);
                     }
