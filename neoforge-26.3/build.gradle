@@ -44,8 +44,7 @@ neoForge {
 }
 
 dependencies {
-    // Trinkets Updated publishes a universal Fabric/NeoForge API jar for 26.4.
-    implementation "eu.pb4:trinkets:4.3.1+26.4"
+    implementation "eu.pb4:trinkets:4.2.1+26.3"
 }
 
 tasks.withType(JavaCompile).configureEach {
