@@ -2,11 +2,21 @@ name: Build Universal Utility Belt
 
 on:
   push:
+    branches:
+      - main
+      - develop
   pull_request:
     branches:
+      - review
       - develop
       - main
   workflow_dispatch:
+
+# Keep only the newest run for a given branch or pull request.
+# A newer commit supersedes the older build for that same target.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -31,7 +41,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build Fabric mod
-        run: chmod +x gradlew && ./gradlew --no-daemon clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon clean build --stacktrace
 
       - name: Run Fabric packaging smoke tests
         run: python3 scripts/smoke_test_jar.py fabric build/libs
@@ -96,7 +106,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build Fabric 26.3 mod
-        run: chmod +x gradlew && ./gradlew --no-daemon -p fabric-26.3 clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon -p fabric-26.3 clean build --stacktrace
 
       - name: Run Fabric 26.3 packaging smoke tests
         run: python3 scripts/smoke_test_jar.py fabric fabric-26.3/build/libs
@@ -151,7 +161,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build Fabric 26.4.1 mod
-        run: chmod +x gradlew && ./gradlew --no-daemon -p fabric-26.4.1 clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon -p fabric-26.4.1 clean build --stacktrace
 
       - name: Run Fabric 26.4.1 packaging smoke tests
         run: python3 scripts/smoke_test_jar.py fabric fabric-26.4.1/build/libs
@@ -206,7 +216,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build NeoForge 26.3 mod
-        run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.3 clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon -p neoforge-26.3 clean build --stacktrace
 
       - name: Run NeoForge 26.3 packaging smoke tests
         run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.3/build/libs
@@ -261,7 +271,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build NeoForge 26.4 mod
-        run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.4 clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon -p neoforge-26.4 clean build --stacktrace
 
       - name: Run NeoForge 26.4 packaging smoke tests
         run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.4/build/libs
@@ -316,7 +326,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build NeoForge 26.4.1 mod
-        run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.4.1 clean build --stacktrace
+        run: chmod +x gradlew && bash scripts/gradle_retry.sh ./gradlew --no-daemon -p neoforge-26.4.1 clean build --stacktrace
 
       - name: Run NeoForge 26.4.1 packaging smoke tests
         run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.4.1/build/libs
