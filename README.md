@@ -166,6 +166,8 @@ GitHub Actions also builds the project with Java 25 and publishes the built JAR 
 
 ## Testing and support notes
 
+GitHub Actions runs packaging smoke tests on every Fabric and NeoForge target. They validate JAR integrity, loader metadata, required entrypoint classes, belt/radial assets, and core recipe/tag JSON. These are fast artifact checks, not a substitute for launching Minecraft and testing gameplay.
+
 A successful Gradle or GitHub Actions build confirms compilation and packaging; it does not by itself confirm every interaction in a live game. In-game verification should cover item persistence, borrowing and return behavior, bucket/map transformations, right-click priority, inventory-full handling, death/reconnect recovery, multiplayer synchronization, and model alignment with different player models, animations, and resource packs.
 
 Known compatibility boundaries:

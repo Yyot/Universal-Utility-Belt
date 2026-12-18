@@ -33,6 +33,9 @@ jobs:
       - name: Build Fabric mod
         run: chmod +x gradlew && ./gradlew --no-daemon clean build --stacktrace
 
+      - name: Run Fabric packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py fabric build/libs
+
       - name: Verify and prepare Fabric release files
         shell: bash
         run: |
@@ -95,6 +98,9 @@ jobs:
       - name: Build Fabric 26.3 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p fabric-26.3 clean build --stacktrace
 
+      - name: Run Fabric 26.3 packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py fabric fabric-26.3/build/libs
+
       - name: Verify and upload Fabric 26.3 JAR
         shell: bash
         run: |
@@ -146,6 +152,9 @@ jobs:
 
       - name: Build Fabric 26.4.1 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p fabric-26.4.1 clean build --stacktrace
+
+      - name: Run Fabric 26.4.1 packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py fabric fabric-26.4.1/build/libs
 
       - name: Verify and upload Fabric 26.4.1 JAR
         shell: bash
@@ -199,6 +208,9 @@ jobs:
       - name: Build NeoForge 26.3 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.3 clean build --stacktrace
 
+      - name: Run NeoForge 26.3 packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.3/build/libs
+
       - name: Verify and upload NeoForge 26.3 JAR
         shell: bash
         run: |
@@ -251,6 +263,9 @@ jobs:
       - name: Build NeoForge 26.4 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.4 clean build --stacktrace
 
+      - name: Run NeoForge 26.4 packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.4/build/libs
+
       - name: Verify and upload NeoForge 26.4 JAR
         shell: bash
         run: |
@@ -302,6 +317,9 @@ jobs:
 
       - name: Build NeoForge 26.4.1 mod
         run: chmod +x gradlew && ./gradlew --no-daemon -p neoforge-26.4.1 clean build --stacktrace
+
+      - name: Run NeoForge 26.4.1 packaging smoke tests
+        run: python3 scripts/smoke_test_jar.py neoforge neoforge-26.4.1/build/libs
 
       - name: Verify and upload NeoForge 26.4.1 JAR
         shell: bash
