@@ -5,60 +5,73 @@ import com.universalutilitybelt.NeoForgeBeltMenu;
 import com.universalutilitybelt.NeoForgeContent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 
-import java.util.Locale;
-
-/**
- * NeoForge implementation of the finalized Fabric settings screen.
- * Layout, labels, control order, sizing, and interaction rules intentionally
- * mirror Fabric; only loader-specific config/network calls differ.
- */
 public final class NeoForgeBeltSettingsScreen extends Screen {
     private final Screen parent;
-
-    public NeoForgeBeltSettingsScreen() {
-        this(null);
-    }
+    private NeoForgeBeltInventory beltInventory;
 
     public NeoForgeBeltSettingsScreen(Screen parent) {
         super(Component.translatable("screen.universalutilitybelt.settings"));
         this.parent = parent;
     }
 
+    private static final int ON_TEXT = 0x55FF55;
+    private static final int OFF_TEXT = 0xFF5555;
+    private static final int VALUE_TEXT = 0xFFFF55;
+    private static final int STANDARD_TEXT = 0xFFFFFF;
+    private static final int MUTED_TEXT = 0xAAAAAA;
+    private static final int HEADER_TEXT = 0xFFAA00;
+
+    private Component stateLabel(String name, boolean enabled) {
+        return Component.literal(name + ": ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(enabled ? "ON" : "OFF")
+                        .withStyle(style -> style.withColor(enabled ? ON_TEXT : OFF_TEXT)));
+    }
     private Component powerLabel() {
         return Component.literal("⏻").withStyle(style ->
-                style.withColor(NeoForgeClientConfig.beltEnabled() ? 0xFFFFFF : 0xFF5555));
+                style.withColor(NeoForgeClientConfig.beltEnabled() ? ON_TEXT : OFF_TEXT));
     }
-    private Component toolUseLabel() { return Component.literal("Tool Use: " + (NeoForgeClientConfig.beltToolUse() ? "ON" : "OFF")); }
-    private Component spyglassLabel() { return Component.literal("Spyglass: " + (NeoForgeClientConfig.spyglass() ? "ON" : "OFF")); }
-    private Component dirtToolLabel() { return Component.literal(NeoForgeClientConfig.dirtRightClickShovel() ? "Dirt: Shovel" : "Dirt: Hoe"); }
-    private Component permanentToolLabel() { return Component.literal("Permanent Tool: " + (NeoForgeClientConfig.permanentToolSlotEnabled() ? "ON" : "OFF")); }
-    private Component permanentSlotLabel() { return Component.literal("Hotbar Slot: " + (NeoForgeClientConfig.permanentToolSlot() + 1)); }
-    private Component spyglassDelayLabel() {
-        return Component.literal(String.format(Locale.ROOT, "Spyglass Delay: %.1fs", NeoForgeClientConfig.spyglassDelayTicks() / 20.0));
+    private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", NeoForgeClientConfig.beltToolUse()); }
+    private Component spyglassLabel() { return stateLabel("Spyglass", NeoForgeClientConfig.spyglass()); }
+    private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", NeoForgeClientConfig.protectGrowingCrops()); }
+    private Component permanentToolLabel() { return stateLabel("Permanent Tool", NeoForgeClientConfig.permanentToolSlotEnabled()); }
+    private Component dirtToolLabel() {
+        boolean shovel = NeoForgeClientConfig.dirtRightClickShovel();
+        return Component.literal("Dirt Tool: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal("Shovel").withStyle(style ->
+                        style.withColor(shovel ? VALUE_TEXT : STANDARD_TEXT)))
+                .append(Component.literal(" / ").withStyle(style -> style.withColor(STANDARD_TEXT)))
+                .append(Component.literal("Hoe").withStyle(style ->
+                        style.withColor(shovel ? STANDARD_TEXT : VALUE_TEXT)));
     }
-
+    private Component permanentSlotLabel() {
+        return Component.literal("Hotbar Slot: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(String.valueOf(NeoForgeClientConfig.permanentToolSlot() + 1))
+                        .withStyle(style -> style.withColor(VALUE_TEXT)));
+    }
+    private static Component spyglassDelayLabel() {
+        return Component.literal("Spyglass Hold Delay: ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(String.format(java.util.Locale.ROOT, "%.1fs",
+                        NeoForgeClientConfig.spyglassDelayTicks() / 20.0))
+                        .withStyle(style -> style.withColor(VALUE_TEXT)));
+    }
     private void sendUseOptions() {
-        if (Minecraft.getInstance().player != null) {
-            NeoForgeClientNetwork.setUseOptions(NeoForgeClientConfig.beltToolUse(),
-                    NeoForgeClientConfig.spyglass(), NeoForgeClientConfig.dirtRightClickShovel());
-        }
+        if (Minecraft.getInstance().player != null)
+            NeoForgeClientNetwork.setUseOptions(NeoForgeClientConfig.beltToolUse(), NeoForgeClientConfig.spyglass(), NeoForgeClientConfig.dirtRightClickShovel());
     }
 
     private void sendPermanentToolSettings() {
-        if (Minecraft.getInstance().player != null) {
-            NeoForgeClientNetwork.setPermanentToolSlot(
-                    NeoForgeClientConfig.permanentToolSlotEnabled(), NeoForgeClientConfig.permanentToolSlot());
-        }
+        if (Minecraft.getInstance().player != null)
+            NeoForgeClientNetwork.setPermanentToolSlot(NeoForgeClientConfig.permanentToolSlotEnabled(), NeoForgeClientConfig.permanentToolSlot());
     }
 
     private boolean canClearHotbarSlot(int slot) {
@@ -71,7 +84,9 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
         if (stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS)
                 || stack.is(ItemTags.HOES) || stack.is(Items.SHEARS) || stack.is(Items.BRUSH)) return true;
 
-        // Match the server's whole-stack relocation rules before protecting a slot.
+        // Keep this preflight in sync with the server's whole-stack relocation:
+        // main-inventory empty/merge slots first, then an empty unreserved hotbar
+        // slot. Never count a borrowed slot or the slot being protected.
         for (int i = 9; i < 36; i++) {
             ItemStack target = inventory.getItem(i);
             if (target.isEmpty() || (ItemStack.isSameItemSameComponents(target, stack)
@@ -95,17 +110,30 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
                 "Can't enable Permanent Tool Slot: make room in your inventory first."));
     }
 
-    private Component slotLabel(int slot, ItemStack stack) {
-        if (stack.isEmpty()) return Component.literal((slot + 1) + ". Empty");
+    private Component slotLabel(int slot, ItemStack stack, int maxTextWidth) {
+        String item = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
+        String prefix = (slot + 1) + "  ";
         String status = NeoForgeClientConfig.autoReturn(slot) ? "ON" : "OFF";
-        return Component.literal((slot + 1) + ". " + stack.getHoverName().getString() + " — Auto Return: " + status);
+        while (!item.isEmpty() && font.width(prefix + item + "  " + status) > maxTextWidth) {
+            item = item.substring(0, item.length() - 1);
+        }
+        if (item.length() < (stack.isEmpty() ? 5 : stack.getHoverName().getString().length())) {
+            while (!item.isEmpty() && font.width(prefix + item + "…" + "  " + status) > maxTextWidth)
+                item = item.substring(0, item.length() - 1);
+            item += "…";
+        }
+        return Component.literal(prefix + item + "  ").withStyle(style -> style.withColor(STANDARD_TEXT))
+                .append(Component.literal(status).withStyle(style ->
+                        style.withColor(NeoForgeClientConfig.autoReturn(slot) ? ON_TEXT : OFF_TEXT)));
     }
 
     @Override
     protected void init() {
+        ItemStack beltStack = Minecraft.getInstance().player == null ? ItemStack.EMPTY
+                : NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);
+        beltInventory = beltStack.isEmpty() ? null : new NeoForgeBeltInventory(beltStack);
+
         int center = width / 2;
-        int startY = Math.max(122, height / 2 - 82);
-        int rowStep = Math.min(18, (height - startY - 24) / 9);
         int settingGap = 3;
         int powerWidth = 22;
         int settingWidth = Math.min(90, Math.max(64, (width - 24 - powerWidth - settingGap * 3) / 3));
@@ -115,7 +143,12 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(powerLabel(), b -> {
             NeoForgeClientEvents.setPowerEnabled(!NeoForgeClientConfig.beltEnabled());
             b.setMessage(powerLabel());
-        }).bounds(settingStart, 55, powerWidth, 20).build());
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.literal("Power: " + (NeoForgeClientConfig.beltEnabled() ? "ON" : "OFF"))));
+        }).bounds(settingStart, 55, powerWidth, 20).tooltip(
+                net.minecraft.client.gui.components.Tooltip.create(
+                        Component.literal("Power: " + (NeoForgeClientConfig.beltEnabled() ? "ON" : "OFF"))))
+                .build());
 
         int togglesStart = settingStart + powerWidth + settingGap;
         addRenderableWidget(Button.builder(toolUseLabel(), b -> {
@@ -138,7 +171,9 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
 
         addRenderableWidget(new AbstractSliderButton(center - 100, 76, 200, 18,
                 spyglassDelayLabel(), NeoForgeClientConfig.spyglassDelayTicks() / 40.0) {
-            @Override protected void updateMessage() { setMessage(spyglassDelayLabel()); }
+            @Override protected void updateMessage() {
+                setMessage(spyglassDelayLabel());
+            }
             @Override protected void applyValue() {
                 NeoForgeClientConfig.setSpyglassDelayTicks((int) Math.round(value * 40.0));
                 updateMessage();
@@ -167,34 +202,53 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
             b.setMessage(permanentSlotLabel());
         }).bounds(center + 28, 98, 117, 20).build());
 
-        ItemStack beltStack = Minecraft.getInstance().player == null ? ItemStack.EMPTY
-                : NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);
-        NeoForgeBeltInventory beltInventory = new NeoForgeBeltInventory(beltStack);
+        addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
+            NeoForgeClientConfig.setProtectGrowingCrops(!NeoForgeClientConfig.protectGrowingCrops());
+            b.setMessage(cropProtectionLabel());
+        }).bounds(center - 90, 122, 180, 18).build());
+
+        int gridWidth = Math.min(450, width - 32);
+        int gridGap = 4;
+        int gridButtonWidth = (gridWidth - gridGap * 2) / 3;
+        int gridStartX = center - gridWidth / 2;
+        int gridStartY = 148;
+        int gridRowStep = 24;
+
         for (int i = 0; i < 9; i++) {
             final int slot = i;
-            ItemStack stack = beltInventory.getItem(i).copy();
-            Button button = addRenderableWidget(Button.builder(slotLabel(slot, stack), b -> {
+            int column = i % 3;
+            int row = i / 3;
+            ItemStack stack = beltInventory == null ? ItemStack.EMPTY : beltInventory.getItem(i).copy();
+            Button button = addRenderableWidget(Button.builder(slotLabel(slot, stack, gridButtonWidth - 12), b -> {
                 boolean enabled = !NeoForgeClientConfig.autoReturn(slot);
                 NeoForgeClientConfig.setAutoReturn(slot, enabled);
                 if (Minecraft.getInstance().player != null)
                     NeoForgeClientNetwork.setAutoReturn(slot, enabled);
-                b.setMessage(slotLabel(slot, stack));
-            }).bounds(center - 145, startY + i * rowStep, 290, rowStep - 1).build());
-            button.active = !stack.isEmpty();
+                b.setMessage(slotLabel(slot, stack, gridButtonWidth - 12));
+            }).bounds(gridStartX + column * (gridButtonWidth + gridGap),
+                    gridStartY + row * gridRowStep, gridButtonWidth, 20).build());
+            // From Mod Menu there is no live belt inventory to inspect; keep all
+            // per-slot options configurable even when the player is not wearing the belt.
+            button.active = beltInventory == null || !stack.isEmpty();
         }
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
                 b -> Minecraft.getInstance().gui.setScreen(parent))
-                .bounds(center - 100, startY + 9 * rowStep + 2, 200, 20).build());
+                .bounds(center - 100, gridStartY + 3 * gridRowStep + 4, 200, 20).build());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
-        graphics.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
-        Component hint = Component.literal("Power off to pause belt automation while building. Configure automatic tools, right-click tools, spyglass, and Auto Return below.");
-        graphics.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        Component title = Component.translatable("screen.universalutilitybelt.settings")
+                .withStyle(style -> style.withColor(HEADER_TEXT));
+        g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
+        Component hint = Component.literal(
+                "Power, tool settings, and Auto Return controls. Enabled options are yellow.")
+                .withStyle(style -> style.withColor(MUTED_TEXT));
+        g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
     }
 
-    @Override public boolean isPauseScreen() { return false; }
+    @Override
+    public boolean isPauseScreen() { return false; }
 }

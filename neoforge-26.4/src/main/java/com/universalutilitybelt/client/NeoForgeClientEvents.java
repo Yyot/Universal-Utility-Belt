@@ -4,6 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +30,7 @@ public final class NeoForgeClientEvents {
         SCREENS.register(modBus);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
+        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
     }
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
@@ -32,10 +39,31 @@ public final class NeoForgeClientEvents {
     public static boolean togglePowerKeyDown() { return TOGGLE_POWER != null && TOGGLE_POWER.consumeClick(); }
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
-    public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen()); }
+    public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
     public static void togglePower() { setPowerEnabled(!powerEnabled()); }
+
+
+    private static void onAttackInput(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack() || !NeoForgeClientConfig.protectGrowingCrops()) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || client.player.isSpectator()) return;
+        if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        if (isImmatureCrop(client.level.getBlockState(hit.getBlockPos()))) event.setCanceled(true);
+    }
+
+    private static boolean isImmatureCrop(BlockState state) {
+        if (!state.is(BlockTags.CROPS)) return false;
+        for (var property : state.getProperties()) {
+            if (property instanceof IntegerProperty age && "age".equals(age.getName())) {
+                int currentAge = state.getValue(age);
+                int maxAge = age.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(currentAge);
+                return currentAge < maxAge;
+            }
+        }
+        return false;
+    }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         KeyMapping.Category category = KeyMapping.Category.register(

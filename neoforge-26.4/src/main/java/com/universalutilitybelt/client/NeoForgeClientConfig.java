@@ -15,6 +15,7 @@ public final class NeoForgeClientConfig {
     private static boolean beltToolUse = true;
     private static boolean spyglass = true;
     private static boolean dirtRightClickShovel;
+    private static boolean protectGrowingCrops;
     private static boolean permanentToolSlotEnabled;
     private static int permanentToolSlot = 8;
     private static int spyglassDelayTicks = 8;
@@ -35,6 +36,7 @@ public final class NeoForgeClientConfig {
             beltToolUse = Boolean.parseBoolean(p.getProperty("beltToolUse", "true"));
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
+            protectGrowingCrops = Boolean.parseBoolean(p.getProperty("protectGrowingCrops", "false"));
             permanentToolSlotEnabled = Boolean.parseBoolean(p.getProperty("permanentToolSlotEnabled", "false"));
             permanentToolSlot = clamp(parseInt(p.getProperty("permanentToolSlot"), 8), 0, 8);
             spyglassDelayTicks = clamp(parseInt(p.getProperty("spyglassDelayTicks"), 8), 0, 40);
@@ -54,6 +56,7 @@ public final class NeoForgeClientConfig {
         p.setProperty("beltToolUse", Boolean.toString(beltToolUse));
         p.setProperty("spyglass", Boolean.toString(spyglass));
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
+        p.setProperty("protectGrowingCrops", Boolean.toString(protectGrowingCrops));
         p.setProperty("permanentToolSlotEnabled", Boolean.toString(permanentToolSlotEnabled));
         p.setProperty("permanentToolSlot", Integer.toString(permanentToolSlot));
         p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
@@ -71,6 +74,7 @@ public final class NeoForgeClientConfig {
     public static boolean beltToolUse() { load(); return beltToolUse; }
     public static boolean spyglass() { load(); return spyglass; }
     public static boolean dirtRightClickShovel() { load(); return dirtRightClickShovel; }
+    public static boolean protectGrowingCrops() { load(); return protectGrowingCrops; }
     public static boolean permanentToolSlotEnabled() { load(); return permanentToolSlotEnabled; }
     public static int permanentToolSlot() { load(); return permanentToolSlot; }
     public static int spyglassDelayTicks() { load(); return spyglassDelayTicks; }
@@ -78,6 +82,7 @@ public final class NeoForgeClientConfig {
     public static void setBeltToolUse(boolean v) { load(); beltToolUse=v; save(); }
     public static void setSpyglass(boolean v) { load(); spyglass=v; save(); }
     public static void setDirtRightClickShovel(boolean v) { load(); dirtRightClickShovel=v; save(); }
+    public static void setProtectGrowingCrops(boolean v) { load(); protectGrowingCrops=v; save(); }
     public static void setPermanentToolSlotEnabled(boolean v) { load(); permanentToolSlotEnabled=v; save(); }
     public static void setPermanentToolSlot(int v) { load(); permanentToolSlot=clamp(v,0,8); save(); }
     public static void setSpyglassDelayTicks(int v) { load(); spyglassDelayTicks=clamp(v,0,40); save(); }
