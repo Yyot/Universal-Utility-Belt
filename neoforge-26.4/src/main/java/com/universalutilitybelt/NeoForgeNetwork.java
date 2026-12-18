@@ -30,6 +30,7 @@ public final class NeoForgeNetwork {
     }
     public static boolean permanentSlotEnabled(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false, 8)).enabled(); }
     public static int permanentSlotIndex(ServerPlayer player) { return PERMANENT_SLOT.getOrDefault(player.getUUID(), new PermanentSlot(false, 8)).slot(); }
+    public static void storePermanentSlot(ServerPlayer player, boolean enabled, int slot) { PERMANENT_SLOT.put(player.getUUID(), new PermanentSlot(enabled, Math.max(0, Math.min(8, slot)))); }
     public static void selectHotbarSlot(ServerPlayer player, int slot) {
         player.getInventory().setSelectedSlot(slot);
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new NeoForgeSelectHotbarSlotPayload(slot));
@@ -87,7 +88,7 @@ public final class NeoForgeNetwork {
                 }});
         registrar.playToServer(NeoForgePermanentSlotPayload.TYPE, NeoForgePermanentSlotPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player)
-                    PERMANENT_SLOT.put(player.getUUID(), new PermanentSlot(payload.enabled(), Math.max(0, Math.min(8,payload.slot())))); });
+                    NeoForgeBorrowedToolManager.configurePermanentSlot(player, payload.enabled(), payload.slot()); });
         registrar.playToServer(NeoForgeTogglePowerPayload.TYPE, NeoForgeTogglePowerPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) POWER.put(player.getUUID(), payload.enabled());

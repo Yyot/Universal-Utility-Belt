@@ -52,7 +52,7 @@ public final class NeoForgeBorrowedToolManager {
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, UniversalUtilityBeltNeoForge.MOD_ID);
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ArrayList<Selection>>> SAVED_SELECTIONS =
             ATTACHMENTS.register("borrowed_items", () -> AttachmentType.builder((java.util.function.Supplier<ArrayList<Selection>>) ArrayList::new)
-                    .serialize(Selection.CODEC.listOf().xmap(ArrayList::new, list -> list).fieldOf("selections")).build());
+                    .serialize(Selection.CODEC.listOf().xmap(ArrayList::new, list -> list).fieldOf("selections")).copyOnDeath().build());
 
     private NeoForgeBorrowedToolManager() {}
 
@@ -213,6 +213,43 @@ public final class NeoForgeBorrowedToolManager {
         if (stack.isEmpty()) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.copyTag().getString(TRACKING_KEY).orElse("").isEmpty();
+    }
+
+    public static void configurePermanentSlot(ServerPlayer player, boolean enabled, int slot) {
+        if (slot < 0 || slot >= 9) return;
+        boolean oldEnabled = NeoForgeNetwork.permanentSlotEnabled(player);
+        int oldSlot = NeoForgeNetwork.permanentSlotIndex(player);
+        if (oldEnabled && (!enabled || oldSlot != slot)) {
+            Selection active = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(oldSlot);
+            if (active != null) deactivate(player, active);
+        }
+        if (enabled) {
+            ItemStack occupying = player.getInventory().getItem(slot);
+            Selection borrowed = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(slot);
+            if (!occupying.isEmpty() && borrowed == null && !isToolStack(occupying)) {
+                if (occupying.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
+                        || !moveToMainInventory(player, occupying.copy(), slot)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "Permanent Tool Slot not enabled: clear hotbar slot " + (slot + 1) + " or make room in your inventory."), true);
+                    return;
+                }
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+        }
+        NeoForgeNetwork.storePermanentSlot(player, enabled, slot);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        if (enabled && (!oldEnabled || oldSlot != slot))
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Permanent Tool Slot enabled: hotbar slot " + (slot + 1) + "."), true);
+    }
+
+    private static boolean isToolStack(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(net.minecraft.tags.ItemTags.AXES)
+                || stack.is(net.minecraft.tags.ItemTags.PICKAXES)
+                || stack.is(net.minecraft.tags.ItemTags.SHOVELS)
+                || stack.is(net.minecraft.tags.ItemTags.HOES)
+                || stack.is(Items.SHEARS) || stack.is(Items.BRUSH));
     }
 
     public static void returnBorrowed(ServerPlayer player, boolean force) {
