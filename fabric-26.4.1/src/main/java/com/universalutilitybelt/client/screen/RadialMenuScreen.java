@@ -195,9 +195,6 @@ public class RadialMenuScreen extends Screen {
                 graphics.item(stack, x + 11, y + 13);
                 graphics.itemDecorations(this.font, stack, x + 11, y + 13);
             }
-            // Slot numbers match the belt screen, left to right: 1 to 9.
-            graphics.fill(x + 2, y + 2, x + 11, y + 12, 0xB0201008);
-            graphics.text(this.font, Component.literal(String.valueOf(i + 1)), x + 4, y + 3, 0xFFFFFFFF, true);
         }
 
         // Keep the screen's translatable title for accessibility; render the branded radial header separately.
