@@ -48,7 +48,7 @@ public final class NeoForgeClientTickEvents {
             }
         }
         NeoForgeBeltToolUseHandler.tick(Minecraft.getInstance());
-        NeoForgeAutoToolHandler.tick(Minecraft.getInstance());
         NeoForgeSpyglassHandler.tick(Minecraft.getInstance());
+        NeoForgeAutoToolHandler.tick(Minecraft.getInstance());
     }
 }
