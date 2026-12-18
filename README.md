@@ -135,15 +135,16 @@ The API is client-side and optional. Integrations should check that the mod is i
 
 ## Requirements
 
-This repository currently contains the Fabric implementation.
+All 26.x targets require **Java 25**.
 
-- Minecraft Java **26.4**
-- Java **25**
-- Fabric Loader **0.20.1+**
-- Fabric API **0.169.3+26.4**
-- Trinkets Updated **4.3.1+26.4** (required)
-- Mod Menu **22.0.0-rc.1** (optional configuration integration)
-- Cloth Config is not required by the current implementation.
+| Minecraft | Loader | Project module | Notes |
+|---|---|---|---|
+| **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
+| **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
+| **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
+| **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
+
+Mod Menu 22.0.0-rc.1 is an optional configuration integration for the Fabric build. Loader-specific JARs are not interchangeable. NeoForge 26.4 and 26.4.1 currently use beta NeoForge builds.
 
 ## Build
 
