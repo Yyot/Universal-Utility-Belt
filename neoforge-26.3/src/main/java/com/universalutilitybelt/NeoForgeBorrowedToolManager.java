@@ -166,6 +166,24 @@ public final class NeoForgeBorrowedToolManager {
         if (selection != null) {
             deactivate(player, selection);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Tool returned to the belt."), true);
+            return;
+        }
+
+        // Match Fabric's G-key behavior: deposit into the first valid empty slot.
+        // BeltInventory remains the authority for item acceptance; do not broaden its rules.
+        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        for (int slot = 0; slot < belt.getContainerSize(); slot++) {
+            if (!belt.getItem(slot).isEmpty() || !belt.canPlaceItem(slot, held)) continue;
+            belt.setItem(slot, held.copy());
+            player.getInventory().setItem(selected, ItemStack.EMPTY);
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Item deposited into belt slot " + (slot + 1) + "."), true);
+            return;
         }
     }
 
@@ -313,6 +331,18 @@ public final class NeoForgeBorrowedToolManager {
         if (selections == null) return;
         for (Selection selection : new ArrayList<>(selections.values())) {
             if (force || NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot())) deactivate(player, selection);
+        }
+    }
+
+    /** Returns Auto Return-enabled loans when automatic tool mode is re-enabled. */
+    public static void returnBorrowedOnHotbarFocusChange(ServerPlayer player) {
+        Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+        if (selections == null) return;
+        for (Selection selection : new ArrayList<>(selections.values())) {
+            boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
+                    && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player);
+            if (!permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
+                deactivate(player, selection);
         }
     }
 

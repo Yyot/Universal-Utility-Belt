@@ -128,8 +128,12 @@ public final class NeoForgeNetwork {
                 });
         registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
                 (payload, context) -> {
-                    if (context.player() instanceof ServerPlayer player)
-                        CLIENT_OPTIONS.put(player.getUUID(), new ClientOptions(payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel()));
+                    if (context.player() instanceof ServerPlayer player) {
+                        ClientOptions previous = CLIENT_OPTIONS.put(player.getUUID(),
+                                new ClientOptions(payload.beltToolUse(), payload.spyglass(), payload.dirtRightClickShovel()));
+                        if (previous != null && !previous.beltToolUse() && payload.beltToolUse())
+                            NeoForgeBorrowedToolManager.returnBorrowedOnHotbarFocusChange(player);
+                    }
                 });
         registrar.playToServer(NeoForgeAutoReturnPayload.TYPE, NeoForgeAutoReturnPayload.CODEC,
                 (payload, context) -> {
