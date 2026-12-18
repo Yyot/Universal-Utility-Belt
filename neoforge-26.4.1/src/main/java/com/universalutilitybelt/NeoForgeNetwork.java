@@ -102,6 +102,11 @@ public final class NeoForgeNetwork {
                     if (context.player() instanceof ServerPlayer player)
                         NeoForgeBorrowedToolManager.toggle(player, payload.slot(), payload.takeWholeStack(), payload.automaticToolSelection());
                 });
+        registrar.playToServer(NeoForgeReturnAutomaticToolsPayload.TYPE, NeoForgeReturnAutomaticToolsPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player)
+                        NeoForgeBorrowedToolManager.returnAutomaticTools(player);
+                });
         registrar.playToServer(NeoForgeReturnBorrowedPayload.TYPE, NeoForgeReturnBorrowedPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player)

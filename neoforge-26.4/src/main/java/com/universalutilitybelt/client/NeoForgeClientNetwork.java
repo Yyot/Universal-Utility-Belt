@@ -29,6 +29,7 @@ public final class NeoForgeClientNetwork {
     public static void toggleBeltSlot(int slot, boolean wholeStack, boolean automatic) {
         ClientPacketDistributor.sendToServer(new NeoForgeToggleBeltSlotPayload(slot, wholeStack, automatic));
     }
+    public static void returnAutomaticTools() { ClientPacketDistributor.sendToServer(new com.universalutilitybelt.NeoForgeReturnAutomaticToolsPayload()); }
     public static void returnBorrowed() { ClientPacketDistributor.sendToServer(new NeoForgeReturnBorrowedPayload(false)); }
     public static void forceReturnBorrowed() { ClientPacketDistributor.sendToServer(new NeoForgeReturnBorrowedPayload(true)); }
     public static void setPowerEnabled(boolean enabled) { ClientPacketDistributor.sendToServer(new NeoForgeTogglePowerPayload(enabled)); }

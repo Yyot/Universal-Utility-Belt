@@ -298,6 +298,16 @@ public final class NeoForgeBorrowedToolManager {
                 || stack.is(Items.SHEARS) || stack.is(Items.BRUSH));
     }
 
+    /** Returns only tools borrowed by automatic block-tool selection. */
+    public static void returnAutomaticTools(ServerPlayer player) {
+        Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+        if (selections == null) return;
+        for (Selection selection : new ArrayList<>(selections.values())) {
+            if (selection.automatic() && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
+                deactivate(player, selection);
+        }
+    }
+
     public static void returnBorrowed(ServerPlayer player, boolean force) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
         if (selections == null) return;

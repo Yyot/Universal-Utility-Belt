@@ -77,7 +77,11 @@ public final class NeoForgeAutoToolHandler {
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(
                 NeoForgeBeltMenu.findBeltStack(client.player));
         int best = findBestTool(belt, state, client);
-        if (best < 0) return;
+        if (best < 0) {
+            // Return the previous automatic loan when the new block has no suitable belt tool.
+            if (!isSuitableTool(held, state)) NeoForgeClientNetwork.returnAutomaticTools();
+            return;
+        }
 
         ItemStack candidate = belt.getItem(best);
         if (isSuitableTool(held, state)
