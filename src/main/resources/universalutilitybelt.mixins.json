@@ -6,7 +6,9 @@
   "mixins": [
     "ItemEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "AbstractContainerScreenAccessor"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -233,6 +233,13 @@ public class RadialMenuScreen extends Screen {
                     this.onClose();
                     return true;
                 }
+                // Right-click swaps the held item with this pouch's tool (no borrow tracking).
+                // Left-click keeps the existing behavior: borrow the tool until you switch away.
+                if (event.button() == 1 && i != activeSlot && !inventory.getItem(i).isEmpty()) {
+                    ClientPlayNetworking.send(new com.universalutilitybelt.network.SwapBeltSlotPayload(i));
+                    this.onClose();
+                    return true;
+                }
                 if (i == activeSlot) {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = -1;

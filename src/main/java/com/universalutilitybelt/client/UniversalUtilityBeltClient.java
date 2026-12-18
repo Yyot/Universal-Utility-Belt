@@ -146,6 +146,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
         BeltClientConfig.load();
+        BeltItemDepositClient.register();
         enabled = BeltClientConfig.beltEnabled();
         // Add a compact belt-access icon inside the vanilla inventory panel,
         // mirrored toward the right side to balance the recipe-book control.

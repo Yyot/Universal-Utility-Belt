@@ -7,7 +7,7 @@
   "tooltip.universalutilitybelt.empty": "Empty",
   "tooltip.universalutilitybelt.contents": "%s item(s) stored",
   "screen.universalutilitybelt.radial": "Utility Belt",
-  "screen.universalutilitybelt.radial_hint": "Click an item to equip it in your hand",
+  "screen.universalutilitybelt.radial_hint": "Left-click: borrow tool  |  Right-click: swap with held item",
   "key.universalutilitybelt.toggle_enabled": "Toggle Automation",
   "key.universalutilitybelt.recover_cached": "Recover Cached",
   "key.universalutilitybelt.open_settings": "Belt Settings",
