@@ -1,0 +1,79 @@
+package com.universalutilitybelt;
+
+import com.universalutilitybelt.compat.AccessoryCompat;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class NeoForgeBeltMenu extends AbstractContainerMenu {
+    private final NeoForgeBeltInventory belt;
+
+    public NeoForgeBeltMenu(int id, Inventory inventory) {
+        this(id, inventory, findBeltStack(inventory.player));
+    }
+
+    public NeoForgeBeltMenu(int id, Inventory inventory, ItemStack beltStack) {
+        super(NeoForgeContent.BELT_MENU.get(), id);
+        this.belt = new NeoForgeBeltInventory(beltStack);
+        for (int i = 0; i < 9; i++) addSlot(new BeltSlot(belt, i, 8 + i * 18, 18));
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 9; col++)
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 50 + row * 18, Slot.Section.INVENTORY));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
+    }
+
+    public static ItemStack findBeltStack(Player player) {
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+            return equipped;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static void open(ServerPlayer player) {
+        ItemStack beltStack = findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (id, inventory, owner) -> new NeoForgeBeltMenu(id, inventory, beltStack),
+                Component.translatable("container.universalutilitybelt.belt")));
+    }
+
+    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
+
+    @Override public ItemStack quickMoveStack(Player player, int index) {
+        belt.refreshFromOwner();
+        ItemStack result = ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (slot != null && slot.hasItem()) {
+            ItemStack stack = slot.getItem();
+            result = stack.copy();
+            if (index < 9) {
+                if (!moveItemStackTo(stack, 9, slots.size(), true)) return ItemStack.EMPTY;
+            } else if (!moveItemStackTo(stack, 0, 9, false)) return ItemStack.EMPTY;
+            if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        }
+        return result;
+    }
+
+    private static final class BeltSlot extends Slot {
+        private final int index;
+        BeltSlot(NeoForgeBeltInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y, Slot.Section.CONTAINER);
+            this.index = index;
+        }
+        @Override public ItemStack getItem() {
+            ((NeoForgeBeltInventory) container).refreshFromOwner();
+            return super.getItem();
+        }
+        @Override public boolean mayPlace(ItemStack stack) {
+            return ((NeoForgeBeltInventory) container).canPlaceItem(index, stack);
+        }
+    }
+}
