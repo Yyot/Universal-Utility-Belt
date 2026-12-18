@@ -4,19 +4,23 @@ import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** Client-side automatic mining tool selection ported from the Fabric behavior. */
+/** Client-side automatic mining tool selection kept in parity with Fabric. */
 public final class NeoForgeAutoToolHandler {
     private static BlockPos lastTarget;
     private static int cooldown;
@@ -34,8 +38,8 @@ public final class NeoForgeAutoToolHandler {
             return;
         }
         if (client.player.isUsingItem()) return;
-        // Detect an actual crop break at the position we were attacking.
-        // Merely looking away from an intact crop must not start the delay.
+
+        // Start the crop grace period only after the crop we were attacking is gone.
         if (lastAttackedCropPos != null
                 && !(client.level.getBlockState(lastAttackedCropPos).getBlock() instanceof CropBlock)) {
             cropProtectionTicks = 12;
@@ -43,8 +47,6 @@ public final class NeoForgeAutoToolHandler {
         }
 
         if (!client.options.keyAttack.isDown()) {
-            // Preserve the harvest delay across attack release; it resumes if
-            // the player starts another mining action immediately afterward.
             lastTarget = null;
             selectionPending = false;
             retryTicks = 0;
@@ -74,9 +76,7 @@ public final class NeoForgeAutoToolHandler {
 
         BlockPos target = hit.getBlockPos();
         BlockState state = client.level.getBlockState(target);
-        if (state.getBlock() instanceof CropBlock) {
-            lastAttackedCropPos = target.immutable();
-        }
+        if (state.getBlock() instanceof CropBlock) lastAttackedCropPos = target.immutable();
 
         if (cooldown > 0) { cooldown--; return; }
         if (target.equals(lastTarget)) {
@@ -91,31 +91,80 @@ public final class NeoForgeAutoToolHandler {
             lastTarget = target;
         }
 
-        if (NeoForgeClientConfig.permanentToolSlotEnabled())
-            client.player.getInventory().setSelectedSlot(NeoForgeClientConfig.permanentToolSlot());
-        ItemStack held = client.player.getMainHandItem();
+        Inventory inventory = client.player.getInventory();
+        int selectedSlot = NeoForgeClientConfig.permanentToolSlotEnabled()
+                ? NeoForgeClientConfig.permanentToolSlot() : inventory.getSelectedSlot();
+        ItemStack held = inventory.getItem(selectedSlot);
+
+        // Keep one working slot. If it is empty, move an existing suitable
+        // hotbar tool into it instead of changing the player's selected slot.
+        if (held.isEmpty()) {
+            for (int slot = 0; slot < 9; slot++) {
+                if (slot == selectedSlot) continue;
+                ItemStack candidate = inventory.getItem(slot);
+                if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
+                    NeoForgeClientNetwork.swapHotbarTool(slot);
+                    selectionPending = true;
+                    retryTicks = 0;
+                    cooldown = 8;
+                    return;
+                }
+            }
+        }
+
+        // Belt tools take priority over ordinary inventory tools.
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(
                 NeoForgeBeltMenu.findBeltStack(client.player));
         int best = findBestTool(belt, state, client);
-        if (best < 0) {
-            // Return the previous automatic loan when the new block has no suitable belt tool.
-            if (!isSuitableTool(held, state)) NeoForgeClientNetwork.returnAutomaticTools();
+        if (best >= 0) {
+            ItemStack candidate = belt.getItem(best);
+            if (isSuitableTool(held, state)
+                    && effectiveSpeed(held, state, client) >= effectiveSpeed(candidate, state, client) * 0.95F) {
+                if (NeoForgeClientConfig.permanentToolSlotEnabled()
+                        && inventory.getSelectedSlot() != selectedSlot) inventory.setSelectedSlot(selectedSlot);
+                return;
+            }
+            NeoForgeClientNetwork.toggleBeltSlot(best, true, true);
+            selectionPending = true;
+            retryTicks = 0;
+            cooldown = 8;
             return;
         }
 
-        ItemStack candidate = belt.getItem(best);
-        if (isSuitableTool(held, state)
-                && effectiveSpeed(held, state, client) >= effectiveSpeed(candidate, state, client) * 0.95F) {
+        if (isSuitableTool(held, state)) {
+            if (NeoForgeClientConfig.permanentToolSlotEnabled()
+                    && inventory.getSelectedSlot() != selectedSlot) inventory.setSelectedSlot(selectedSlot);
             return;
         }
 
-        NeoForgeClientNetwork.toggleBeltSlot(best, true, true);
-        selectionPending = true;
-        retryTicks = 0;
-        cooldown = 8;
+        // If no belt tool matches, use a suitable tool already in the hotbar.
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == selectedSlot) continue;
+            ItemStack candidate = inventory.getItem(slot);
+            if (isSuitableTool(candidate, state) && !isBorrowedBeltStack(candidate)) {
+                NeoForgeClientNetwork.swapHotbarTool(slot);
+                selectionPending = true;
+                retryTicks = 0;
+                cooldown = 8;
+                return;
+            }
+        }
+
+        // Main inventory slots are 9-35. Do not plain-swap a borrowed stack.
+        for (int slot = 9; slot < 36; slot++) {
+            ItemStack candidate = inventory.getItem(slot);
+            if (isBorrowedBeltStack(candidate)) continue;
+            if (isSuitableTool(candidate, state)) {
+                NeoForgeClientNetwork.swapInventoryTool(slot);
+                selectionPending = true;
+                retryTicks = 0;
+                cooldown = 8;
+                return;
+            }
+        }
     }
 
-    /** Stops a pending auto-selection from immediately reclaiming the tool after manual hotbar navigation. */
+    /** Prevents an automatic selection from reclaiming a tool after manual hotbar navigation. */
     public static void onHotbarFocusChanged(Minecraft client) {
         selectionPending = false;
         retryTicks = 0;
@@ -138,6 +187,13 @@ public final class NeoForgeAutoToolHandler {
         retryTicks = 0;
     }
 
+    private static boolean isBorrowedBeltStack(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag()
+                .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+    }
+
     private static boolean isSuitableTool(ItemStack stack, BlockState state) {
         if (stack.isEmpty()) return false;
         if (state.getBlock() instanceof CropBlock) return stack.is(ItemTags.HOES);
@@ -149,11 +205,12 @@ public final class NeoForgeAutoToolHandler {
             return stack.isCorrectToolForDrops(state);
         if (state.is(BlockTags.MINEABLE_WITH_HOE) && stack.is(ItemTags.HOES))
             return stack.isCorrectToolForDrops(state);
-        return state.is(BlockTags.LEAVES) && stack.is(Items.SHEARS);
+        return stack.is(Items.SHEARS)
+                && (state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL) || state.is(Blocks.COBWEB));
     }
 
     private static int findBestTool(NeoForgeBeltInventory belt, BlockState state, Minecraft client) {
-        if (belt == null || state == null || client.level == null) return -1;
+        if (belt == null || state == null || client == null || client.level == null) return -1;
         var efficiency = client.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(Enchantments.EFFICIENCY);
         float fastest = 0.0F;
@@ -163,15 +220,17 @@ public final class NeoForgeAutoToolHandler {
                 fastest = Math.max(fastest, effectiveSpeed(candidate, state, efficiency));
         }
         if (fastest <= 0.0F) return -1;
-        float floor = fastest * 0.95F;
+
+        float comparableSpeedFloor = fastest * 0.95F;
         int bestSlot = -1;
         float bestDurability = -1.0F;
         for (int i = 0; i < belt.getContainerSize(); i++) {
             ItemStack candidate = belt.getItem(i);
-            if (!isSuitableTool(candidate, state) || effectiveSpeed(candidate, state, efficiency) < floor) continue;
+            if (!isSuitableTool(candidate, state)
+                    || effectiveSpeed(candidate, state, efficiency) < comparableSpeedFloor) continue;
             int maxDamage = candidate.getMaxDamage();
             float durability = maxDamage <= 0 ? 1.0F
-                    : Math.max(0.0F, (float)(maxDamage - candidate.getDamageValue()) / maxDamage);
+                    : Math.max(0.0F, (float) (maxDamage - candidate.getDamageValue()) / maxDamage);
             if (bestSlot < 0 || durability > bestDurability) {
                 bestSlot = i;
                 bestDurability = durability;
