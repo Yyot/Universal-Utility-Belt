@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenBeltSlotsMixin {
-    @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$includeBeltSlotsInPanel(double mouseX, double mouseY,
             CallbackInfoReturnable<Boolean> cir) {
         if (!((Object) this instanceof InventoryScreen)) return;
