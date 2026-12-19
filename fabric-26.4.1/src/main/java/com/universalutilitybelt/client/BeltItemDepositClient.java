@@ -1,14 +1,11 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
-import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
 import com.universalutilitybelt.network.DepositOntoBeltPayload;
 import com.universalutilitybelt.network.StoreFromSlotPayload;
-import com.universalutilitybelt.network.WithdrawFromBeltPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -106,46 +103,31 @@ public final class BeltItemDepositClient {
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     ItemStack target = slot.getItem();
 
+                    if (right) {
+                        // Let AbstractContainerMenu invoke UtilityBeltItem's native
+                        // item-click behavior on client and server. Sending a separate
+                        // withdrawal packet here races vanilla cursor/slot synchronization.
+                        recordDebugEvent("right-click menu slot " + index
+                                + ": cursor belt click delegated to vanilla item behavior");
+                        return true;
+                    }
+
                     if (target.isEmpty()) {
-                        if (left) {
-                            // Left-click an empty slot places the belt as a normal carried item.
-                            recordDebugEvent("left-click empty menu slot " + index
-                                    + ": vanilla places cursor belt into the slot");
-                            return true;
-                        }
-
-                        if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                            // With contents, right-click pulls one pouch stack into the slot and
-                            // keeps the belt on the cursor.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": cursor belt withdrawal request sent");
-                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
-                            return false;
-                        }
-
-                        BeltInventory carriedInventory = new BeltInventory(carried);
-                        if (right && BeltWithdraw.nextSlot(carriedInventory) < 0 && slot.mayPlace(carried)) {
-                            // An empty belt has nothing to withdraw, so right-click places it.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": empty cursor belt placed into the slot");
-                            return true;
-                        }
-
-                        recordDebugEvent((left ? "left" : "right") + "-click empty menu slot " + index
-                                + ": cursor belt stays held (slot cannot accept the belt or its contents)");
-                        return false;
+                        // Left-click an empty slot places the belt as a normal carried item.
+                        recordDebugEvent("left-click empty menu slot " + index
+                                + ": vanilla places cursor belt into the slot");
+                        return true;
                     }
 
-                    // On occupied slots, left-click deposits as much as fits and right-click
-                    // deposits one item, leaving the belt on the cursor.
-                    if ((left || right) && BeltDeposit.canDeposit(carried, target)) {
-                        recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
+                    // Left-click deposits as much as fits and leaves the belt on the cursor.
+                    if (BeltDeposit.canDeposit(carried, target)) {
+                        recordDebugEvent("left-click menu slot " + index
                                 + ": cursor belt deposit request sent for " + describe(target));
-                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, left));
+                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, true));
                         return false;
                     }
 
-                    recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
+                    recordDebugEvent("left-click menu slot " + index
                             + ": ignored; cursor belt stays held (item rejected or no capacity)");
                     return false;
                 }
