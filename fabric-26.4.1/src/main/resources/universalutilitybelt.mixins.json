@@ -9,7 +9,9 @@
     "InventoryMenuBeltSlotsMixin"
   ],
   "client": [
-    "AbstractContainerScreenAccessor"
+    "AbstractContainerScreenAccessor",
+    "InventoryScreenBeltSlotsMixin",
+    "AbstractContainerScreenBeltSlotsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
