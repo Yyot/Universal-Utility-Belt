@@ -116,6 +116,13 @@ public final class BeltItemDepositClient {
                         + " cursor=" + describe(carried)
                         + " target=" + describe(slot.getItem()));
 
+                // Trinkets keeps collapsed base slots in the menu's slot list.
+                // Do not treat a hidden worn slot as a clickable belt target.
+                if (clickedTrinketsSlot && !clickedExpanded) {
+                    recordDebugEvent("ignored click on collapsed Trinkets slot " + index);
+                    return true;
+                }
+
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     ItemStack target = slot.getItem();
 
