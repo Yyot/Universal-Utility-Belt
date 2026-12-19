@@ -314,8 +314,8 @@ public class UniversalUtilityBelt implements ModInitializer {
                 "Swapped with belt slot " + (beltSlot + 1) + "."), true);
     }
 
-    private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
+    private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return 0;
         BeltLocation beltLocation = findBelt(player);
         if (beltLocation == null || beltLocation.stack().isEmpty()) return;
         BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
@@ -353,6 +353,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+        return moved;
     }
 
     /** Deposit the server-authoritative cursor stack into the belt without opening its menu. */
@@ -1044,14 +1045,27 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(DepositCursorItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositCursorItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
+                context.server().execute(() -> {
+                    int moved = depositToBeltSlot(context.player(), payload.slot());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            context.player().containerMenu.containerId, payload.slot(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapWithBeltSlot(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handle(
-                        context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack())));
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltDeposit.handle(
+                            context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltWithdraw.handle(context.player(), payload.containerId(), payload.slotIndex())));
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltWithdraw.handle(
+                            context.player(), payload.containerId(), payload.slotIndex());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     int moved = com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(
