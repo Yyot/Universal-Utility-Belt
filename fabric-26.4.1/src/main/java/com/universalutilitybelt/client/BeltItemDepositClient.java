@@ -171,8 +171,13 @@ public final class BeltItemDepositClient {
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
                 if ((left || right) && !carried.isEmpty() && slot.getItem().getItem() instanceof UtilityBeltItem) {
+                    // A non-depositable cursor stack (for example, a vanilla bundle)
+                    // must not fall through to vanilla's ordinary slot pickup/swap.
+                    // Swapping the worn belt can make its container contents appear to
+                    // vanish during client prediction and rollback.
                     recordDebugEvent((left ? "left" : "right") + "-click belt in menu slot " + index
-                            + ": not intercepted; cursor item rejected or belt has no room");
+                            + ": blocked; cursor item is not depositable or belt has no room");
+                    return false;
                 }
                 return true;
             });
