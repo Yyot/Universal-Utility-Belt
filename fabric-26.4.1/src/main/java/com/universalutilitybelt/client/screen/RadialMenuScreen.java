@@ -4,6 +4,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
+import com.universalutilitybelt.network.SwapBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -138,6 +139,8 @@ public class RadialMenuScreen extends Screen {
 
     /** Advances pop/glide animation and recomputes every slot's on-screen position. */
     private void updateLayout(ItemStack carried) {
+        // Keep the client snapshot current while the radial remains open.
+        inventory.refreshFromOwner();
         long now = System.nanoTime();
         float dt = lastNanos < 0 ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
@@ -270,7 +273,7 @@ public class RadialMenuScreen extends Screen {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = depositCandidate(Minecraft.getInstance());
-                if (event.button() == 0 && canDepositIntoSlot(i, carried)) {
+                if (event.button() == 0 && i < 8 && canDepositIntoSlot(i, carried)) {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
@@ -280,10 +283,21 @@ public class RadialMenuScreen extends Screen {
                     }
                     return true;
                 }
-                // Right-click swaps the held item with this pouch's tool (no borrow tracking).
-                // Left-click keeps the existing behavior: borrow the tool until you switch away.
+                // Left-click permanently takes the tool out by swapping it with
+                // the selected hotbar stack. It is not a borrowed selection.
+                if (event.button() == 0 && !inventory.getItem(i).isEmpty()) {
+                    ClientPlayNetworking.send(new SwapBeltSlotPayload(i));
+                    this.onClose();
+                    return true;
+                }
+                // Right-click is the only manual radial action that creates a
+                // borrowed selection. Existing Auto Return behavior applies.
                 if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
-                    ClientPlayNetworking.send(new com.universalutilitybelt.network.SwapBeltSlotPayload(i));
+                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
+                    activeSlot = i;
+                    activeStack = ItemStack.EMPTY;
+                    Minecraft client = Minecraft.getInstance();
+                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                     this.onClose();
                     return true;
                 }
@@ -292,17 +306,6 @@ public class RadialMenuScreen extends Screen {
                     activeSlot = -1;
                     activeHotbarSlot = -1;
                     activeStack = ItemStack.EMPTY;
-                } else if (!inventory.getItem(i).isEmpty()) {
-                    ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
-                    ItemStack chosen = inventory.getItem(i);
-                    // The selected item is now cached as the live held stack on the
-                    // server, so keep its radial slot visually empty for every item.
-                    // Switching hotbar slots returns the used stack (including updated
-                    // bucket contents/durability) to this exact belt slot.
-                    activeSlot = i;
-                    activeStack = ItemStack.EMPTY;
-                    Minecraft client = Minecraft.getInstance();
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 }
                 this.onClose();
                 return true;
