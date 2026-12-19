@@ -172,12 +172,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }));
 
         ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> {
-                    BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount());
-                    if (context.client().gui.screen() instanceof RadialMenuScreen radial) {
-                        radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
-                    }
-                }));
+                context.client().execute(() ->
+                        BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount())));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
