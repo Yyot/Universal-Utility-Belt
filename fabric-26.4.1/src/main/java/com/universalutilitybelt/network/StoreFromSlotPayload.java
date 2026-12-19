@@ -8,8 +8,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * Belt on the cursor: left-click stores as much of the clicked stack as fits;
- * right-click stores one item. {@code slotIndex} is the position in the open
+ * Belt on the cursor: left-click stores one item from the clicked stack;
+ * right-click stores as much of the clicked stack as fits. {@code slotIndex} is the position in the open
  * menu's slot list, not a container index.
  */
 public record StoreFromSlotPayload(int containerId, int slotIndex, boolean takeWholeStack) implements CustomPacketPayload {
