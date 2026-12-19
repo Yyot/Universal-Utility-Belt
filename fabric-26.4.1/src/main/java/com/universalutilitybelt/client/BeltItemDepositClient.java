@@ -315,3 +315,54 @@ public final class BeltItemDepositClient {
             for (Object widget : iterable) {
                 if (isExpandedWidgetForSlot(widget, target)) return true;
             }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean isExpandedWidgetForSlot(Object widget, Slot target) {
+        if (widget == null) return false;
+        String name = widget.getClass().getName();
+        if (name.contains("GroupHoverSlotWidget") || name.contains("TypeHoverSlotWidget")) {
+            try {
+                Object visible = widget.getClass().getMethod("isVisible").invoke(widget);
+                if (Boolean.TRUE.equals(visible)) {
+                    try {
+                        var field = widget.getClass().getField("hiddenBehind");
+                        Object hidden = field.get(widget);
+                        if (hidden != null && slotOf(hidden) == target) return true;
+                    } catch (ReflectiveOperationException ignored) {}
+                    Object nested = widget.getClass().getMethod("children").invoke(widget);
+                    if (nested instanceof Iterable<?> slots) {
+                        for (Object child : slots) if (slotOf(child) == target) return true;
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                // Optional Trinkets UI is absent or this widget does not expose the expected API.
+            }
+        }
+        return false;
+    }
+
+    private static Object slotOf(Object widget) {
+        if (widget == null) return null;
+        try {
+            return widget.getClass().getMethod("slot").invoke(widget);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return null;
+        }
+    }
+
+    private static Slot slotAt(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
+        AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) screen;
+        for (Slot slot : screen.getMenu().slots) {
+            if (!slot.isActive()) continue;
+            int x = pos.universalutilitybelt$leftPos() + slot.x;
+            int y = pos.universalutilitybelt$topPos() + slot.y;
+            if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) return slot;
+        }
+        return null;
+    }
+}
