@@ -3,12 +3,10 @@ package com.universalutilitybelt.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,7 +20,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
-    @Shadow @Final private RecipeBookComponent recipeBookComponent;
 
     @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
     @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
@@ -56,7 +53,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
-        boolean recipeBookOpen = this.recipeBookComponent.isVisible();
+        boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this).universalutilitybelt$recipeBookComponent().isVisible();
         int desiredSlotX = recipeBookOpen ? 178 : -18;
         boolean slotLayoutChanged = false;
         for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
