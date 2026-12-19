@@ -274,15 +274,22 @@ public final class BeltItemDepositClient {
     }
 
     private static boolean isTrinketsSlot(Slot slot) {
-        return hasNamedInterface(slot.getClass(), "TrinketSlot");
+        return hasTypeName(slot.getClass(), "TrinketSlot");
     }
 
-    private static boolean hasNamedInterface(Class<?> type, String simpleName) {
+    /**
+     * Trinkets versions differ in whether TrinketSlot is exposed as a concrete
+     * superclass or an interface. Check the entire class/interface hierarchy;
+     * checking interfaces only misclassified the concrete worn slot as an
+     * ordinary inventory slot and drew the yellow plus while its popup was closed.
+     */
+    private static boolean hasTypeName(Class<?> type, String simpleName) {
+        if (type == null) return false;
+        if (type.getSimpleName().equals(simpleName)) return true;
         for (Class<?> iface : type.getInterfaces()) {
-            if (iface.getSimpleName().equals(simpleName) || hasNamedInterface(iface, simpleName)) return true;
+            if (hasTypeName(iface, simpleName)) return true;
         }
-        Class<?> parent = type.getSuperclass();
-        return parent != null && hasNamedInterface(parent, simpleName);
+        return hasTypeName(type.getSuperclass(), simpleName);
     }
 
     /**
