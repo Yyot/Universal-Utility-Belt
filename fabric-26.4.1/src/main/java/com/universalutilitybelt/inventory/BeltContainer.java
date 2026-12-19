@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -46,13 +47,26 @@ public class BeltContainer extends AbstractContainerMenu {
         return player.isAlive() && beltInv.isOwnerInInventory(player);
     }
 
+    /**
+     * Refresh the authoritative view before server clicks. The client menu is
+     * constructed without its owner stack, so its owner check is expected to
+     * fail; keep local click prediction enabled there.
+     */
+    @Override
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            beltInv.refreshFromOwner();
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // The belt may have been moved out of player storage while this menu
-        // was open. Refuse any further transfer rather than acting on a stale
-        // snapshot or detached owner stack.
-        if (!stillValid(player)) return ItemStack.EMPTY;
-        beltInv.refreshFromOwner();
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            beltInv.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
@@ -97,14 +111,6 @@ public class BeltContainer extends AbstractContainerMenu {
         public BeltSlot(BeltInventory inv, int index, int x, int y) {
             super(inv, index, x, y, Slot.Section.CONTAINER);
             this.beltIndex = index;
-        }
-
-        @Override
-        public ItemStack getItem() {
-            // Refresh when a belt slot is read. This catches external server
-            // returns/deposits before any menu operation can act on stale data.
-            ((BeltInventory) this.container).refreshFromOwner();
-            return super.getItem();
         }
 
         @Override

@@ -59,7 +59,11 @@ public final class BeltWithdraw {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu.containerId != containerId || !menu.stillValid(player)) return;
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
-        if (!withdraw(menu.getCarried(), () -> {}, menu.slots.get(slotIndex))) return;
+        ItemStack carried = menu.getCarried();
+        if (menu instanceof BeltContainer beltMenu
+                && carried == beltMenu.getBeltInventory().getOwnerStack()
+                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return;
+        if (!withdraw(carried, () -> {}, menu.slots.get(slotIndex))) return;
         menu.broadcastChanges();
     }
 }

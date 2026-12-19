@@ -78,8 +78,12 @@ public final class BeltDeposit {
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
         if (!slot.mayPickup(player)) return;
+        ItemStack carried = menu.getCarried();
+        if (menu instanceof BeltContainer beltMenu
+                && carried == beltMenu.getBeltInventory().getOwnerStack()
+                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return;
         ItemStack source = slot.getItem();
-        if (deposit(menu.getCarried(), () -> {}, source) <= 0) return;
+        if (deposit(carried, () -> {}, source) <= 0) return;
         if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         menu.broadcastChanges();
     }

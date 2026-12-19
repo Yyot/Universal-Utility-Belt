@@ -31,12 +31,15 @@ public class BeltInventory extends SimpleContainer {
         contents.copyInto(this.getItems());
     }
 
+    public ItemStack getOwnerStack() { return owner; }
+
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */
     public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
         if (owner == null || owner.isEmpty()) return false;
         if (AccessoryCompat.isEquipped(player, owner)) return true;
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (inventory.getItem(i) == owner) return true;
