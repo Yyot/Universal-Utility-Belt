@@ -1,6 +1,5 @@
 package com.universalutilitybelt.inventory;
 
-import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -14,14 +13,11 @@ import net.minecraft.world.item.ItemStack;
  * by menu and screen code, not a mixin class.
  */
 public final class EquippedBeltSlot extends Slot implements BeltPouchMenuSlot {
-    private final Player owner;
+    private final BeltInventoryResolver resolver;
     private final int beltIndex;
-    private ItemStack cachedOwner = ItemStack.EMPTY;
-    private BeltInventory cachedInventory;
-
-    public EquippedBeltSlot(Player owner, int beltIndex, int x, int y) {
+    public EquippedBeltSlot(BeltInventoryResolver resolver, int beltIndex, int x, int y) {
         super(new SimpleContainer(UtilityBeltItem.SLOT_COUNT), beltIndex, x, y, Slot.Section.INVENTORY);
-        this.owner = owner;
+        this.resolver = resolver;
         this.beltIndex = beltIndex;
     }
 
@@ -31,15 +27,8 @@ public final class EquippedBeltSlot extends Slot implements BeltPouchMenuSlot {
     }
 
     private BeltInventory currentInventory() {
-        ItemStack equipped = AccessoryCompat.getEquippedBelt(owner);
-        if (equipped != cachedOwner) {
-            cachedOwner = equipped;
-            cachedInventory = !equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem
-                    ? UtilityBeltItem.getInventory(equipped) : null;
-        }
-        if (cachedInventory != null) cachedInventory.refreshFromOwner();
-        if (cachedInventory == null || beltIndex >= cachedInventory.getContainerSize()) return null;
-        return cachedInventory;
+        BeltInventory inventory = resolver.getInventory();
+        return inventory == null || beltIndex >= inventory.getContainerSize() ? null : inventory;
     }
 
     @Override
