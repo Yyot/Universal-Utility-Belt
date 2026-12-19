@@ -1,4 +1,4 @@
-package com.universalutilitybelt.client.gui.screen();
+package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltItemDepositClient;
