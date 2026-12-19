@@ -59,13 +59,25 @@ public final class BeltDeposit {
     }
 
     /** Server side of {@code DepositOntoBeltPayload}. */
-    public static void handle(ServerPlayer player, int containerId, int slotIndex) {
+    public static void handle(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu.containerId != containerId || !menu.stillValid(player)) return;
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
         ItemStack carried = menu.getCarried();
-        if (deposit(slot.getItem(), slot::setChanged, carried) <= 0) return;
+        if (carried.isEmpty()) return;
+
+        int moved;
+        if (takeWholeStack) {
+            moved = deposit(slot.getItem(), slot::setChanged, carried);
+        } else {
+            // Bundle-style right-click: offer exactly one item to the belt.
+            ItemStack one = carried.copy();
+            one.setCount(1);
+            moved = deposit(slot.getItem(), slot::setChanged, one);
+            if (moved > 0) carried.shrink(moved);
+        }
+        if (moved <= 0) return;
         menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         slot.setChanged();
         menu.broadcastChanges();
