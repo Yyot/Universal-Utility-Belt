@@ -111,7 +111,8 @@ public class RadialMenuScreen extends Screen {
     private static ItemStack depositCandidate(Minecraft client) {
         if (client.player == null) return ItemStack.EMPTY;
         ItemStack cursor = client.player.containerMenu.getCarried();
-        if (!cursor.isEmpty() && !(cursor.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
+        if (!cursor.isEmpty() && !(cursor.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)
+                && canDeposit(cursor)) {
             return cursor;
         }
         return client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
