@@ -236,10 +236,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }
             }
             while (RADIAL_MENU.consumeClick()) {
-                // A very quick tap can enqueue the press before this tick but
-                // release the key before the screen is created. Don't open a
-                // hold-to-open radial after its matching release has passed.
-                if (!RADIAL_MENU.isDown()) continue;
                 if (client.player != null && findBelt(client) != null) {
                     client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
                 }
