@@ -44,7 +44,7 @@ public final class ScreenVisualDebugTracker {
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             ItemStack stack = slot.getItem();
-            String owner = slot.container.getClass().getName();
+            String owner = slot.getClass().getName() + " / " + slot.container.getClass().getName();
             String item = stack.isEmpty() ? "empty" : stack.getItem().toString() + " x" + stack.getCount();
             SlotState state = new SlotState(i, slot.x, slot.y, owner, item);
             current.add(state);
@@ -63,6 +63,17 @@ public final class ScreenVisualDebugTracker {
                 BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
                         screenName + " frame=" + frame + " slots=" + current.size()
                                 + " changed=" + changed + " hoveredSlot=" + hoveredIndex);
+                for (SlotState state : current) {
+                    SlotState old = PREVIOUS.get(state.index());
+                    boolean changedSlot = old == null || old.x() != state.x() || old.y() != state.y()
+                            || !old.owner().equals(state.owner()) || !old.item().equals(state.item());
+                    if (changedSlot && (state.index() >= 46 || state.owner().toLowerCase().contains("trinket")
+                            || state.owner().toLowerCase().contains("accessor"))) {
+                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                                "slot #" + state.index() + " at (" + state.x() + "," + state.y()
+                                        + ") type=" + state.owner() + " contents=" + state.item());
+                    }
+                }
                 lastChangeFrame = frame;
             }
         }
@@ -79,9 +90,10 @@ public final class ScreenVisualDebugTracker {
                     || state.owner().toLowerCase().contains("accessor");
             boolean outsideVanilla = state.x() < left || state.x() >= left + 176
                     || state.y() < top || state.y() >= top + 166;
-            if (!accessory && !outsideVanilla && state.index() != hoveredIndex) continue;
+            boolean appendedSlot = state.index() >= 46;
+            if (!accessory && !outsideVanilla && !appendedSlot && state.index() != hoveredIndex) continue;
             int x = state.x(), y = state.y();
-            int color = state.index() == hoveredIndex ? 0xFFFFD34E : accessory ? 0xFF66E0FF : 0xFFFF9B55;
+            int color = state.index() == hoveredIndex ? 0xFFFFD34E : accessory ? 0xFF66E0FF : appendedSlot ? 0xFFB68CFF : 0xFFFF9B55;
             graphics.fill(x - 2, y - 2, x + 18, y - 1, color);
             graphics.fill(x - 2, y + 17, x + 18, y + 18, color);
             graphics.fill(x - 2, y - 1, x - 1, y + 17, color);
