@@ -25,7 +25,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
     @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
     @Unique private int universalutilitybelt$appliedHorizontalOffset;
 
-    @Inject(method = "containerTick", at = @At("TAIL"))
+    @Inject(method = "containerTick", at = @At("TAIL"), remap = false)
     private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
@@ -72,7 +72,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
         }
     }
 
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    @Inject(method = "extractRenderState", at = @At("HEAD"), remap = false)
     private void universalutilitybelt$drawBeltPanelExtension(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
