@@ -107,7 +107,7 @@ public final class BeltDeposit {
         if (takeWholeStack) {
             moved = deposit(slot.getItem(), slot::setChanged, carried);
         } else {
-            // Bundle-style right-click: offer exactly one item to the belt.
+            // Left-click: offer exactly one item to the belt.
             ItemStack one = carried.copy();
             one.setCount(1);
             moved = deposit(slot.getItem(), slot::setChanged, one);
