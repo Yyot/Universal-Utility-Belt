@@ -21,6 +21,8 @@ import net.minecraft.client.input.KeyEvent;
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
 public class RadialMenuScreen extends Screen {
     private final BeltInventory inventory;
+    private boolean pendingDeposit;
+    private int pendingDepositSlot = -1;
     private static final int RADIUS = 82;
     private static final int BOX = 38;
     private static int activeSlot = -1;
@@ -43,6 +45,22 @@ public class RadialMenuScreen extends Screen {
         }
     }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Called only after the server has accepted or rejected a radial deposit. */
+    public void onDepositResult(int slot, int moved) {
+        if (!pendingDeposit || slot != pendingDepositSlot) return;
+        pendingDeposit = false;
+        pendingDepositSlot = -1;
+        inventory.refreshFromOwner();
+        Minecraft client = Minecraft.getInstance();
+        if (moved > 0) {
+            client.gui.setScreen(null);
+        } else if (client.player != null) {
+            client.player.displayClientMessage(
+                    Component.literal("The belt did not accept that item. Check the pouch and item restrictions."),
+                    true);
+        }
+    }
 
     @Override public boolean keyReleased(KeyEvent event) {
         // Match the actual configured binding rather than comparing a raw SDL
@@ -237,8 +255,11 @@ public class RadialMenuScreen extends Screen {
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
                 if (event.button() == 0 && inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
-                    ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
-                    this.onClose();
+                    if (!pendingDeposit) {
+                        pendingDeposit = true;
+                        pendingDepositSlot = i;
+                        ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
+                    }
                     return true;
                 }
                 // Right-click swaps the held item with this pouch's tool (no borrow tracking).
