@@ -146,48 +146,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         BeltItemDepositClient.register();
         BeltDebugHud.register();
         enabled = BeltClientConfig.beltEnabled();
-        // Add a compact belt-access icon inside the vanilla inventory panel,
-        // mirrored toward the right side to balance the recipe-book control.
-        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
-            int inventoryLeft = (scaledWidth - 176) / 2;
-            int inventoryTop = (scaledHeight - 166) / 2;
-            // Center the belt button directly above the vanilla offhand/shield slot.
-            int buttonX = inventoryLeft + 77;
-            int buttonY = inventoryTop + 42;
-            // Keep the vanilla button for its existing appearance, hover state, and tooltip.
-            // Route the click through the screen mouse event as well, so inventory-screen
-            // widget/input ordering cannot swallow the belt-open action.
-            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button -> {})
-                    .bounds(buttonX, buttonY, 18, 18)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
-                    .build());
-            ScreenMouseEvents.beforeMouseClick(screen).register((clickedScreen, event) -> {
-                if (event.isLeftMouse()
-                        && event.x() >= buttonX && event.x() < buttonX + 18
-                        && event.y() >= buttonY && event.y() < buttonY + 18) {
-                    ItemStack carried = client.player == null
-                            ? ItemStack.EMPTY : client.player.containerMenu.getCarried();
-                    BeltInventory belt = findBelt(client);
-                    if (belt != null && belt.canAccept(carried)) {
-                        ClientPlayNetworking.send(new DepositCursorItemPayload());
-                    } else {
-                        ClientPlayNetworking.send(new OpenBeltPayload());
-                    }
-                }
-            });
-            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
-                if (client.player == null || findBelt(client) == null) return;
-                BeltInventory belt = findBelt(client);
-                if (belt != null) graphics.item(belt.getOwnerStack(), buttonX + 1, buttonY + 1);
-                ItemStack carried = client.player.containerMenu.getCarried();
-                if (belt != null && belt.canAccept(carried)) {
-                    graphics.text(client.font, Component.literal("+"),
-                            buttonX + 12, buttonY + 1, 0xFFFF55, true);
-                }
-            });
-        });
-
         // Optional, client-side protection: cancel the initial left-click attack
         // only for immature blocks tagged as crops. With the setting off, this
         // callback always passes through and vanilla behavior is unchanged.
