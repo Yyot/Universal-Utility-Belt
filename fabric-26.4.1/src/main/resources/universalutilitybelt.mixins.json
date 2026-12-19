@@ -10,6 +10,7 @@
   ],
   "client": [
     "AbstractContainerScreenAccessor",
+    "InventoryScreenAccessor",
     "InventoryScreenBeltSlotsMixin",
     "AbstractContainerScreenBeltSlotsMixin"
   ],
