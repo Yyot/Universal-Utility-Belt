@@ -7,6 +7,7 @@ import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -17,6 +18,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
+    @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
+
+    @Inject(method = "containerTick", at = @At("TAIL"))
+    private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
+        int firstBeltSlot = menu.slots.size() - 9;
+        int activeSlots = 0;
+        for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
+            if (menu.slots.get(i).isActive()) activeSlots++;
+        }
+        if (activeSlots != this.universalutilitybelt$lastActiveSlotCount) {
+            this.universalutilitybelt$lastActiveSlotCount = activeSlots;
+            ((AbstractContainerScreenAccessor) this).universalutilitybelt$refreshSlotWidgets();
+        }
+    }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void universalutilitybelt$drawBeltPanelExtension(GuiGraphicsExtractor graphics, CallbackInfo ci) {
