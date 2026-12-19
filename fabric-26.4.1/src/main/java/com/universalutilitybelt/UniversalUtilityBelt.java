@@ -315,13 +315,26 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return 0;
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) {
+            LOGGER.warn("[Belt/Radial] Deposit rejected: invalid pouch index {}", beltSlot);
+            return 0;
+        }
         BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return 0;
+        if (beltLocation == null || beltLocation.stack().isEmpty()) {
+            LOGGER.warn("[Belt/Radial] Deposit rejected: no equipped or inventory belt found");
+            return 0;
+        }
         BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
-        if (beltSlot >= beltInventory.getContainerSize()) return 0;
+        if (beltSlot >= beltInventory.getContainerSize()) {
+            LOGGER.warn("[Belt/Radial] Deposit rejected: pouch {} exceeds belt capacity {}", beltSlot, beltInventory.getContainerSize());
+            return 0;
+        }
         ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return 0;
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) {
+            LOGGER.warn("[Belt/Radial] Deposit rejected: selected hotbar slot {} contains {}",
+                    player.getInventory().getSelectedSlot(), held.isEmpty() ? "empty" : "another belt");
+            return 0;
+        }
 
         // Returning a borrowed tool is a successful radial action, but it is
         // handled by the borrow tracker rather than as a new deposit.
@@ -341,8 +354,14 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
                 beltLocation.stack(), beltSlot, beltLocation.update(), held);
-        if (moved <= 0) return 0;
+        if (moved <= 0) {
+            LOGGER.warn("[Belt/Radial] Deposit rejected: pouch {} is occupied or item {} is not allowed; held={}",
+                    beltSlot, held.getHoverName().getString(), held.getCount());
+            return 0;
+        }
 
+        LOGGER.info("[Belt/Radial] Deposited {} item(s) into pouch {}",
+                moved, beltSlot);
         player.getInventory().setItem(player.getInventory().getSelectedSlot(),
                 held.isEmpty() ? ItemStack.EMPTY : held);
         player.getInventory().setChanged();
