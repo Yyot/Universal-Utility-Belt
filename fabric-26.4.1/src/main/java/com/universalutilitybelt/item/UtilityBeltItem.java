@@ -18,8 +18,15 @@ import java.util.function.Consumer;
 /** A utility belt whose core item behavior does not depend on an accessory API. */
 public class UtilityBeltItem extends Item {
     public static final int SLOT_COUNT = 9;
-
-    public UtilityBeltItem(Properties properties) { super(properties); }
+    private final int slotCount;
+    public UtilityBeltItem(Properties properties) { this(properties, SLOT_COUNT); }
+    public UtilityBeltItem(Properties properties, int slotCount) {
+        super(properties);
+        if (slotCount < 1 || slotCount > SLOT_COUNT) throw new IllegalArgumentException("Invalid belt capacity: " + slotCount);
+        this.slotCount = slotCount;
+    }
+    public int getSlotCount() { return slotCount; }
+    public static int getSlotCount(ItemStack stack) { return stack.getItem() instanceof UtilityBeltItem belt ? belt.getSlotCount() : SLOT_COUNT; }
 
     public static BeltInventory getInventory(ItemStack stack) { return new BeltInventory(stack); }
 

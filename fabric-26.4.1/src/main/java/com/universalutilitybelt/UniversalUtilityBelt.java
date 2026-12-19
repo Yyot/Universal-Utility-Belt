@@ -68,8 +68,20 @@ public class UniversalUtilityBelt implements ModInitializer {
             new UtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
                     .stacksTo(1)
-                    .rarity(Rarity.EPIC))
+                    .rarity(Rarity.EPIC), 2)
     );
+
+    public static final Item REINFORCED_COPPER_BELT = registerTierBelt("utility_belt_reinforced_copper", 3, false);
+    public static final Item ADVANCED_IRON_BELT = registerTierBelt("utility_belt_advanced_iron", 4, false);
+    public static final Item EXPERT_GOLD_BELT = registerTierBelt("utility_belt_expert_gold", 5, false);
+    public static final Item MASTERWORK_DIAMOND_BELT = registerTierBelt("utility_belt_masterwork_diamond", 7, false);
+    public static final Item NETHERITE_BELT = registerTierBelt("utility_belt_netherite", 9, true);
+    private static Item registerTierBelt(String path, int slots, boolean fireResistant) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, path);
+        Item.Properties properties = new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1).rarity(Rarity.EPIC);
+        if (fireResistant) properties.fireResistant();
+        return Registry.register(BuiltInRegistries.ITEM, id, new UtilityBeltItem(properties, slots));
+    }
 
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
             BuiltInRegistries.MENU,
@@ -277,6 +289,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty() || held == location.stack()) return;
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        if (beltSlot >= beltInventory.getContainerSize()) return;
         ItemStack beltStack = beltInventory.getItem(beltSlot);
         if (beltStack.isEmpty()) return;
         if (!held.isEmpty() && !beltInventory.canPlaceItem(beltSlot, held)) {
@@ -298,6 +311,10 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
+        BeltLocation beltLocation = findBelt(player);
+        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
+        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
+        if (beltSlot >= beltInventory.getContainerSize()) return;
         ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
 
@@ -321,9 +338,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         // empty radial slot. Validate again on the server; the client view may
         // be stale or a forged payload may target an occupied/invalid slot.
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
-        BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
-        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
         if (!beltInventory.getItem(beltSlot).isEmpty()
                 || !beltInventory.canPlaceItem(beltSlot, held)) return;
 
@@ -769,6 +783,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
+        if (slot >= new BeltInventory(location.stack()).getContainerSize()) return;
 
         PermanentToolSlotSettings permanent = permanentToolSlot(player);
         boolean usePermanentSlot = automaticToolSelection && permanent.enabled();
@@ -996,7 +1011,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     @Override
     public void onInitialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(output -> output.accept(UTILITY_BELT));
+                .register(output -> { output.accept(UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);

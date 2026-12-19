@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "misc",
+  "input": "universalutilitybelt:utility_belt_reinforced_copper",
+  "material": "minecraft:iron_ingot",
+  "result": {
+    "id": "universalutilitybelt:utility_belt_advanced_iron"
+  }
+}

@@ -175,10 +175,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             });
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 if (client.player == null || findBelt(client) == null) return;
-                Identifier beltSprite = Identifier.fromNamespaceAndPath(
-                        UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
-                        0, 0, 16, 16, 16, 16, 16, 16);
+                BeltInventory belt = findBelt(client);
+                if (belt != null) graphics.item(belt.getOwnerStack(), buttonX + 1, buttonY + 1);
                 ItemStack carried = client.player.containerMenu.getCarried();
                 BeltInventory belt = findBelt(client);
                 if (belt != null && belt.canAccept(carried)) {

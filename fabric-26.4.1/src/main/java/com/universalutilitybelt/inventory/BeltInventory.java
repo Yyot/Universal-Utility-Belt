@@ -12,25 +12,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.Objects;
 
-/** A live 9-slot view over the CONTAINER component on its owning belt stack. */
+/** A tier-limited view over the CONTAINER component on its owning belt stack. */
 public class BeltInventory extends SimpleContainer {
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "denied"));
     private ItemStack owner;
     private Runnable updateCallback;
-
-    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; }
-
+    private final int slotCount;
+    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; this.slotCount = UtilityBeltItem.SLOT_COUNT; }
     public BeltInventory(ItemStack owner) { this(owner, () -> {}); }
-
     public BeltInventory(ItemStack owner, Runnable updateCallback) {
-        this();
+        super(UtilityBeltItem.SLOT_COUNT);
         this.owner = Objects.requireNonNull(owner);
         this.updateCallback = Objects.requireNonNull(updateCallback);
+        this.slotCount = UtilityBeltItem.getSlotCount(owner);
         ItemContainerContents contents = owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         contents.copyInto(this.getItems());
     }
 
+    @Override public int getContainerSize() { return slotCount; }
+    public ItemStack getOwnerStack() { return owner; }
+    @Override public void setItem(int slot, ItemStack stack) { if (slot < 0 || slot >= slotCount) return; super.setItem(slot, stack); }
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */
@@ -65,6 +67,7 @@ public class BeltInventory extends SimpleContainer {
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
