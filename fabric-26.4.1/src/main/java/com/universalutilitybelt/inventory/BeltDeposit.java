@@ -126,6 +126,13 @@ public final class BeltDeposit {
         if (beltOnCursor.isEmpty() || !(beltOnCursor.getItem() instanceof UtilityBeltItem)
                 || beltOnCursor.getCount() != 1) return 0;
 
+        // When the cursor belt is also this menu's owner, its pouch slots are
+        // views of that same component. Depositing one into itself would commit
+        // a fresh snapshot, then persist the stale menu snapshot over it.
+        if (menu instanceof BeltContainer beltMenu
+                && beltOnCursor == beltMenu.getBeltInventory().getOwnerStack()
+                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return 0;
+
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return 0;
         int moved;
