@@ -224,6 +224,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (VISUAL_DEBUG.consumeClick()) {
                 boolean tracking = !BeltClientConfig.visualScreenTracking();
                 BeltClientConfig.setVisualScreenTracking(tracking);
+                ScreenVisualDebugTracker.reset();
                 BeltDebugLog.add(tracking ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.INFO,
                         "ScreenTrace", tracking ? "Visual inventory screen tracking enabled." : "Visual inventory screen tracking disabled.");
             }
