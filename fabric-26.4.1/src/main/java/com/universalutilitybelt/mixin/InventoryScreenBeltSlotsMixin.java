@@ -22,8 +22,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class InventoryScreenBeltSlotsMixin {
 
     @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
-    @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
-    @Unique private int universalutilitybelt$appliedHorizontalOffset;
 
     @Inject(method = "containerTick", at = @At("TAIL"), remap = false)
     private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
@@ -37,32 +35,14 @@ public abstract class InventoryScreenBeltSlotsMixin {
         }
 
         var screen = (AbstractContainerScreenAccessor) this;
-        int currentLeftPos = screen.universalutilitybelt$leftPos();
-        boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
-                .universalutilitybelt$recipeBookComponent().isVisible();
-        // Center the combined inventory + belt rail in either layout. The
-        // offset mirrors with the rail so opening the recipe book doesn't
-        // leave the inventory shifted toward the wrong side.
-        int desiredOffset = activeSlots > 0 ? (recipeBookOpen ? -11 : 11) : 0;
-        boolean screenRepositioned = currentLeftPos != this.universalutilitybelt$lastCenteredLeftPos;
-        if (screenRepositioned || desiredOffset != this.universalutilitybelt$appliedHorizontalOffset) {
-            int baseLeftPos = screenRepositioned
-                    ? currentLeftPos
-                    : currentLeftPos - this.universalutilitybelt$appliedHorizontalOffset;
-            int newLeftPos = baseLeftPos + desiredOffset;
-            screen.universalutilitybelt$setLeftPos(newLeftPos);
-            screen.universalutilitybelt$refreshSlotWidgets();
-            this.universalutilitybelt$lastCenteredLeftPos = newLeftPos;
-            this.universalutilitybelt$appliedHorizontalOffset = desiredOffset;
-        }
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
-        int desiredSlotX = recipeBookOpen ? 178 : -18;
+        int desiredSlotX = recipeBookOpen ? 176 : -20;
         boolean slotLayoutChanged = false;
         for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
-            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 16;
+            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 15;
             SlotPositionAccessor position = (SlotPositionAccessor) (Object) slot;
             if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
                 position.universalutilitybelt$setX(desiredSlotX);
@@ -94,10 +74,10 @@ public abstract class InventoryScreenBeltSlotsMixin {
         boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this).universalutilitybelt$recipeBookComponent().isVisible();
 
         // A 22px leather rail frames standard 18px-spaced vanilla slots.
-        int left = recipeBookOpen ? leftPos + 175 : leftPos - 21;
+        int left = recipeBookOpen ? leftPos + 173 : leftPos - 23;
         int right = left + 22;
-        int top = topPos - 2;
-        int bottom = topPos + 2 + (activeSlots - 1) * 18 + 20;
+        int top = topPos - 1;
+        int bottom = topPos + 3 + (activeSlots - 1) * 18 + 20;
 
         // Layered leather edge, warm center, and a subtle bevel to match the
         // vanilla inventory's dark recessed slot treatment.
