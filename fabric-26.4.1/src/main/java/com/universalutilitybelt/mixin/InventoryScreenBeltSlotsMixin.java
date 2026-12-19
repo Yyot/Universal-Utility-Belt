@@ -1,11 +1,10 @@
 package com.universalutilitybelt.mixin;
 
-import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Gives the live pouch column beside the vanilla inventory a narrow leather
- * frame that matches the belt menu. The actual slots remain vanilla slots:
- * item rendering, click handling, drag/drop and shift-click are not replaced.
+ * Positions the live belt slots beside the vanilla inventory. The slots remain
+ * ordinary InventoryMenu slots, preserving vanilla item rendering and click,
+ * drag/drop, and shift-click behavior.
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
@@ -34,9 +33,6 @@ public abstract class InventoryScreenBeltSlotsMixin {
             if (menu.slots.get(i).isActive()) activeSlots++;
         }
 
-        // The added pouch column makes the combined inventory 22px wider than
-        // vanilla. Offset the vanilla panel by half that width only while a belt
-        // is equipped, keeping both the belt and vanilla inventory centered.
         var screen = (AbstractContainerScreenAccessor) this;
         int currentLeftPos = screen.universalutilitybelt$leftPos();
         int desiredOffset = activeSlots > 0 ? 11 : 0;
@@ -52,7 +48,22 @@ public abstract class InventoryScreenBeltSlotsMixin {
             this.universalutilitybelt$appliedHorizontalOffset = desiredOffset;
         }
 
-        if (activeSlots != this.universalutilitybelt$lastActiveSlotCount) {
+        // The vanilla recipe book opens to the left of the inventory. Mirror
+        // the belt column to the right only while that panel is actually open.
+        boolean recipeBookOpen = ((InventoryScreenAccessor) this)
+                .universalutilitybelt$recipeBookComponent().isVisible();
+        int desiredSlotX = recipeBookOpen ? 178 : -18;
+        boolean slotLayoutChanged = false;
+        for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
+            Slot slot = menu.slots.get(i);
+            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 21;
+            if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
+                slot.x = desiredSlotX;
+                slot.y = desiredSlotY;
+                slotLayoutChanged = true;
+            }
+        }
+        if (slotLayoutChanged || activeSlots != this.universalutilitybelt$lastActiveSlotCount) {
             this.universalutilitybelt$lastActiveSlotCount = activeSlots;
             screen.universalutilitybelt$refreshSlotWidgets();
         }
@@ -73,28 +84,27 @@ public abstract class InventoryScreenBeltSlotsMixin {
         var screen = (AbstractContainerScreenAccessor) this;
         int leftPos = screen.universalutilitybelt$leftPos();
         int topPos = screen.universalutilitybelt$topPos();
+        boolean recipeBookOpen = ((InventoryScreenAccessor) this)
+                .universalutilitybelt$recipeBookComponent().isVisible();
 
-        // Slot widgets occupy x=-18..-2. This 22px strap is centered on them,
-        // with a 3px leather lip on either side and a 4px breathing margin.
-        int left = leftPos - 21;
-        int right = leftPos + 1;
-        int top = topPos + 14;
-        int bottom = topPos + 18 + (activeSlots - 1) * 18 + 20;
+        // Mirror the leather frame with the slot column: left when the recipe
+        // book is closed, right when it is open. The slot column is 22px wide.
+        int left = recipeBookOpen ? leftPos + 175 : leftPos - 21;
+        int right = left + 22;
+        int top = topPos - 7;
+        int bottom = topPos - 3 + (activeSlots - 1) * 18 + 20;
 
-        // Dark edge, warm leather face, and inset edge highlights.
         graphics.fill(left, top, right, bottom, 0xFF21100B);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF6B3B25);
         graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF815034);
         graphics.fill(left + 2, top + 2, left + 3, bottom - 2, 0xFFB87943);
         graphics.fill(right - 3, top + 2, right - 2, bottom - 2, 0xFF4A281A);
 
-        // Fine gold stitching follows the outside of the leather strap.
         for (int y = top + 5; y < bottom - 4; y += 6) {
             graphics.fill(left + 4, y, left + 5, y + 2, 0xFFE0A45A);
             graphics.fill(right - 5, y, right - 4, y + 2, 0xFFE0A45A);
         }
 
-        // Small brass rivets at the top and bottom visually anchor the strap.
         graphics.fill(left + 9, top + 3, left + 13, top + 7, 0xFF3B1E12);
         graphics.fill(left + 10, top + 4, left + 12, top + 6, 0xFFFFC45E);
         graphics.fill(left + 9, bottom - 7, left + 13, bottom - 3, 0xFF3B1E12);
