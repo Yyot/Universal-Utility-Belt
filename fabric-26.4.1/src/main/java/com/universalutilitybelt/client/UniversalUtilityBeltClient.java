@@ -144,6 +144,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         BeltItemDepositClient.register();
+        BeltDebugHud.register();
         enabled = BeltClientConfig.beltEnabled();
         // Add a compact belt-access icon inside the vanilla inventory panel,
         // mirrored toward the right side to balance the recipe-book control.
