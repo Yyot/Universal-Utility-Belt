@@ -55,17 +55,17 @@ public final class BeltDebugScreen extends Screen {
         graphics.text(font, Component.literal("Universal Utility Belt - Entity Tracking (F8 / ESC)")
                 .withStyle(s -> s.withColor(0xFFFFAA00)), x, y, 0xFFFFFFFF, true);
         y += 14;
-        graphics.text(font, "Container: " + currentContainer, x, y, 0xFFFFFFFF, false);
+        graphics.text(font, Component.literal("Container: " + currentContainer), x, y, 0xFFFFFFFF, false);
         y += 12;
-        graphics.text(font, "Last interaction: " + lastInteraction, x, y, 0xFFFFFFFF, false);
+        graphics.text(font, Component.literal("Last interaction: " + lastInteraction), x, y, 0xFFFFFFFF, false);
         y += 12;
-        graphics.text(font, "Last overlay decision: " + lastOverlay, x, y, 0xFFFFFFFF, false);
+        graphics.text(font, Component.literal("Last overlay decision: " + lastOverlay), x, y, 0xFFFFFFFF, false);
         y += 16;
         graphics.text(font, Component.literal("Visible slot snapshot").withStyle(s -> s.withColor(0xFFFFFF55)),
                 x, y, 0xFFFFFFFF, false);
         y += 12;
         for (String slot : slotSnapshot()) {
-            graphics.text(font, slot, x, y, 0xFFDDDDDD, false);
+            graphics.text(font, Component.literal(slot), x, y, 0xFFDDDDDD, false);
             y += 10;
             if (y > height - 90) break;
         }
@@ -78,7 +78,7 @@ public final class BeltDebugScreen extends Screen {
         for (int i = start; i < events.size() && y < height - 8; i++) {
             String line = events.get(i);
             if (line.length() > width - 20) line = line.substring(0, Math.max(0, width - 23)) + "...";
-            graphics.text(font, line, x, y, 0xFFBBBBBB, false);
+            graphics.text(font, Component.literal(line), x, y, 0xFFBBBBBB, false);
             y += 10;
         }
     }
