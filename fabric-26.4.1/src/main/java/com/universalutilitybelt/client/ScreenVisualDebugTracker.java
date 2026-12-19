@@ -128,7 +128,7 @@ public final class ScreenVisualDebugTracker {
                 String owner = slot.getClass().getName() + " / " + slot.container.getClass().getName();
                 String item = stack.isEmpty() ? "empty"
                         : BuiltInRegistries.ITEM.getKey(stack.getItem()) + " x" + stack.getCount();
-                SlotState state = new SlotState(i, slot.x, slot.y, owner, item);
+                SlotState state = new SlotState(i, left + slot.x, top + slot.y, owner, item);
                 current.add(state);
                 if (slot == hovered) hoveredIndex = i;
             }
