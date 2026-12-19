@@ -108,7 +108,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
         @Override
         public int getMaxStackSize(ItemStack stack) {
             BeltInventory inventory = currentInventory();
-            return inventory == null ? 0 : inventory.getMaxStackSize();
+            return inventory == null ? 0 : Math.min(inventory.getMaxStackSize(), stack.getMaxStackSize());
         }
 
         @Override
