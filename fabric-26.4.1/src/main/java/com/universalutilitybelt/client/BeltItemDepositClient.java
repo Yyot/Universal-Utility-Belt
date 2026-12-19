@@ -12,6 +12,7 @@ import com.universalutilitybelt.network.WithdrawFromBeltPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -31,7 +32,8 @@ import java.util.List;
  */
 public final class BeltItemDepositClient {
     private static final ArrayDeque<String> RECENT_DEBUG_EVENTS = new ArrayDeque<>();
-    private static final int DEBUG_EVENT_LIMIT = 8;
+    private static final int DEBUG_EVENT_LIMIT = 12;
+    private static String lastOverlaySignature = "";
 
     private BeltItemDepositClient() {}
 
@@ -168,17 +170,157 @@ public final class BeltItemDepositClient {
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
-                if (carried.isEmpty()) return;
                 AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;
+                StringBuilder renderState = new StringBuilder(container.getClass().getName())
+                        .append(" cursor=").append(describe(carried));
+                int slotIndex = 0;
                 for (Slot slot : menu.slots) {
-                    if (!slot.isActive() || !BeltDeposit.canDeposit(slot.getItem(), carried)) continue;
+                    ItemStack target = slot.getItem();
+                    boolean trinketsSlot = isTrinketsSlot(slot);
+                    boolean candidate = !carried.isEmpty() && slot.isActive()
+                            && BeltDeposit.canDeposit(target, carried);
+                    boolean expanded = !trinketsSlot || isExpandedTrinketsSlot(container, slot);
+                    boolean drawPlus = candidate && expanded;
                     int x = pos.universalutilitybelt$leftPos() + slot.x;
                     int y = pos.universalutilitybelt$topPos() + slot.y;
-                    // Small, slightly translucent, tucked into the item's top-right corner.
-                    graphics.text(client.font, Component.literal("+"), x + 10, y - 1, 0xDDFFE066, true);
+
+                    if (candidate || (trinketsSlot && target.getItem() instanceof UtilityBeltItem)) {
+                        renderState.append(" | #").append(slotIndex)
+                                .append(" ").append(slot.getClass().getSimpleName())
+                                .append(" item=").append(describe(target))
+                                .append(" active=").append(slot.isActive())
+                                .append(" trinkets=").append(trinketsSlot)
+                                .append(" expanded=").append(expanded)
+                                .append(" plusCandidate=").append(candidate)
+                                .append(" draw=").append(drawPlus)
+                                .append(" xy=").append(x).append(",").append(y);
+                    }
+
+                    if (drawPlus) {
+                        // The indicator is only drawn for a Trinkets slot when its
+                        // actual expanded group/type widget is visible. Normal inventory
+                        // belt slots retain their existing bundle-like indicator.
+                        graphics.text(client.font, Component.literal("+"), x + 10, y - 1, 0xDDFFE066, true);
+                    }
+                    slotIndex++;
+                }
+
+                String signature = renderState.toString();
+                if (!signature.equals(lastOverlaySignature)) {
+                    lastOverlaySignature = signature;
+                    recordDebugEvent("plus-render state changed: " + signature);
                 }
             });
         });
+    }
+
+    /**
+     * Snapshot the parent container's slot/render state for the developer screen.
+     * The parent remains available while the debug screen is open.
+     */
+    public static List<String> debugRenderSnapshot(Screen parent) {
+        if (!(parent instanceof AbstractContainerScreen<?> container)) {
+            return List.of("Parent is not a container screen: "
+                    + (parent == null ? "null" : parent.getClass().getName()),
+                    "Open the player inventory (E), then press F8 and choose T.");
+        }
+
+        AbstractContainerMenu menu = container.getMenu();
+        ItemStack carried = menu.getCarried();
+        AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;
+        List<String> result = new java.util.ArrayList<>();
+        result.add("Screen: " + container.getClass().getName());
+        result.add("Menu: " + menu.getClass().getName() + " id=" + menu.containerId);
+        result.add("Cursor: " + describe(carried));
+        result.add("Legend: expanded=true means a visible Trinkets group/type popup owns this slot.");
+        int index = 0;
+        for (Slot slot : menu.slots) {
+            ItemStack target = slot.getItem();
+            boolean trinketsSlot = isTrinketsSlot(slot);
+            boolean candidate = !carried.isEmpty() && slot.isActive()
+                    && BeltDeposit.canDeposit(target, carried);
+            boolean expanded = !trinketsSlot || isExpandedTrinketsSlot(container, slot);
+            boolean drawPlus = candidate && expanded;
+            int x = pos.universalutilitybelt$leftPos() + slot.x;
+            int y = pos.universalutilitybelt$topPos() + slot.y;
+            if (trinketsSlot || target.getItem() instanceof UtilityBeltItem || candidate) {
+                result.add("#" + index + " " + slot.getClass().getName()
+                        + " | " + describe(target)
+                        + " | active=" + slot.isActive()
+                        + " | trinketsSlot=" + trinketsSlot
+                        + " | expanded=" + expanded
+                        + " | plusCandidate=" + candidate
+                        + " | DRAW_PLUS=" + drawPlus
+                        + " | xy=" + x + "," + y);
+            }
+            index++;
+        }
+        if (result.size() == 4) result.add("No Trinkets slots, belt slots, or plus candidates found in this menu.");
+        return result;
+    }
+
+    private static boolean isTrinketsSlot(Slot slot) {
+        return hasNamedInterface(slot.getClass(), "TrinketSlot");
+    }
+
+    private static boolean hasNamedInterface(Class<?> type, String simpleName) {
+        for (Class<?> iface : type.getInterfaces()) {
+            if (iface.getSimpleName().equals(simpleName) || hasNamedInterface(iface, simpleName)) return true;
+        }
+        Class<?> parent = type.getSuperclass();
+        return parent != null && hasNamedInterface(parent, simpleName);
+    }
+
+    /**
+     * Trinkets keeps its underlying menu slots active even when the corresponding
+     * popup is collapsed. The visible GroupHoverSlotWidget / TypeHoverSlotWidget
+     * is the authoritative UI state: it must be visible and either own this slot
+     * as a child or have it as its hidden base slot.
+     */
+    private static boolean isExpandedTrinketsSlot(AbstractContainerScreen<?> screen, Slot target) {
+        try {
+            Object children = screen.getClass().getMethod("children").invoke(screen);
+            if (!(children instanceof Iterable<?> iterable)) return false;
+            for (Object widget : iterable) {
+                if (isExpandedWidgetForSlot(widget, target)) return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean isExpandedWidgetForSlot(Object widget, Slot target) {
+        if (widget == null) return false;
+        String name = widget.getClass().getName();
+        if (name.contains("GroupHoverSlotWidget") || name.contains("TypeHoverSlotWidget")) {
+            try {
+                Object visible = widget.getClass().getMethod("isVisible").invoke(widget);
+                if (Boolean.TRUE.equals(visible)) {
+                    try {
+                        var field = widget.getClass().getField("hiddenBehind");
+                        Object hidden = field.get(widget);
+                        if (hidden != null && slotOf(hidden) == target) return true;
+                    } catch (ReflectiveOperationException ignored) {}
+                    Object nested = widget.getClass().getMethod("children").invoke(widget);
+                    if (nested instanceof Iterable<?> slots) {
+                        for (Object child : slots) if (slotOf(child) == target) return true;
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                // Optional Trinkets UI is absent or this widget does not expose the expected API.
+            }
+        }
+        return false;
+    }
+
+    private static Object slotOf(Object widget) {
+        if (widget == null) return null;
+        try {
+            return widget.getClass().getMethod("slot").invoke(widget);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return null;
+        }
     }
 
     private static Slot slotAt(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
