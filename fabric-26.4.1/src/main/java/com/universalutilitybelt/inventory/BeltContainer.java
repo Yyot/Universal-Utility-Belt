@@ -1,10 +1,12 @@
 package com.universalutilitybelt.inventory;
 
 import com.universalutilitybelt.UniversalUtilityBelt;
+import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 public class BeltContainer extends AbstractContainerMenu {
 
     private final BeltInventory beltInv;
+    private final DataSlot unlockedBeltSlots = DataSlot.standalone();
 
     public BeltContainer(int syncId, Inventory playerInv) {
         this(syncId, playerInv, new BeltInventory());
@@ -23,11 +26,15 @@ public class BeltContainer extends AbstractContainerMenu {
     public BeltContainer(int syncId, Inventory playerInv, BeltInventory beltInv) {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
+        this.unlockedBeltSlots.set(beltInv.getContainerSize());
 
-        // Only unlocked tier slots are exposed; keep the row centered.
-        int beltSlotCount = beltInv.getContainerSize();
-        int firstSlotX = 8 + (9 - beltSlotCount) * 9;
-        for (int i = 0; i < beltSlotCount; i++) this.addSlot(new BeltSlot(beltInv, i, firstSlotX + i * 18, 18));
+        // Keep all nine menu slot indexes present on both client and server.
+        // The unlocked capacity is synchronized separately so player inventory
+        // slot indexes cannot shift between lower-tier and max-tier belts.
+        for (int i = 0; i < UtilityBeltItem.SLOT_COUNT; i++) {
+            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18, unlockedBeltSlots));
+        }
+        this.addDataSlot(unlockedBeltSlots);
 
         // Player main inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
@@ -40,6 +47,10 @@ public class BeltContainer extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
         }
+    }
+
+    public int getUnlockedBeltSlots() {
+        return unlockedBeltSlots.get();
     }
 
     @Override
@@ -69,9 +80,6 @@ public class BeltContainer extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // The belt may have been moved out of player storage while this menu
-        // was open. Refuse any further transfer rather than acting on a stale
-        // snapshot or detached owner stack.
         // The client-side menu has no owner stack. Let it predict the transfer;
         // the server validates the owner and refreshes its authoritative view.
         if (!player.level().isClientSide()) {
@@ -83,14 +91,14 @@ public class BeltContainer extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack.copy();
-            if (index < beltInv.getContainerSize()) {
+            if (index < UtilityBeltItem.SLOT_COUNT) {
                 // From belt to player inventory
-                if (!this.moveItemStackTo(stack, beltInv.getContainerSize(), this.slots.size(), true)) {
+                if (!this.moveItemStackTo(stack, UtilityBeltItem.SLOT_COUNT, this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
-                // From player inventory to belt
-                if (!this.moveItemStackTo(stack, 0, beltInv.getContainerSize(), false)) {
+                // From player inventory to unlocked belt slots
+                if (!this.moveItemStackTo(stack, 0, UtilityBeltItem.SLOT_COUNT, false)) {
                     return ItemStack.EMPTY;
                 }
             }
@@ -115,29 +123,34 @@ public class BeltContainer extends AbstractContainerMenu {
         return beltInv;
     }
 
-    /** Slot that enforces belt filtering rules. */
+    /** Slot that enforces belt filtering and tier capacity rules. */
     static class BeltSlot extends Slot {
         private final int beltIndex;
+        private final DataSlot unlockedSlots;
 
-        public BeltSlot(BeltInventory inv, int index, int x, int y) {
+        public BeltSlot(BeltInventory inv, int index, int x, int y, DataSlot unlockedSlots) {
             super(inv, index, x, y, Slot.Section.CONTAINER);
             this.beltIndex = index;
+            this.unlockedSlots = unlockedSlots;
         }
 
         @Override
         public ItemStack getItem() {
-            // Slot reads must be side-effect free. Refreshing the entire backing
-            // inventory here can replace stacks while vanilla is processing a
-            // click/transfer, leaving both the source and copied destination
-            // stack present. BeltInventory persists mutations immediately;
-            // quickMoveStack performs any required owner refresh before a
-            // transfer begins.
+            if (this.beltIndex >= this.unlockedSlots.get()) return ItemStack.EMPTY;
+            // Slot reads stay side-effect free; authoritative refresh happens
+            // before server clicks and shift-click transfers.
             return super.getItem();
         }
 
         @Override
+        public boolean mayPickup(Player player) {
+            return this.beltIndex < this.unlockedSlots.get() && super.mayPickup(player);
+        }
+
+        @Override
         public boolean mayPlace(ItemStack stack) {
-            return ((BeltInventory) this.container).canPlaceItem(this.beltIndex, stack);
+            return this.beltIndex < this.unlockedSlots.get()
+                    && ((BeltInventory) this.container).canPlaceItem(this.beltIndex, stack);
         }
     }
 }
