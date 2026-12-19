@@ -128,6 +128,14 @@ public final class BeltItemDepositClient {
                         }
 
                         BeltInventory carriedInventory = new BeltInventory(carried);
+                        if (right && !carriedInventory.isEmpty()) {
+                            // Let the native ItemStack overrideStackedOnOther hook perform
+                            // bundle-style extraction as part of this menu click transaction.
+                            // Do not send a second transfer packet or let vanilla swap the cursor.
+                            recordDebugEvent("right-click empty menu slot " + index
+                                    + ": passed to native belt extraction hook");
+                            return true;
+                        }
                         if (right && carriedInventory.isEmpty() && slot.mayPlace(carried)) {
                             // An empty belt has nothing to withdraw, so right-click places it.
                             recordDebugEvent("right-click empty menu slot " + index
