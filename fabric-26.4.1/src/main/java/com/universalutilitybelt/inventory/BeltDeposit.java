@@ -78,19 +78,32 @@ public final class BeltDeposit {
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
         if (!slot.mayPickup(player)) return;
+
+        // The belt must still be the authoritative cursor stack on the server.
+        // Do not trust a client-only visual cursor or let this payload act on a
+        // different item if the cursor changed before the packet arrived.
+        ItemStack beltOnCursor = menu.getCarried();
+        if (beltOnCursor.isEmpty() || !(beltOnCursor.getItem() instanceof UtilityBeltItem)
+                || beltOnCursor.getCount() != 1) return;
+
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return;
 
+        int moved;
         if (takeWholeStack) {
-            if (deposit(menu.getCarried(), () -> {}, source) <= 0) return;
+            moved = deposit(beltOnCursor, () -> {}, source);
         } else {
             // Bundle-style right-click: offer exactly one item to the belt.
             ItemStack one = source.copy();
             one.setCount(1);
-            if (deposit(menu.getCarried(), () -> {}, one) <= 0) return;
-            source.shrink(1);
+            moved = deposit(beltOnCursor, () -> {}, one);
+            if (moved > 0) source.shrink(moved);
         }
+        if (moved <= 0) return;
 
+        // Explicitly re-assign the mutated cursor stack so the menu synchronizer
+        // sends the updated belt component back to the client.
+        menu.setCarried(beltOnCursor);
         if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         menu.broadcastChanges();
     }
