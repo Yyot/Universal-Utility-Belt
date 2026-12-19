@@ -317,14 +317,14 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return 0;
         BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
+        if (beltLocation == null || beltLocation.stack().isEmpty()) return 0;
         BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
-        if (beltSlot >= beltInventory.getContainerSize()) return;
+        if (beltSlot >= beltInventory.getContainerSize()) return 0;
         ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return 0;
 
-        // Radial return is deliberately just an entry point into the shared
-        // return handler. The clicked empty slot is not the destination.
+        // Returning a borrowed tool is a successful radial action, but it is
+        // handled by the borrow tracker rather than as a new deposit.
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
         if (borrowed == null) {
             ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
@@ -336,16 +336,12 @@ public class UniversalUtilityBelt implements ModInitializer {
             deactivateBeltItem(player, borrowed);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
-            return;
+            return 1;
         }
 
-        // Ordinary held tools/items can also be deposited directly into the
-        // selected empty radial pouch. Use the same transaction helper as the
-        // cursor/belt path: commit the destination first, then shrink the source.
-        // This keeps a failed or stale radial request from consuming the held item.
         int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
                 beltLocation.stack(), beltSlot, beltLocation.update(), held);
-        if (moved <= 0) return;
+        if (moved <= 0) return 0;
 
         player.getInventory().setItem(player.getInventory().getSelectedSlot(),
                 held.isEmpty() ? ItemStack.EMPTY : held);
