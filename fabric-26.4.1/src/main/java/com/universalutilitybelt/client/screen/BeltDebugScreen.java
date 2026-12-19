@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
+import com.universalutilitybelt.client.InventoryDebugTracker;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -22,10 +23,12 @@ import java.util.List;
 /** Non-pausing developer diagnostics for belt state, live events, and client performance. */
 public final class BeltDebugScreen extends Screen {
     private final Screen parent;
-    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT }
+    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT, INVENTORY }
     private Filter filter = Filter.ALL;
     private boolean paused;
+    private boolean inventoryView;
     private int scrollOffset;
+    private int inventoryScrollOffset;
     private int lastEntryCount;
     private List<BeltDebugLog.Entry> pausedEntries = List.of();
 
@@ -96,6 +99,7 @@ public final class BeltDebugScreen extends Screen {
                 case WARNINGS -> entry.level() == BeltDebugLog.Level.WARNING;
                 case SUCCESS -> entry.level() == BeltDebugLog.Level.SUCCESS;
                 case BELT -> entry.system().equalsIgnoreCase("Belt");
+                case INVENTORY -> entry.system().equalsIgnoreCase("Inventory");
                 case ALL -> true;
             };
             if (include) selected.add(entry);
@@ -121,7 +125,7 @@ public final class BeltDebugScreen extends Screen {
 
         int pad = 12, x = left + pad, max = panelW - pad * 2;
         line(g, "UTILITY BELT — DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  Scroll: browse logs  •  P pause  C copy  X clear  ←/→ filter",
+        line(g, "F8 / Esc: close  •  I: inventory view  •  P pause  Ctrl+C copy  X clear  ←/→ filter",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int buttonY = top + 44;
@@ -138,6 +142,11 @@ public final class BeltDebugScreen extends Screen {
         long maxMb = runtime.maxMemory() / (1024 * 1024);
         line(g, "Performance: " + client.getFps() + " FPS  •  Java memory " + usedMb + " / " + maxMb + " MB",
                 x, top + 69, max, 0xFF9DD7FF);
+
+        if (inventoryView) {
+            renderInventoryView(g, client, x, top, max, panelH);
+            return;
+        }
 
         Player player = client.player;
         if (player == null) {
@@ -193,6 +202,67 @@ public final class BeltDebugScreen extends Screen {
                 ? "none" : BeltItemDepositClient.recentDebugEvents().get(0)), x, top + panelH - 16, max, 0xFFBBBBBB);
     }
 
+    private void renderInventoryView(GuiGraphicsExtractor g, Minecraft client, int x, int top, int max, int panelH) {
+        int bottom = top + panelH - 22;
+        int headingY = top + 88;
+        line(g, "PLAYER INVENTORY CONTENTS  •  LIVE SNAPSHOT", x, headingY, max, 0xFFFFC46B);
+        Player player = client.player;
+        if (player == null) {
+            line(g, "No player is connected.", x, headingY + 18, max, 0xFFFF7777);
+            return;
+        }
+
+        line(g, "Menu: " + player.containerMenu.getClass().getSimpleName()
+                + " id=" + player.containerMenu.containerId
+                + "  •  Cursor: " + describe(player.containerMenu.getCarried()),
+                x, headingY + 16, max, 0xFFCCCCCC);
+
+        int gap = 14;
+        int columnW = (max - gap) / 2;
+        int leftX = x;
+        int rightX = x + columnW + gap;
+        int listY = headingY + 48;
+        int rowHeight = 13;
+        int visible = Math.max(1, (bottom - listY) / rowHeight);
+
+        line(g, "PLAYER SLOTS (scroll for all slots)", leftX, listY, columnW, 0xFF9DD7FF);
+        line(g, "RECENT INVENTORY CHANGES" + (paused ? "  •  PAUSED" : "  •  LIVE"),
+                rightX, listY, columnW, 0xFF9DD7FF);
+
+        List<InventoryDebugTracker.SlotView> slots = InventoryDebugTracker.snapshot();
+        int maxOffset = Math.max(0, slots.size() - visible);
+        inventoryScrollOffset = Math.min(inventoryScrollOffset, maxOffset);
+        int start = inventoryScrollOffset;
+        int end = Math.min(slots.size(), start + visible);
+        if (slots.isEmpty()) {
+            line(g, "Waiting for player inventory snapshot…", leftX, listY + 16, columnW, 0xFFAAAAAA);
+        } else {
+            for (int i = start, row = 0; i < end; i++, row++) {
+                InventoryDebugTracker.SlotView slot = slots.get(i);
+                line(g, slot.slot() + ": " + slot.contents(), leftX, listY + 16 + row * rowHeight,
+                        columnW, slot.empty() ? 0xFF888888 : 0xFFFFFFFF);
+            }
+        }
+
+        List<BeltDebugLog.Entry> all = paused ? pausedEntries : BeltDebugLog.snapshot();
+        List<BeltDebugLog.Entry> changes = new ArrayList<>();
+        for (BeltDebugLog.Entry entry : all) {
+            if (entry.system().equalsIgnoreCase("Inventory")) changes.add(entry);
+        }
+        if (changes.isEmpty()) {
+            line(g, "No inventory changes observed yet.", rightX, listY + 16, columnW, 0xFFAAAAAA);
+        } else {
+            int first = Math.max(0, changes.size() - visible);
+            for (int i = changes.size() - 1, row = 0; i >= first; i--, row++) {
+                BeltDebugLog.Entry entry = changes.get(i);
+                line(g, entry.time() + " " + entry.message(), rightX, listY + 16 + row * rowHeight,
+                        columnW, color(entry.level()));
+            }
+        }
+        line(g, "Snapshot updates each client tick. Changes include item, count, durability, component, cursor, and belt pouch updates.",
+                x, bottom + 4, max, 0xFFBBBBBB);
+    }
+
     private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, String text, int fill) {
         g.fill(x, y, x + w, y + 18, fill);
         g.fill(x, y, x + w, y + 1, 0xFFB87232);
@@ -206,6 +276,7 @@ public final class BeltDebugScreen extends Screen {
             case WARNINGS -> "WARNINGS";
             case SUCCESS -> "SUCCESS";
             case BELT -> "SYSTEM: BELT";
+            case INVENTORY -> "SYSTEM: INVENTORY";
         };
     }
 
@@ -261,15 +332,26 @@ public final class BeltDebugScreen extends Screen {
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (verticalAmount != 0) {
-            int size = entries().size();
-            scrollOffset = Math.max(0, Math.min(Math.max(0, size - 1),
-                    scrollOffset + (verticalAmount > 0 ? 1 : -1) * 3));
+            if (inventoryView) {
+                int size = InventoryDebugTracker.snapshot().size();
+                inventoryScrollOffset = Math.max(0, Math.min(Math.max(0, size - 1),
+                        inventoryScrollOffset + (verticalAmount < 0 ? 1 : -1) * 3));
+            } else {
+                int size = entries().size();
+                scrollOffset = Math.max(0, Math.min(Math.max(0, size - 1),
+                        scrollOffset + (verticalAmount > 0 ? 1 : -1) * 3));
+            }
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_I) {
+            inventoryView = !inventoryView;
+            inventoryScrollOffset = 0;
+            return true;
+        }
         if (event.key() == InputConstants.KEY_P) { togglePause(); return true; }
         if (event.key() == InputConstants.KEY_C && event.hasControlDown()) { copyLogs(); return true; }
         if (event.key() == InputConstants.KEY_X) { clearLogs(); return true; }

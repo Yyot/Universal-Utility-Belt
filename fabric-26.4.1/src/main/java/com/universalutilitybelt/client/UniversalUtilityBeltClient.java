@@ -226,6 +226,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Keep an inventory baseline across screen changes so E -> B -> E
+            // transitions and their server corrections appear in the debug history.
+            InventoryDebugTracker.tick(client);
             // Notify the server immediately when the player scrolls to another
             // hotbar slot, so an automatically borrowed belt item is returned
             // and the displaced stack is restored without waiting for a server tick.
