@@ -1,6 +1,8 @@
 package com.universalutilitybelt.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.client.BeltClientConfig;
+import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltInventory;
@@ -9,13 +11,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Live, client-side diagnostics for belt contents and cursor-click handling. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Non-pausing developer diagnostics for belt state, live events, and client performance. */
 public final class BeltDebugScreen extends Screen {
     private final Screen parent;
+    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT }
+    private Filter filter = Filter.ALL;
+    private boolean paused;
+    private int scrollOffset;
+    private int lastEntryCount;
+    private List<BeltDebugLog.Entry> pausedEntries = List.of();
 
     private record BeltSnapshot(String location, BeltInventory inventory) {}
 
@@ -24,9 +36,7 @@ public final class BeltDebugScreen extends Screen {
         this.parent = parent;
     }
 
-    public Screen parent() {
-        return parent;
-    }
+    public Screen parent() { return parent; }
 
     @Override public boolean isPauseScreen() { return false; }
 
@@ -71,70 +81,200 @@ public final class BeltDebugScreen extends Screen {
         return stack.getHoverName().getString() + " x" + stack.getCount();
     }
 
+    private int panelLeft() { return (width - Math.min(850, Math.max(320, width - 24))) / 2; }
+    private int panelTop() { return (height - Math.min(620, Math.max(300, height - 24))) / 2; }
+    private int panelWidth() { return Math.min(850, Math.max(320, width - 24)); }
+    private int panelHeight() { return Math.min(620, Math.max(300, height - 24)); }
+
+    private List<BeltDebugLog.Entry> entries() {
+        List<BeltDebugLog.Entry> all = paused ? pausedEntries : BeltDebugLog.snapshot();
+        if (filter == Filter.ALL) return all;
+        List<BeltDebugLog.Entry> selected = new ArrayList<>();
+        for (BeltDebugLog.Entry entry : all) {
+            boolean include = switch (filter) {
+                case ERRORS -> entry.level() == BeltDebugLog.Level.ERROR;
+                case WARNINGS -> entry.level() == BeltDebugLog.Level.WARNING;
+                case SUCCESS -> entry.level() == BeltDebugLog.Level.SUCCESS;
+                case BELT -> entry.system().equalsIgnoreCase("Belt");
+                case ALL -> true;
+            };
+            if (include) selected.add(entry);
+        }
+        return selected;
+    }
+
+    private static int color(BeltDebugLog.Level level) {
+        return switch (level) {
+            case ERROR -> 0xFFFF7777;
+            case WARNING -> 0xFFFFD45E;
+            case SUCCESS -> 0xFF8DFF9B;
+            case INFO -> 0xFFE6E6E6;
+        };
+    }
+
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
-        int panelWidth = Math.min(620, Math.max(280, width - 24));
-        int panelHeight = Math.min(340, Math.max(230, height - 24));
-        int left = (width - panelWidth) / 2;
-        int top = (height - panelHeight) / 2;
-        g.fill(left, top, left + panelWidth, top + panelHeight, 0xE8141110);
-        g.fill(left, top, left + panelWidth, top + 2, 0xFFB87232);
-        g.fill(left, top + panelHeight - 2, left + panelWidth, top + panelHeight, 0xFFB87232);
+        int left = panelLeft(), top = panelTop(), panelW = panelWidth(), panelH = panelHeight();
+        g.fill(left, top, left + panelW, top + panelH, 0xE8141110);
+        g.fill(left, top, left + panelW, top + 2, 0xFFB87232);
+        g.fill(left, top + panelH - 2, left + panelW, top + panelH, 0xFFB87232);
 
-        int pad = 12;
-        int x = left + pad;
-        int max = panelWidth - pad * 2;
-        line(g, "UTILITY BELT — LIVE DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  This screen does not pause the game", x, top + 26, max, 0xFFCCCCCC);
+        int pad = 12, x = left + pad, max = panelW - pad * 2;
+        line(g, "UTILITY BELT — DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
+        line(g, "F8 / Esc: close  •  Scroll: browse logs  •  P pause  C copy  X clear  ←/→ filter",
+                x, top + 26, max, 0xFFCCCCCC);
+
+        int buttonY = top + 44;
+        int gap = 5;
+        int buttonW = (max - gap * 3) / 4;
+        drawButton(g, x, buttonY, buttonW, "Filter: " + filterLabel(), 0xFF51514B);
+        drawButton(g, x + buttonW + gap, buttonY, buttonW, paused ? "Resume" : "Pause", paused ? 0xFF725A2A : 0xFF424242);
+        drawButton(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Logs", 0xFF424242);
+        drawButton(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear Logs", 0xFF613B38);
 
         Minecraft client = Minecraft.getInstance();
+        Runtime runtime = Runtime.getRuntime();
+        long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
+        long maxMb = runtime.maxMemory() / (1024 * 1024);
+        line(g, "Performance: " + client.getFps() + " FPS  •  Java memory " + usedMb + " / " + maxMb + " MB",
+                x, top + 69, max, 0xFF9DD7FF);
+
         Player player = client.player;
         if (player == null) {
-            line(g, "No player is connected.", x, top + 52, max, 0xFFFF7777);
-            return;
-        }
-
-        line(g, "Screen: " + (client.gui.screen() == null ? "game" : client.gui.screen().getClass().getSimpleName()), x, top + 48, max, 0xFFFFFFFF);
-        line(g, "Menu: " + player.containerMenu.getClass().getSimpleName()
-                + "  id=" + player.containerMenu.containerId, x, top + 62, max, 0xFFFFFFFF);
-        line(g, "Cursor: " + describe(player.containerMenu.getCarried()), x, top + 76, max, 0xFFFFFFFF);
-        line(g, "Main hand: " + describe(player.getMainHandItem())
-                + "  •  selected hotbar " + (player.getInventory().getSelectedSlot() + 1), x, top + 90, max, 0xFFFFFFFF);
-
-        BeltSnapshot snapshot = findBelt(client);
-        if (snapshot == null) {
-            line(g, "Belt: not found in cursor, equipment, or player inventory", x, top + 108, max, 0xFFFF7777);
+            line(g, "No player is connected.", x, top + 91, max, 0xFFFF7777);
         } else {
-            line(g, "Belt: " + snapshot.location(), x, top + 108, max, 0xFF8DFF9B);
-            line(g, "Slots (empty slots are valid targets for right-click withdrawal):", x, top + 124, max, 0xFFFFC46B);
-            int columnWidth = (max - 12) / 3;
-            for (int i = 0; i < 9; i++) {
-                int column = i % 3;
-                int row = i / 3;
-                int sx = x + column * (columnWidth + 6);
-                int sy = top + 142 + row * 15;
-                line(g, (i + 1) + ": " + describe(snapshot.inventory().getItem(i)),
-                        sx, sy, columnWidth, snapshot.inventory().getItem(i).isEmpty() ? 0xFFAAAAAA : 0xFFFFFFFF);
+            line(g, "Screen: " + (client.gui.screen() == null ? "game" : client.gui.screen().getClass().getSimpleName())
+                    + "  •  Menu: " + player.containerMenu.getClass().getSimpleName()
+                    + " id=" + player.containerMenu.containerId, x, top + 88, max, 0xFFFFFFFF);
+            line(g, "Cursor: " + describe(player.containerMenu.getCarried())
+                    + "  •  Main hand: " + describe(player.getMainHandItem())
+                    + "  •  Hotbar " + (player.getInventory().getSelectedSlot() + 1), x, top + 102, max, 0xFFFFFFFF);
+
+            BeltSnapshot snapshot = findBelt(client);
+            if (snapshot == null) {
+                line(g, "Belt: not found in cursor, equipment, or player inventory", x, top + 120, max, 0xFFFF7777);
+            } else {
+                line(g, "Belt: " + snapshot.location() + "  •  Power " + onOff(BeltClientConfig.beltEnabled())
+                        + "  •  Tool use " + onOff(BeltClientConfig.beltToolUse())
+                        + "  •  Spyglass " + onOff(BeltClientConfig.spyglass()), x, top + 120, max, 0xFF8DFF9B);
+                int columnW = (max - 12) / 3;
+                for (int i = 0; i < 9; i++) {
+                    int col = i % 3, row = i / 3;
+                    ItemStack stack = snapshot.inventory().getItem(i);
+                    line(g, (i + 1) + ": " + describe(stack), x + col * (columnW + 6),
+                            top + 137 + row * 14, columnW, stack.isEmpty() ? 0xFFAAAAAA : 0xFFFFFFFF);
+                }
             }
         }
 
-        int eventY = top + panelHeight - 92;
-        line(g, "Recent container click diagnostics (newest first):", x, eventY, max, 0xFFFFC46B);
-        var events = BeltItemDepositClient.recentDebugEvents();
-        if (events.isEmpty()) {
-            line(g, "No belt click has been observed yet.", x, eventY + 15, max, 0xFFAAAAAA);
+        int logY = top + 185;
+        line(g, "LIVE BELT EVENT LOG  •  " + filterLabel() + (paused ? "  •  PAUSED" : "  •  FOLLOWING"),
+                x, logY, max, 0xFFFFC46B);
+        List<BeltDebugLog.Entry> current = entries();
+        int visible = Math.max(1, (top + panelH - 28 - (logY + 17)) / 13);
+        int offset = Math.min(scrollOffset, Math.max(0, current.size() - 1));
+        int end = Math.max(0, current.size() - offset);
+        int start = Math.max(0, end - visible);
+        if (current.isEmpty()) {
+            line(g, "No belt events yet. Open a container and interact with a belt to populate this log.",
+                    x, logY + 16, max, 0xFFAAAAAA);
         } else {
-            int count = Math.min(5, events.size());
-            for (int i = 0; i < count; i++)
-                line(g, events.get(i), x, eventY + 15 + i * 13, max, 0xFFE6E6E6);
+            for (int i = end - 1, row = 0; i >= start; i--, row++) {
+                BeltDebugLog.Entry entry = current.get(i);
+                line(g, BeltDebugLog.format(entry), x, logY + 16 + row * 13, max, color(entry.level()));
+            }
         }
-        String config = "Power " + onOff(BeltClientConfig.beltEnabled())
-                + "  •  Tool use " + onOff(BeltClientConfig.beltToolUse())
-                + "  •  Spyglass " + onOff(BeltClientConfig.spyglass());
-        line(g, config, x, top + panelHeight - 16, max, 0xFFBBBBBB);
+        int count = paused ? pausedEntries.size() : BeltDebugLog.snapshot().size();
+        if (paused && count > lastEntryCount) scrollOffset += count - lastEntryCount;
+        lastEntryCount = count;
+        line(g, "Recent click detail: " + (BeltItemDepositClient.recentDebugEvents().isEmpty()
+                ? "none" : BeltItemDepositClient.recentDebugEvents().get(0)), x, top + panelH - 16, max, 0xFFBBBBBB);
     }
 
-    private static String onOff(boolean value) {
-        return value ? "ON" : "OFF";
+    private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, String text, int fill) {
+        g.fill(x, y, x + w, y + 18, fill);
+        g.fill(x, y, x + w, y + 1, 0xFFB87232);
+        line(g, text, x + 4, y + 5, w - 8, 0xFFFFFFFF);
     }
+
+    private String filterLabel() {
+        return switch (filter) {
+            case ALL -> "ALL";
+            case ERRORS -> "ERRORS";
+            case WARNINGS -> "WARNINGS";
+            case SUCCESS -> "SUCCESS";
+            case BELT -> "SYSTEM: BELT";
+        };
+    }
+
+    private void cycleFilter(int direction) {
+        Filter[] values = Filter.values();
+        filter = values[Math.floorMod(filter.ordinal() + direction, values.length)];
+        scrollOffset = 0;
+    }
+
+    private void togglePause() {
+        if (!paused) {
+            pausedEntries = BeltDebugLog.snapshot();
+            paused = true;
+        } else {
+            paused = false;
+            pausedEntries = List.of();
+            scrollOffset = 0;
+        }
+    }
+
+    private void copyLogs() {
+        StringBuilder text = new StringBuilder();
+        for (BeltDebugLog.Entry entry : entries()) {
+            if (!text.isEmpty()) text.append('\n');
+            text.append(BeltDebugLog.format(entry));
+        }
+        Minecraft.getInstance().keyboardHandler.setClipboard(text.toString());
+    }
+
+    private void clearLogs() {
+        BeltDebugLog.clear();
+        pausedEntries = List.of();
+        paused = false;
+        scrollOffset = 0;
+        lastEntryCount = 0;
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.isLeftMouse() && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
+            int x = panelLeft() + 12;
+            int max = panelWidth() - 24;
+            int gap = 5, buttonW = (max - gap * 3) / 4;
+            int relativeX = (int) event.x() - x;
+            if (relativeX >= 0 && relativeX < buttonW) cycleFilter(1);
+            else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) togglePause();
+            else if (relativeX >= (buttonW + gap) * 2 && relativeX < (buttonW + gap) * 3) copyLogs();
+            else if (relativeX >= (buttonW + gap) * 3 && relativeX <= max) clearLogs();
+            else return super.mouseClicked(event, doubleClick);
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (verticalAmount != 0) {
+            int size = entries().size();
+            scrollOffset = Math.max(0, Math.min(Math.max(0, size - 1),
+                    scrollOffset + (verticalAmount > 0 ? 1 : -1) * 3));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_P) { togglePause(); return true; }
+        if (event.key() == InputConstants.KEY_C && event.hasControlDown()) { copyLogs(); return true; }
+        if (event.key() == InputConstants.KEY_X) { clearLogs(); return true; }
+        if (event.key() == InputConstants.KEY_LEFT) { cycleFilter(-1); return true; }
+        if (event.key() == InputConstants.KEY_RIGHT) { cycleFilter(1); return true; }
+        return super.keyPressed(event);
+    }
+
+    private static String onOff(boolean value) { return value ? "ON" : "OFF"; }
 }
