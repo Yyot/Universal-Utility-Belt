@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** Radial right-click: exchange the held item with the clicked belt slot's contents. */
+/** Radial left-click: permanently withdraw the belt item, swapping it with the selected hotbar stack. */
 public record SwapBeltSlotPayload(int slot) implements CustomPacketPayload {
     public static final Type<SwapBeltSlotPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "swap_belt_slot"));
