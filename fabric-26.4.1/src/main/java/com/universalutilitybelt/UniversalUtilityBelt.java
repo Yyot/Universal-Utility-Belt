@@ -491,6 +491,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
     }
 
+    /** Public guard for transfer paths outside the borrowed-tool lifecycle. */
+    public static boolean isBorrowedToolStack(ItemStack stack) {
+        return isBorrowedStack(stack);
+    }
+
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
         if (stack.isEmpty() || trackingId == null || trackingId.isEmpty()) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
