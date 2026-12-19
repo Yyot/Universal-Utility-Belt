@@ -44,7 +44,7 @@ public final class BeltItemDepositClient {
 
         String lower = message.toLowerCase(java.util.Locale.ROOT);
         BeltDebugLog.Level level;
-        if (lower.contains("stored ") || lower.contains("deposited ") || lower.contains("withdraw request sent")) {
+        if (lower.contains("request sent")) {
             level = BeltDebugLog.Level.SUCCESS;
         } else if (lower.contains("not intercepted") || lower.contains("reject") || lower.contains("no room")) {
             level = BeltDebugLog.Level.ERROR;
@@ -97,8 +97,8 @@ public final class BeltItemDepositClient {
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     if (left) {
                         if (BeltDeposit.canDeposit(carried, targetStack)) {
-                            recordDebugEvent("left-click menu slot " + index + ": stored "
-                                    + describe(targetStack) + " into cursor belt");
+                            recordDebugEvent("left-click menu slot " + index + ": deposit request sent for "
+                                    + describe(targetStack) + " to cursor belt");
                             ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
                             return false;
                         }
@@ -116,8 +116,8 @@ public final class BeltItemDepositClient {
                 }
 
                 if (left && BeltDeposit.canDeposit(targetStack, carried)) {
-                    recordDebugEvent("left-click belt in menu slot " + index + ": deposited "
-                            + describe(carried) + " into the belt");
+                    recordDebugEvent("left-click belt in menu slot " + index + ": deposit request sent for "
+                            + describe(carried) + " into belt");
                     ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index));
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
