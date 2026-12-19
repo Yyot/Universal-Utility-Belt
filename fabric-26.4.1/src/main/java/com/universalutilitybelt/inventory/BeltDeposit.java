@@ -30,10 +30,20 @@ public final class BeltDeposit {
         return false;
     }
 
-    /** Moves as much of {@code carried} as fits into the belt (merging first). Returns how many items moved. */
+    /**
+     * Moves as much of {@code carried} as fits into the belt (merging first).
+     * Work against one fresh snapshot and commit the container component once,
+     * after the complete transfer has been calculated. This avoids repeatedly
+     * publishing partially-mutated snapshots during a single click transaction.
+     */
     public static int deposit(ItemStack beltStack, Runnable changed, ItemStack carried) {
-        if (!canDeposit(beltStack, carried)) return 0;
+        if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem
+                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
+                || beltStack.getCount() != 1) return 0;
+
         BeltInventory belt = new BeltInventory(beltStack, changed);
+        if (!belt.canPlaceItem(0, carried)) return 0;
+
         int total = 0;
         for (int i = 0; i < belt.getContainerSize() && !carried.isEmpty(); i++) {
             ItemStack existing = belt.getItem(i);
@@ -44,18 +54,44 @@ public final class BeltDeposit {
             existing.grow(moved);
             carried.shrink(moved);
             total += moved;
-            belt.setChanged();
         }
         for (int i = 0; i < belt.getContainerSize() && !carried.isEmpty(); i++) {
             if (!belt.getItem(i).isEmpty() || !belt.canPlaceItem(i, carried)) continue;
             int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
             ItemStack inserted = carried.copy();
             inserted.setCount(moved);
-            belt.setItem(i, inserted);
+            belt.getItems().set(i, inserted);
             carried.shrink(moved);
             total += moved;
         }
+        if (total > 0) belt.setChanged();
         return total;
+    }
+
+    /**
+     * Radial-menu transfer into one specific empty pouch. The source is only
+     * reduced after the new belt contents have been committed successfully.
+     */
+    public static int depositIntoSlot(ItemStack beltStack, int beltSlot, Runnable changed, ItemStack source) {
+        if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
+                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
+                || beltStack.getCount() != 1) return 0;
+
+        BeltInventory belt = new BeltInventory(beltStack, changed);
+        if (beltSlot < 0 || beltSlot >= belt.getContainerSize()
+                || !belt.getItem(beltSlot).isEmpty()
+                || !belt.canPlaceItem(beltSlot, source)) return 0;
+
+        int moved = Math.min(source.getCount(),
+                Math.min(belt.getMaxStackSize(), source.getMaxStackSize()));
+        if (moved <= 0) return 0;
+
+        ItemStack inserted = source.copy();
+        inserted.setCount(moved);
+        belt.getItems().set(beltSlot, inserted);
+        belt.setChanged();
+        source.shrink(moved);
+        return moved;
     }
 
     /** Server side of {@code DepositOntoBeltPayload}. */
