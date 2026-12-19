@@ -337,10 +337,8 @@ public class UniversalUtilityBelt implements ModInitializer {
         var inventory = player.getInventory();
         int selected = inventory.getSelectedSlot();
         ItemStack cursor = player.containerMenu.getCarried();
-        boolean fromCursor = !cursor.isEmpty()
-                && !(cursor.getItem() instanceof UtilityBeltItem)
-                && beltInventory.getItem(beltSlot).isEmpty()
-                && beltInventory.canPlaceItem(beltSlot, cursor);
+        boolean fromCursor = com.universalutilitybelt.inventory.BeltDeposit
+                .canDepositIntoSlot(beltLocation.stack(), beltSlot, cursor);
         ItemStack held = fromCursor ? cursor : inventory.getItem(selected);
         if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) {
             LOGGER.warn("[Belt/Radial] Deposit rejected: cursor and selected hotbar slot {} contain no depositable item",
