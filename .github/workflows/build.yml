@@ -52,7 +52,7 @@ jobs:
 
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one Fabric runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${candidates[@]}"
+            printf '%s\n' "${candidates[@]}"
             exit 1
           fi
 
@@ -116,7 +116,7 @@ jobs:
           done
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one Fabric 26.3 runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'fabric.mod.json'
@@ -171,7 +171,7 @@ jobs:
           done
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one Fabric 26.4.1 runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'fabric.mod.json'
@@ -226,7 +226,7 @@ jobs:
           done
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one NeoForge 26.3 runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
@@ -281,7 +281,7 @@ jobs:
           done
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one NeoForge 26.4 runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
@@ -336,7 +336,7 @@ jobs:
           done
           if [ "${#runtime_jars[@]}" -ne 1 ]; then
             echo "Expected exactly one NeoForge 26.4.1 runtime JAR, found ${#runtime_jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
@@ -383,7 +383,7 @@ jobs:
           artifact_dirs=(artifacts/UniversalUtilityBelt-*)
           if [ "${#artifact_dirs[@]}" -ne 6 ]; then
             echo "Expected six platform/version artifacts, found ${#artifact_dirs[@]}."
-            printf '%s\\n' "${artifact_dirs[@]}"
+            printf '%s\n' "${artifact_dirs[@]}"
             exit 1
           fi
 
@@ -397,7 +397,7 @@ jobs:
           jars=(release-assets/*.jar)
           if [ "${#jars[@]}" -ne 6 ]; then
             echo "Expected six runtime JARs for the release, found ${#jars[@]}."
-            printf '%s\\n' "${jars[@]}"
+            printf '%s\n' "${jars[@]}"
             exit 1
           fi
 
@@ -414,9 +414,9 @@ jobs:
         run: |
           set -euo pipefail
           release_tag="review-${GITHUB_RUN_NUMBER}"
-          gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "Universal Utility Belt review build ${GITHUB_RUN_NUMBER}" \\
-            --notes "Automated review build from commit ${GITHUB_SHA}. This is a prerelease, not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS." \\
-            --prerelease \\
+          gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Universal Utility Belt review build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated review build from commit ${GITHUB_SHA}. This is a prerelease, not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS." \
+            --prerelease \
             --target "$GITHUB_SHA"
