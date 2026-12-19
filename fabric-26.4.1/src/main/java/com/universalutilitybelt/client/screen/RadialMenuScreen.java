@@ -108,7 +108,7 @@ public class RadialMenuScreen extends Screen {
         return a;
     }
 
-    private static ItemStack depositCandidate(Minecraft client) {
+    private ItemStack depositCandidate(Minecraft client) {
         if (client.player == null) return ItemStack.EMPTY;
         ItemStack cursor = client.player.containerMenu.getCarried();
         if (!cursor.isEmpty() && !(cursor.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)
@@ -208,11 +208,9 @@ public class RadialMenuScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         Minecraft client = Minecraft.getInstance();
-        ItemStack carried = depositCandidate(client);
-
-        // Keep the radial's display snapshot aligned with the latest belt
-        // component received from the server before deciding which pouch is empty.
+        // Refresh first so cursor-source eligibility uses the latest server snapshot.
         inventory.refreshFromOwner();
+        ItemStack carried = depositCandidate(client);
         updateLayout(carried);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
