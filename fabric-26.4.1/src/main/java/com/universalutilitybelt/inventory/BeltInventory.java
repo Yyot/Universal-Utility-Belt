@@ -31,6 +31,8 @@ public class BeltInventory extends SimpleContainer {
         contents.copyInto(this.getItems());
     }
 
+    public ItemStack getOwnerStack() { return owner; }
+
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */
