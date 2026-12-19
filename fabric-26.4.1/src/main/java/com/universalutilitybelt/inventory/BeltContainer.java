@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,6 +45,16 @@ public class BeltContainer extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.isAlive() && beltInv.isOwnerInInventory(player);
+    }
+
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        // Refresh exactly once before vanilla processes each server-side click.
+        // This keeps ordinary left/right clicks from acting on an old menu
+        // snapshot after another server action changed the belt component.
+        // BeltSlot.getItem() remains side-effect-free during the click itself.
+        if (stillValid(player)) beltInv.refreshFromOwner();
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
