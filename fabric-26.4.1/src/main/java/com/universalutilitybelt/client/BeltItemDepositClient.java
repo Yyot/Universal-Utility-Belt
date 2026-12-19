@@ -71,28 +71,18 @@ public final class BeltItemDepositClient {
                 int index = menu.slots.indexOf(slot);
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
-                    // A cursor-held belt behaves like a bundle: left-click only absorbs an
-                    // eligible item; right-click spits the next stored item into an empty slot.
-                    // Consume every click while the belt is carried so vanilla cannot place,
-                    // swap, or otherwise move the belt when the player clicks an empty/invalid slot.
-                    if (left) {
+                    // Match vanilla bundle insertion while the belt itself is on the cursor:
+                    // left-click absorbs as much of the clicked stack as fits; right-click
+                    // deposits exactly one. Empty/invalid slots do nothing. The cursor-held
+                    // belt is never withdrawn from or moved by these clicks.
+                    if (left || right) {
                         if (BeltDeposit.canDeposit(carried, slot.getItem())) {
-                            recordDebugEvent("left-click menu slot " + index + ": deposit request sent for "
-                                    + describe(slot.getItem()) + " into cursor belt");
-                            ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
+                            recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
+                                    + ": cursor belt deposit request sent for " + describe(slot.getItem()));
+                            ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, left));
                         } else {
-                            recordDebugEvent("left-click menu slot " + index
+                            recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
                                     + ": ignored; cursor belt stays held (nothing eligible to absorb)");
-                        }
-                        return false;
-                    }
-                    if (right) {
-                        if (BeltWithdraw.canWithdrawInto(carried, slot)) {
-                            recordDebugEvent("right-click menu slot " + index + ": spit-out request sent from cursor belt");
-                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
-                        } else {
-                            recordDebugEvent("right-click menu slot " + index
-                                    + ": no spit-out; target slot is not empty/valid or belt is empty");
                         }
                         return false;
                     }
