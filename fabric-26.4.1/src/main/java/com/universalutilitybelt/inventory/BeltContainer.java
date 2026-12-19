@@ -101,9 +101,12 @@ public class BeltContainer extends AbstractContainerMenu {
 
         @Override
         public ItemStack getItem() {
-            // Refresh when a belt slot is read. This catches external server
-            // returns/deposits before any menu operation can act on stale data.
-            ((BeltInventory) this.container).refreshFromOwner();
+            // Slot reads must be side-effect free. Refreshing the entire backing
+            // inventory here can replace stacks while vanilla is processing a
+            // click/transfer, leaving both the source and copied destination
+            // stack present. BeltInventory persists mutations immediately;
+            // quickMoveStack performs any required owner refresh before a
+            // transfer begins.
             return super.getItem();
         }
 
