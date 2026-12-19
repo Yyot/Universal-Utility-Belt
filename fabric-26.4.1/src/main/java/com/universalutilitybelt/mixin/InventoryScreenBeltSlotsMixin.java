@@ -2,13 +2,11 @@ package com.universalutilitybelt.mixin;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -18,13 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * equipped belt's live pouch slots. The slot widgets themselves remain vanilla.
  */
 @Mixin(InventoryScreen.class)
-public abstract class InventoryScreenBeltSlotsMixin extends AbstractContainerScreen<?> {
-    @Shadow protected int leftPos;
-    @Shadow protected int topPos;
-
-    protected InventoryScreenBeltSlotsMixin() {
-        super(null, null, null);
-    }
+public abstract class InventoryScreenBeltSlotsMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void universalutilitybelt$drawBeltPanelExtension(GuiGraphicsExtractor graphics, CallbackInfo ci) {
@@ -40,10 +32,11 @@ public abstract class InventoryScreenBeltSlotsMixin extends AbstractContainerScr
 
         // The pouch slots are positioned at x=-18 and y=18,36,... relative
         // to the vanilla panel. Draw a narrow framed extension behind them.
-        int left = this.leftPos - 22;
-        int right = this.leftPos;
-        int top = this.topPos + 13;
-        int bottom = this.topPos + 18 + (activeSlots - 1) * 18 + 19;
+        var screen = (AbstractContainerScreenAccessor) this;
+        int left = screen.universalutilitybelt$leftPos() - 22;
+        int right = screen.universalutilitybelt$leftPos();
+        int top = screen.universalutilitybelt$topPos() + 13;
+        int bottom = screen.universalutilitybelt$topPos() + 18 + (activeSlots - 1) * 18 + 19;
 
         graphics.fill(left, top, right, bottom, 0xFF373737);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF8B8B8B);
