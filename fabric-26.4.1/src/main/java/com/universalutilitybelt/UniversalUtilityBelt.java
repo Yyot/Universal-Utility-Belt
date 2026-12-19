@@ -60,7 +60,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static final Identifier UTILITY_BELT_ID =
-            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+            Identifier.fromNamespaceAndPath(MOD_ID, "worn_utility_belt");
 
     public static final Item UTILITY_BELT = Registry.register(
             BuiltInRegistries.ITEM,
@@ -68,8 +68,20 @@ public class UniversalUtilityBelt implements ModInitializer {
             new UtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
                     .stacksTo(1)
-                    .rarity(Rarity.EPIC))
+                    .rarity(Rarity.EPIC), 2)
     );
+
+    public static final Item REINFORCED_COPPER_BELT = registerTierBelt("reinforced_utility_belt", 3, false);
+    public static final Item ADVANCED_IRON_BELT = registerTierBelt("advanced_utility_belt", 4, false);
+    public static final Item EXPERT_GOLD_BELT = registerTierBelt("expert_utility_belt", 5, false);
+    public static final Item MASTERWORK_DIAMOND_BELT = registerTierBelt("masterwork_utility_belt", 7, false);
+    public static final Item NETHERITE_BELT = registerTierBelt("specialist_utility_belt", 9, true);
+    private static Item registerTierBelt(String path, int slots, boolean fireResistant) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, path);
+        Item.Properties properties = new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1).rarity(Rarity.EPIC);
+        if (fireResistant) properties.fireResistant();
+        return Registry.register(BuiltInRegistries.ITEM, id, new UtilityBeltItem(properties, slots));
+    }
 
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
             BuiltInRegistries.MENU,
@@ -277,6 +289,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty() || held == location.stack()) return;
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
+        if (beltSlot >= beltInventory.getContainerSize()) return;
         ItemStack beltStack = beltInventory.getItem(beltSlot);
         if (beltStack.isEmpty()) return;
         if (!held.isEmpty() && !beltInventory.canPlaceItem(beltSlot, held)) {
@@ -287,6 +300,11 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         // Copy both sides first, then assign, so neither stack can be duplicated or lost.
         ItemStack toHand = beltStack.copy();
+        // A permanent withdrawal must never inherit an old borrowed-tool identity.
+        // This keeps Auto Return from treating the withdrawn item as an outstanding loan.
+        if (isBorrowedStack(toHand)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, toHand, tag -> tag.remove(BORROWED_TRACKING_KEY));
+        }
         ItemStack toBelt = held.copy();
         beltInventory.setItem(beltSlot, toBelt);
         inventory.setItem(selected, toHand);
@@ -296,13 +314,17 @@ public class UniversalUtilityBelt implements ModInitializer {
                 "Swapped with belt slot " + (beltSlot + 1) + "."), true);
     }
 
-    private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
+    private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return 0;
+        BeltLocation beltLocation = findBelt(player);
+        if (beltLocation == null || beltLocation.stack().isEmpty()) return 0;
+        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
+        if (beltSlot >= beltInventory.getContainerSize()) return 0;
         ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return 0;
 
-        // Radial return is deliberately just an entry point into the shared
-        // return handler. The clicked empty slot is not the destination.
+        // Returning a borrowed tool is a successful radial action, but it is
+        // handled by the borrow tracker rather than as a new deposit.
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
         if (borrowed == null) {
             ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
@@ -314,25 +336,20 @@ public class UniversalUtilityBelt implements ModInitializer {
             deactivateBeltItem(player, borrowed);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
-            return;
+            return 1;
         }
 
-        // Ordinary held tools/items can also be deposited directly into the
-        // empty radial slot. Validate again on the server; the client view may
-        // be stale or a forged payload may target an occupied/invalid slot.
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
-        BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
-        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
-        if (!beltInventory.getItem(beltSlot).isEmpty()
-                || !beltInventory.canPlaceItem(beltSlot, held)) return;
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
+                beltLocation.stack(), beltSlot, beltLocation.update(), held);
+        if (moved <= 0) return 0;
 
-        beltInventory.setItem(beltSlot, held.copy());
-        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+        player.getInventory().setItem(player.getInventory().getSelectedSlot(),
+                held.isEmpty() ? ItemStack.EMPTY : held);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+        return moved;
     }
 
     /** Deposit the server-authoritative cursor stack into the belt without opening its menu. */
@@ -342,27 +359,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
 
-        BeltInventory belt = new BeltInventory(location.stack(), location.update());
-        if (!belt.canAccept(carried)) return;
-
-        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
-            ItemStack existing = belt.getItem(slot);
-            if (!existing.isEmpty()) {
-                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
-                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
-                int moved = Math.min(carried.getCount(), limit - existing.getCount());
-                if (moved <= 0) continue;
-                existing.grow(moved);
-                carried.shrink(moved);
-                belt.setChanged();
-            } else if (belt.canPlaceItem(slot, carried)) {
-                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
-                ItemStack inserted = carried.copy();
-                inserted.setCount(moved);
-                belt.setItem(slot, inserted);
-                carried.shrink(moved);
-            }
-        }
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.deposit(
+                location.stack(), location.update(), carried);
+        if (moved <= 0) return;
 
         player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         player.getInventory().setChanged();
@@ -769,6 +768,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
+        if (slot >= new BeltInventory(location.stack()).getContainerSize()) return;
 
         PermanentToolSlotSettings permanent = permanentToolSlot(player);
         boolean usePermanentSlot = automaticToolSelection && permanent.enabled();
@@ -996,7 +996,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     @Override
     public void onInitialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(output -> output.accept(UTILITY_BELT));
+                .register(output -> { output.accept(UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
@@ -1014,6 +1014,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(SetUseOptionsPayload.TYPE, SetUseOptionsPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetPermanentToolSlotPayload.TYPE, SetPermanentToolSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.SelectHotbarSlotPayload.TYPE, com.universalutilitybelt.network.SelectHotbarSlotPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, com.universalutilitybelt.network.StoreFromSlotResultPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> openBelt(context.player())));
@@ -1022,15 +1023,34 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(DepositCursorItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositCursorItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
+                context.server().execute(() -> {
+                    int moved = depositToBeltSlot(context.player(), payload.slot());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            context.player().containerMenu.containerId, payload.slot(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapWithBeltSlot(context.player(), payload.slot())));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handle(context.player(), payload.containerId(), payload.slotIndex())));
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltDeposit.handle(
+                            context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltWithdraw.handle(context.player(), payload.containerId(), payload.slotIndex())));
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltWithdraw.handle(
+                            context.player(), payload.containerId(), payload.slotIndex());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(context.player(), payload.containerId(), payload.slotIndex())));
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(
+                            context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
         // Automatic selection uses the dedicated reserved slot when enabled;
         // otherwise it retains the standard active-selection behavior.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->

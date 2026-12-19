@@ -1,7 +1,7 @@
 {
   "textures": {
-    "all": "universalutilitybelt:item/utility_belt_atlas",
-    "particle": "universalutilitybelt:item/utility_belt_atlas"
+    "all": "universalutilitybelt:item/utility_belt_worn_atlas",
+    "particle": "universalutilitybelt:item/utility_belt_worn_atlas"
   },
   "elements": [
     {

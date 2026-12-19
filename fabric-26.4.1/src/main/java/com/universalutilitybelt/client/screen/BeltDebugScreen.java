@@ -154,15 +154,17 @@ public final class BeltDebugScreen extends Screen {
             if (snapshot == null) {
                 line(g, "Belt: not found in cursor, equipment, or player inventory", x, top + 120, max, 0xFFFF7777);
             } else {
-                line(g, "Belt: " + snapshot.location() + "  •  Power " + onOff(BeltClientConfig.beltEnabled())
+                line(g, "Belt: " + snapshot.location() + "  •  Tier: " + snapshot.inventory().getOwnerStack().getHoverName().getString() + "  •  Capacity: " + snapshot.inventory().getContainerSize() + "/9" + "  •  Power " + onOff(BeltClientConfig.beltEnabled())
                         + "  •  Tool use " + onOff(BeltClientConfig.beltToolUse())
                         + "  •  Spyglass " + onOff(BeltClientConfig.spyglass()), x, top + 120, max, 0xFF8DFF9B);
                 int columnW = (max - 12) / 3;
                 for (int i = 0; i < 9; i++) {
                     int col = i % 3, row = i / 3;
-                    ItemStack stack = snapshot.inventory().getItem(i);
-                    line(g, (i + 1) + ": " + describe(stack), x + col * (columnW + 6),
-                            top + 137 + row * 14, columnW, stack.isEmpty() ? 0xFFAAAAAA : 0xFFFFFFFF);
+                    boolean unlocked = i < snapshot.inventory().getContainerSize();
+                    ItemStack stack = unlocked ? snapshot.inventory().getItem(i) : ItemStack.EMPTY;
+                    String slotText = unlocked ? describe(stack) : "LOCKED";
+                    line(g, (i + 1) + ": " + slotText, x + col * (columnW + 6),
+                            top + 137 + row * 14, columnW, !unlocked ? 0xFF777777 : stack.isEmpty() ? 0xFFAAAAAA : 0xFFFFFFFF);
                 }
             }
         }
