@@ -9,9 +9,14 @@
     "InventoryMenuBeltSlotsMixin"
   ],
   "client": [
-    "AbstractContainerScreenAccessor"
+    "AbstractContainerScreenAccessor",
+    "SlotPositionAccessor",
+    "AbstractRecipeBookScreenAccessor",
+    "InventoryScreenBeltSlotsMixin",
+    "AbstractContainerScreenBeltSlotsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "refmap": "universalutilitybelt-refmap.json"
 }
