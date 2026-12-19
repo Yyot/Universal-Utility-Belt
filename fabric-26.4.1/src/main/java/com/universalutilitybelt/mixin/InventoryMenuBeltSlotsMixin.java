@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 
 /**
@@ -29,7 +28,6 @@ import org.spongepowered.asm.mixin.Final;
 @Mixin(InventoryMenu.class)
 public abstract class InventoryMenuBeltSlotsMixin {
     @Shadow @Final public NonNullList<Slot> slots;
-    @Shadow protected abstract boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverseDirection);
 
     /**
      * Vanilla's InventoryMenu quick-move ranges predate the appended belt slots.
@@ -51,7 +49,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
         ItemStack source = sourceSlot.getItem();
         ItemStack original = source.copy();
         int originalCount = source.getCount();
-        if (!this.moveItemStackTo(source, 9, firstBeltSlot, false)
+        if (!((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeMoveItemStackTo(source, 9, firstBeltSlot, false)
                 || source.getCount() == originalCount) {
             cir.setReturnValue(ItemStack.EMPTY);
             return;
