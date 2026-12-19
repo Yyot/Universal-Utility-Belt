@@ -116,9 +116,12 @@ public final class BeltItemDepositClient {
                             recordDebugEvent("left-click menu slot " + index
                                     + ": cursor belt withdrawal request sent");
                             ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
+                        } else if (right && slot.getItem().isEmpty()) {
+                            recordDebugEvent("right-click empty menu slot " + index
+                                    + ": no item to deposit; left-click an empty slot to withdraw from the belt");
                         } else {
                             recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
-                                    + ": ignored; cursor belt stays held (no valid deposit or withdrawal)");
+                                    + ": ignored; cursor belt stays held (item rejected, slot occupied, or no capacity)");
                         }
                         return false;
                     }
