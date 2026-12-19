@@ -89,7 +89,12 @@ public class RadialMenuScreen extends Screen {
     }
 
     private boolean canDeposit(ItemStack carried) {
-        return !carried.isEmpty() && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
+        if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem) return false;
+        for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
+            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, carried)) return true;
+        }
+        return inventory.getContainerSize() > 8
+                && inventory.getItem(8).isEmpty() && inventory.canPlaceItem(8, carried);
     }
 
     /** Advances pop/glide animation and recomputes every slot's on-screen position. */
@@ -176,6 +181,9 @@ public class RadialMenuScreen extends Screen {
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
 
+        // Keep the radial's display snapshot aligned with the latest belt
+        // component received from the server before deciding which pouch is empty.
+        inventory.refreshFromOwner();
         updateLayout(carried);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
