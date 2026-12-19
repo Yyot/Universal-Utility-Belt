@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,10 +24,10 @@ public class BeltContainer extends AbstractContainerMenu {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
 
-        // Belt slots: row of 9, centered
-        for (int i = 0; i < 9; i++) {
-            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18));
-        }
+        // Only unlocked tier slots are exposed; keep the row centered.
+        int beltSlotCount = beltInv.getContainerSize();
+        int firstSlotX = 8 + (9 - beltSlotCount) * 9;
+        for (int i = 0; i < beltSlotCount; i++) this.addSlot(new BeltSlot(beltInv, i, firstSlotX + i * 18, 18));
 
         // Player main inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
@@ -46,26 +47,50 @@ public class BeltContainer extends AbstractContainerMenu {
         return player.isAlive() && beltInv.isOwnerInInventory(player);
     }
 
+    /**
+     * Re-read the belt's authoritative component before vanilla processes any
+     * menu click. Cursor deposits, radial swaps, and other server actions can
+     * mutate the owning ItemStack while this menu's SimpleContainer is idle;
+     * without this refresh, the next ordinary click would persist its stale
+     * snapshot over those newer contents.
+     */
+    @Override
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        // The client menu is constructed without the owning belt stack, so its
+        // owner-based stillValid check is expected to fail. Keep vanilla's local
+        // click prediction enabled on the client; validate and refresh only on
+        // the authoritative server before it applies the click.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            beltInv.refreshFromOwner();
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         // The belt may have been moved out of player storage while this menu
         // was open. Refuse any further transfer rather than acting on a stale
         // snapshot or detached owner stack.
-        if (!stillValid(player)) return ItemStack.EMPTY;
-        beltInv.refreshFromOwner();
+        // The client-side menu has no owner stack. Let it predict the transfer;
+        // the server validates the owner and refreshes its authoritative view.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            beltInv.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack.copy();
-            if (index < 9) {
+            if (index < beltInv.getContainerSize()) {
                 // From belt to player inventory
-                if (!this.moveItemStackTo(stack, 9, this.slots.size(), true)) {
+                if (!this.moveItemStackTo(stack, beltInv.getContainerSize(), this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
                 // From player inventory to belt
-                if (!this.moveItemStackTo(stack, 0, 9, false)) {
+                if (!this.moveItemStackTo(stack, 0, beltInv.getContainerSize(), false)) {
                     return ItemStack.EMPTY;
                 }
             }
@@ -101,9 +126,12 @@ public class BeltContainer extends AbstractContainerMenu {
 
         @Override
         public ItemStack getItem() {
-            // Refresh when a belt slot is read. This catches external server
-            // returns/deposits before any menu operation can act on stale data.
-            ((BeltInventory) this.container).refreshFromOwner();
+            // Slot reads must be side-effect free. Refreshing the entire backing
+            // inventory here can replace stacks while vanilla is processing a
+            // click/transfer, leaving both the source and copied destination
+            // stack present. BeltInventory persists mutations immediately;
+            // quickMoveStack performs any required owner refresh before a
+            // transfer begins.
             return super.getItem();
         }
 
