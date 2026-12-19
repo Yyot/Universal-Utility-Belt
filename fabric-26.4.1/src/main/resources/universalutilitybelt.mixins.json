@@ -10,6 +10,7 @@
     "CraftingResultSlotBeltUpgradeMixin"
   ],
   "client": [
+    "GuiGraphicsExtractorScreenTraceMixin",
     "AbstractContainerScreenAccessor",
     "InventoryScreenVisualDebugMixin",
     "SlotPositionAccessor",
