@@ -62,6 +62,11 @@ public final class BeltWithdraw {
         if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
         ItemStack beltOnCursor = menu.getCarried();
+        // Do not move contents from the menu owner's belt back into one of its
+        // own pouch slots through a detached carried-belt snapshot.
+        if (menu instanceof BeltContainer beltMenu
+                && beltOnCursor == beltMenu.getBeltInventory().getOwnerStack()
+                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return 0;
         int moved = withdraw(beltOnCursor, () -> {}, menu.slots.get(slotIndex));
         if (moved <= 0) return 0;
         menu.setCarried(beltOnCursor);
