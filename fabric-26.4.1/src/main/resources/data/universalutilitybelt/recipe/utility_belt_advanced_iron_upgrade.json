@@ -1,9 +1,17 @@
 {
-  "type": "minecraft:crafting_transmute",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "input": "universalutilitybelt:reinforced_utility_belt",
-  "material": "minecraft:iron_ingot",
+  "pattern": [
+    "   ",
+    "IBI",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "B": "universalutilitybelt:reinforced_utility_belt"
+  },
   "result": {
-    "id": "universalutilitybelt:advanced_utility_belt"
+    "id": "universalutilitybelt:advanced_utility_belt",
+    "count": 1
   }
 }
