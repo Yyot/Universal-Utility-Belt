@@ -227,7 +227,7 @@ public class RadialMenuScreen extends Screen {
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
-                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
+                if (event.button() == 0 && inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
@@ -235,7 +235,7 @@ public class RadialMenuScreen extends Screen {
                 }
                 // Right-click swaps the held item with this pouch's tool (no borrow tracking).
                 // Left-click keeps the existing behavior: borrow the tool until you switch away.
-                if (event.button() == 1 && i != activeSlot && !inventory.getItem(i).isEmpty()) {
+                if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new com.universalutilitybelt.network.SwapBeltSlotPayload(i));
                     this.onClose();
                     return true;
