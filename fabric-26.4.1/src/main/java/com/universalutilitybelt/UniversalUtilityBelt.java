@@ -357,7 +357,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
 
         ItemStack existing = beltInventory.getItem(beltSlot);
-        ActiveBeltSelection cursorBorrowed = findActiveSelection(player, cursor);
         ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
                 .getOrDefault(player.getUUID(), Map.of()).get(selected);
         ActiveBeltSelection hotbarBorrowed = findActiveSelection(player, hotbar);
@@ -365,38 +364,29 @@ public class UniversalUtilityBelt implements ModInitializer {
                 && repairTransformedBucketTracking(player, selectedActive, hotbar)) {
             hotbarBorrowed = selectedActive;
         }
-        boolean cursorFits = cursorBorrowed != null || com.universalutilitybelt.inventory.BeltDeposit
-                .canDepositIntoSlot(beltLocation.stack(), beltSlot, cursor);
+
+        // The radial wheel has always acted on the selected hotbar stack.
+        // Do not let an unrelated inventory cursor stack take priority here.
         boolean hotbarFits = hotbarBorrowed != null || com.universalutilitybelt.inventory.BeltDeposit
                 .canDepositIntoSlot(beltLocation.stack(), beltSlot, hotbar);
-
-        // This is deliberately the same source-selection rule as the radial UI:
-        // cursor first only when it fits the pouch actually clicked, then hotbar.
-        // An active borrowed tool is also a valid return source, but never a deposit.
-        boolean fromCursor = cursorFits;
-        ItemStack held = fromCursor ? cursor : (hotbarFits ? hotbar : ItemStack.EMPTY);
+        boolean fromCursor = false;
+        ItemStack held = hotbarFits ? hotbar : ItemStack.EMPTY;
         if (held.isEmpty()) {
-            String reason = cursor.isEmpty() && hotbar.isEmpty() ? "no_source_stack"
-                    : (!cursor.isEmpty() && !cursorFits && !hotbar.isEmpty() && !hotbarFits)
-                    ? "neither_cursor_nor_hotbar_fits_pouch"
-                    : (!cursor.isEmpty() && !cursorFits && hotbar.isEmpty())
-                    ? "cursor_does_not_fit_pouch_and_hotbar_empty"
+            String reason = hotbar.isEmpty() ? "selected_hotbar_empty"
                     : "selected_hotbar_does_not_fit_pouch";
-            LOGGER.warn("[Belt/Radial] REJECT pouch={} reason={} capacity={} existing={} selectedHotbar={} cursor={} cursorFits={} hotbar={} hotbarFits={}",
+            LOGGER.warn("[Belt/Radial] REJECT pouch={} reason={} capacity={} existing={} selectedHotbar={} cursor={} hotbarFits={}",
                     beltSlot, reason, beltInventory.getContainerSize(),
-                    describeRadialStack(existing), selected, describeRadialStack(cursor), cursorFits,
-                    describeRadialStack(hotbar), hotbarFits);
+                    describeRadialStack(existing), selected, describeRadialStack(cursor), hotbarFits);
             return 0;
         }
 
-        LOGGER.info("[Belt/Radial] TRACE pouch={} source={} item={} selectedHotbar={} cursor={} cursorFits={} hotbar={} hotbarFits={} existing={}",
-                beltSlot, fromCursor ? "cursor" : "hotbar", describeRadialStack(held),
-                selected, describeRadialStack(cursor), cursorFits,
-                describeRadialStack(hotbar), hotbarFits, describeRadialStack(existing));
+        LOGGER.info("[Belt/Radial] TRACE pouch={} source=hotbar item={} selectedHotbar={} cursor={} hotbarFits={} existing={}",
+                beltSlot, describeRadialStack(held), selected,
+                describeRadialStack(cursor), hotbarFits, describeRadialStack(existing));
 
         // Returning a borrowed tool is a successful radial action, but it is
         // handled by the borrow tracker rather than as a new deposit.
-        ActiveBeltSelection borrowed = fromCursor ? cursorBorrowed : hotbarBorrowed;
+        ActiveBeltSelection borrowed = hotbarBorrowed;
         if (borrowed != null) {
             deactivateBeltItem(player, borrowed);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -414,14 +404,10 @@ public class UniversalUtilityBelt implements ModInitializer {
             return 0;
         }
 
-        LOGGER.info("[Belt/Radial] ACCEPT pouch={} moved={} source={} remaining={}",
-                beltSlot, moved, fromCursor ? "cursor" : "hotbar", describeRadialStack(held));
-        if (fromCursor) {
-            player.containerMenu.setCarried(held.isEmpty() ? ItemStack.EMPTY : held);
-        } else {
-            inventory.setItem(selected, held.isEmpty() ? ItemStack.EMPTY : held);
-            inventory.setChanged();
-        }
+        LOGGER.info("[Belt/Radial] ACCEPT pouch={} moved={} source=hotbar remaining={}",
+                beltSlot, moved, describeRadialStack(held));
+        inventory.setItem(selected, held.isEmpty() ? ItemStack.EMPTY : held);
+        inventory.setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
