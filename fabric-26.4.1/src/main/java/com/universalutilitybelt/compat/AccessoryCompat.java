@@ -57,18 +57,6 @@ public final class AccessoryCompat {
                     invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
                     return false;
                 }
-
-                // Empty slot: consume the held belt. Occupied slot: exchange the
-                // two belts, returning the old one directly to the player's hand.
-                if (previous.isEmpty()) {
-                    held.shrink(1);
-                    player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
-                } else {
-                    player.setItemInHand(hand, previous);
-                }
-                player.getInventory().setChanged();
-                player.containerMenu.broadcastChanges();
-                return true;
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
                 // Restore the original accessory if the reflective write partially
                 // succeeded. A failed equip must never eat or duplicate either belt.
@@ -79,6 +67,18 @@ public final class AccessoryCompat {
                 }
                 return false;
             }
+
+            // Empty slot: consume the held belt. Occupied slot: exchange the
+            // two belts, returning the old one directly to the player's hand.
+            if (previous.isEmpty()) {
+                held.shrink(1);
+                player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+            } else {
+                player.setItemInHand(hand, previous);
+            }
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
