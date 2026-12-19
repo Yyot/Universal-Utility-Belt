@@ -245,9 +245,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 // belt menu, where the server cannot validate or clear the creative cursor.
                 if (client.gui.screen() instanceof CreativeModeInventoryScreen creative
                         && !creative.getMenu().getCarried().isEmpty()) {
-                    client.gui.setScreen(null);
-                    client.gui.setOverlayMessage(Component.literal(
-                            "Place the cursor item before opening the belt"), false);
+                    if (client.player != null) {
+                        client.player.displayClientMessage(Component.literal(
+                                "Place the cursor item before opening the belt"), true);
+                    }
                     continue;
                 }
                 ClientPlayNetworking.send(new OpenBeltPayload());
