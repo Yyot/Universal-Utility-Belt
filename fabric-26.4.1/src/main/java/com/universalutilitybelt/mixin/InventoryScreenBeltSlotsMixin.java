@@ -38,7 +38,12 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
         var screen = (AbstractContainerScreenAccessor) this;
         int currentLeftPos = screen.universalutilitybelt$leftPos();
-        int desiredOffset = activeSlots > 0 ? 11 : 0;
+        boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
+                .universalutilitybelt$recipeBookComponent().isVisible();
+        // Center the combined inventory + belt rail in either layout. The
+        // offset mirrors with the rail so opening the recipe book doesn't
+        // leave the inventory shifted toward the wrong side.
+        int desiredOffset = activeSlots > 0 ? (recipeBookOpen ? -11 : 11) : 0;
         boolean screenRepositioned = currentLeftPos != this.universalutilitybelt$lastCenteredLeftPos;
         if (screenRepositioned || desiredOffset != this.universalutilitybelt$appliedHorizontalOffset) {
             int baseLeftPos = screenRepositioned
@@ -53,12 +58,11 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
-        boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this).universalutilitybelt$recipeBookComponent().isVisible();
         int desiredSlotX = recipeBookOpen ? 178 : -18;
         boolean slotLayoutChanged = false;
         for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
-            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 21;
+            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 16;
             SlotPositionAccessor position = (SlotPositionAccessor) (Object) slot;
             if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
                 position.universalutilitybelt$setX(desiredSlotX);
@@ -92,8 +96,8 @@ public abstract class InventoryScreenBeltSlotsMixin {
         // A 22px leather rail frames standard 18px-spaced vanilla slots.
         int left = recipeBookOpen ? leftPos + 175 : leftPos - 21;
         int right = left + 22;
-        int top = topPos - 7;
-        int bottom = topPos - 3 + (activeSlots - 1) * 18 + 20;
+        int top = topPos - 2;
+        int bottom = topPos + 2 + (activeSlots - 1) * 18 + 20;
 
         // Layered leather edge, warm center, and a subtle bevel to match the
         // vanilla inventory's dark recessed slot treatment.
