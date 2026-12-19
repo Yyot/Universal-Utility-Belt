@@ -112,8 +112,8 @@ public final class AccessoryCompat {
                 // succeeded. A failed equip must never eat or duplicate either belt.
                 try {
                     invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
-                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-                    // Best-effort rollback; the original exception remains contained.
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError rollbackFailure) {
+                    reportFailure("rollback belt equip", rollbackFailure);
                 }
                 return false;
             }
