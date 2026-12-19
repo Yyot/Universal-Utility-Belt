@@ -45,9 +45,14 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
                 Component.translatable("container.universalutilitybelt.belt")));
     }
 
-    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
+    @Override public boolean stillValid(Player player) {
+        return player.isAlive() && belt.isOwnerInInventory(player);
+    }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        // The belt may have been moved out of player storage while this menu
+        // was open. Refuse transfers from a stale menu.
+        if (!stillValid(player)) return ItemStack.EMPTY;
         belt.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
