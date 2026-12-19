@@ -120,7 +120,8 @@ public final class ScreenVisualDebugTracker {
 
             List<SlotState> current = new ArrayList<>();
             List<Slot> slots = accessor.universalutilitybelt$getMenu().slots;
-            Slot hovered = accessor.universalutilitybelt$getHoveredSlot();
+            double mouseX = graphics.mouseX();
+            double mouseY = graphics.mouseY();
             int hoveredIndex = -1;
             for (int i = 0; i < slots.size(); i++) {
                 Slot slot = slots.get(i);
@@ -130,7 +131,8 @@ public final class ScreenVisualDebugTracker {
                         : BuiltInRegistries.ITEM.getKey(stack.getItem()) + " x" + stack.getCount();
                 SlotState state = new SlotState(i, left + slot.x, top + slot.y, owner, item);
                 current.add(state);
-                if (slot == hovered) hoveredIndex = i;
+                if (slot.isActive() && mouseX >= left + slot.x && mouseX < left + slot.x + 16
+                        && mouseY >= top + slot.y && mouseY < top + slot.y + 16) hoveredIndex = i;
             }
 
             boolean screenChanged = !screenName.equals(previousScreen);
