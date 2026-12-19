@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.client.BeltClientConfig;
+import com.universalutilitybelt.client.BeltDebugHud;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
 import com.universalutilitybelt.client.InventoryDebugTracker;
@@ -127,7 +128,7 @@ public final class BeltDebugScreen extends Screen {
 
         int pad = 12, x = left + pad, max = panelW - pad * 2;
         line(g, "UTILITY BELT — DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  I: inventory  •  T: slot/render tracking  •  P pause  Ctrl+C copy  X clear  ←/→ filter",
+        line(g, "F8 / Esc: close  •  I: inventory  •  T: slot tracking  •  S: live HUD  •  P pause  Ctrl+C copy  X clear",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int buttonY = top + 44;
@@ -388,6 +389,15 @@ public final class BeltDebugScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_S) {
+            boolean enabled = BeltDebugHud.toggle();
+            Minecraft client = Minecraft.getInstance();
+            client.gui.setScreen(null);
+            BeltDebugLog.add(BeltDebugLog.Level.SUCCESS, "Debug",
+                    enabled ? "Live HUD enabled; press F8 to reopen logs, then S to hide."
+                            : "Live HUD disabled.");
+            return true;
+        }
         if (event.key() == InputConstants.KEY_I) {
             inventoryView = !inventoryView;
             trackingView = false;
