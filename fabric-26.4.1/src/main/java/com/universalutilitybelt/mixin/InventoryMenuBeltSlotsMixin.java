@@ -58,6 +58,12 @@ public abstract class InventoryMenuBeltSlotsMixin {
         sourceSlot.onTake(player, source);
         cir.setReturnValue(original);
     }
+    @Inject(method = "canTakeItemForPickAll", at = @At("HEAD"), cancellable = true, remap = false)
+    private void universalutilitybelt$excludePouchesFromDoubleClick(
+            ItemStack carried, Slot target, CallbackInfoReturnable<Boolean> cir) {
+        if (target instanceof BeltPouchMenuSlot) cir.setReturnValue(false);
+    }
+
     @Inject(method = "<init>", at = @At("TAIL"))
     private void universalutilitybelt$addEquippedBeltSlots(
             Inventory playerInventory, boolean active, Player owner, CallbackInfo ci) {
