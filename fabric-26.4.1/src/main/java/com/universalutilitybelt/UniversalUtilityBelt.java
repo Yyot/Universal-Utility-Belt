@@ -340,14 +340,15 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
 
         // Ordinary held tools/items can also be deposited directly into the
-        // empty radial slot. Validate again on the server; the client view may
-        // be stale or a forged payload may target an occupied/invalid slot.
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
-        if (!beltInventory.getItem(beltSlot).isEmpty()
-                || !beltInventory.canPlaceItem(beltSlot, held)) return;
+        // selected empty radial pouch. Use the same transaction helper as the
+        // cursor/belt path: commit the destination first, then shrink the source.
+        // This keeps a failed or stale radial request from consuming the held item.
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
+                beltLocation.stack(), beltSlot, beltLocation.update(), held);
+        if (moved <= 0) return;
 
-        beltInventory.setItem(beltSlot, held.copy());
-        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+        player.getInventory().setItem(player.getInventory().getSelectedSlot(),
+                held.isEmpty() ? ItemStack.EMPTY : held);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
