@@ -31,7 +31,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
      * Give belt slots the standard shift-click route back into the player's
      * main inventory/hotbar instead of silently returning an empty stack.
      */
-    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$quickMoveFromBelt(Player player, int slotIndex,
             CallbackInfoReturnable<ItemStack> cir) {
         var slots = ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$getSlots();
