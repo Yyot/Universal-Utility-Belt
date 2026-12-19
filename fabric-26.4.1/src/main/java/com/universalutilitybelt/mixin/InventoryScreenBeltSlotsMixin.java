@@ -20,18 +20,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
     @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
-    @Unique private boolean universalutilitybelt$centeredWithBeltColumn;
+    @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
 
     @Inject(method = "containerTick", at = @At("TAIL"))
     private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
         // The added pouch column makes the combined inventory 22px wider than
         // vanilla. Shift the vanilla panel right by half that width so the full
         // composition (leather strap + inventory) is centered as one unit.
-        if (!this.universalutilitybelt$centeredWithBeltColumn) {
-            var screen = (AbstractContainerScreenAccessor) this;
-            screen.universalutilitybelt$setLeftPos(screen.universalutilitybelt$leftPos() + 11);
+        var screen = (AbstractContainerScreenAccessor) this;
+        int currentLeftPos = screen.universalutilitybelt$leftPos();
+        // Re-apply after a window resize, which recalculates leftPos on the same screen instance.
+        if (currentLeftPos != this.universalutilitybelt$lastCenteredLeftPos) {
+            screen.universalutilitybelt$setLeftPos(currentLeftPos + 11);
             screen.universalutilitybelt$refreshSlotWidgets();
-            this.universalutilitybelt$centeredWithBeltColumn = true;
+            this.universalutilitybelt$lastCenteredLeftPos = currentLeftPos + 11;
         }
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
