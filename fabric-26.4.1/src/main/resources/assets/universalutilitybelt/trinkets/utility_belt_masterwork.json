@@ -1,0 +1,19 @@
+{
+  "render": [
+    {
+      "type": "model",
+      "model_part": "body",
+      "model": "universalutilitybelt:item/utility_belt_masterwork_worn",
+      "offset": [
+        0.0,
+        -0.65,
+        0.0
+      ],
+      "scale_target": "none",
+      "centered": true
+    }
+  ],
+  "targets": [
+    "universalutilitybelt:masterwork_utility_belt"
+  ]
+}
