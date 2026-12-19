@@ -22,6 +22,8 @@ import java.util.function.Consumer;
 /** A utility belt whose core item behavior does not depend on an accessory API. */
 public class UtilityBeltItem extends Item {
     public static final int SLOT_COUNT = 9;
+    /** Persistent index of the pouch most recently changed by an insertion. */
+    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
     private final int slotCount;
     public UtilityBeltItem(Properties properties) { this(properties, SLOT_COUNT); }
     public UtilityBeltItem(Properties properties, int slotCount) {
@@ -64,16 +66,31 @@ public class UtilityBeltItem extends Item {
     public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
         if (!slot.isActive()) return false;
 
+        // Prevent a second view from mutating the carried belt's own pouch component.
+        if (player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu
+                && self == beltMenu.getBeltInventory().getOwnerStack()
+                && player.containerMenu.slots.indexOf(slot) < beltMenu.getBeltInventory().getContainerSize()) {
+            return true;
+        }
+
         ItemStack source = slot.getItem();
         if (source.isEmpty()) {
             if (action != ClickAction.SECONDARY) return false;
 
             BeltInventory inventory = getInventory(self);
+            // Prefer the explicit last-insertion marker. Older belts fall back
+            // to the legacy highest-occupied-slot behavior.
             int pouchIndex = -1;
-            for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
-                if (!inventory.getItem(i).isEmpty()) {
-                    pouchIndex = i;
-                    break;
+            net.minecraft.world.item.component.CustomData metadata =
+                    self.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (metadata != null) {
+                int remembered = metadata.copyTag().getInt(LAST_INSERTED_SLOT_KEY).orElse(-1);
+                if (remembered >= 0 && remembered < inventory.getContainerSize()
+                        && !inventory.getItem(remembered).isEmpty()) pouchIndex = remembered;
+            }
+            if (pouchIndex < 0) {
+                for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
+                    if (!inventory.getItem(i).isEmpty()) { pouchIndex = i; break; }
                 }
             }
             if (pouchIndex < 0) return false;
