@@ -1,6 +1,7 @@
 package com.universalutilitybelt.item;
 
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -32,6 +36,30 @@ public class UtilityBeltItem extends Item {
 
     public static void setInventory(ItemStack stack, BeltInventory inventory) {
         stack.set(net.minecraft.core.component.DataComponents.CONTAINER, inventory.toComponentContents());
+    }
+
+    /**
+     * Right-clicking a cursor-held belt on an empty slot extracts the newest pouch
+     * stack into that slot. The menu invokes this on both logical sides, just like
+     * vanilla bundle click behavior; the belt remains on the cursor.
+     */
+    @Override
+    public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction clickAction, Player player) {
+        if (clickAction != ClickAction.SECONDARY || !slot.getItem().isEmpty()) return false;
+
+        BeltInventory inventory = getInventory(self);
+        int pouch = BeltWithdraw.nextSlot(inventory);
+        if (pouch >= 0) {
+            BeltWithdraw.withdraw(self, () -> {}, slot);
+        }
+
+        // Vanilla BundleItem notifies the active menu after changing its contents.
+        // Do the same even when empty so right-click never falls through to place
+        // the belt in the target slot.
+        if (player.containerMenu != null) {
+            player.containerMenu.slotsChanged(player.getInventory());
+        }
+        return true;
     }
 
     /** Right-click only equips or swaps the belt; it never opens the contents screen. */
