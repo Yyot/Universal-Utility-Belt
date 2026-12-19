@@ -1,10 +1,10 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.UniversalUtilityBelt;
-import com.universalutilitybelt.client.screen.BeltScreen;
-import com.universalutilitybelt.client.screen.RadialMenuScreen;
-import com.universalutilitybelt.client.screen.BeltSettingsScreen;
-import com.universalutilitybelt.client.screen.BeltDebugScreen;
+import com.universalutilitybelt.client.gui.screen().BeltScreen;
+import com.universalutilitybelt.client.gui.screen().RadialMenuScreen;
+import com.universalutilitybelt.client.gui.screen().BeltSettingsScreen;
+import com.universalutilitybelt.client.gui.screen().BeltDebugScreen;
 import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
@@ -27,9 +27,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.gui.screen().v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.gui.screen().v1.Screens;
+import net.fabricmc.fabric.api.client.gui.screen().v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -239,10 +239,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }
             }
             while (DEBUG_WINDOW.consumeClick()) {
-                if (client.screen instanceof BeltDebugScreen debug) {
+                if (client.gui.screen() instanceof BeltDebugScreen debug) {
                     client.gui.setScreen(debug.parent());
                 } else if (client.player != null) {
-                    client.gui.setScreen(new BeltDebugScreen(client.screen));
+                    client.gui.setScreen(new BeltDebugScreen(client.gui.screen()));
                 }
             }
             while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
