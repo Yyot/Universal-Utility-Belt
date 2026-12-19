@@ -60,7 +60,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static final Identifier UTILITY_BELT_ID =
-            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+            Identifier.fromNamespaceAndPath(MOD_ID, "worn_utility_belt");
 
     public static final Item UTILITY_BELT = Registry.register(
             BuiltInRegistries.ITEM,
@@ -71,11 +71,11 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .rarity(Rarity.EPIC), 2)
     );
 
-    public static final Item REINFORCED_COPPER_BELT = registerTierBelt("utility_belt_reinforced_copper", 3, false);
-    public static final Item ADVANCED_IRON_BELT = registerTierBelt("utility_belt_advanced_iron", 4, false);
-    public static final Item EXPERT_GOLD_BELT = registerTierBelt("utility_belt_expert_gold", 5, false);
-    public static final Item MASTERWORK_DIAMOND_BELT = registerTierBelt("utility_belt_masterwork_diamond", 7, false);
-    public static final Item NETHERITE_BELT = registerTierBelt("utility_belt_netherite", 9, true);
+    public static final Item REINFORCED_COPPER_BELT = registerTierBelt("reinforced_utility_belt", 3, false);
+    public static final Item ADVANCED_IRON_BELT = registerTierBelt("advanced_utility_belt", 4, false);
+    public static final Item EXPERT_GOLD_BELT = registerTierBelt("expert_utility_belt", 5, false);
+    public static final Item MASTERWORK_DIAMOND_BELT = registerTierBelt("masterwork_utility_belt", 7, false);
+    public static final Item NETHERITE_BELT = registerTierBelt("specialist_utility_belt", 9, true);
     private static Item registerTierBelt(String path, int slots, boolean fireResistant) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, path);
         Item.Properties properties = new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1).rarity(Rarity.EPIC);
