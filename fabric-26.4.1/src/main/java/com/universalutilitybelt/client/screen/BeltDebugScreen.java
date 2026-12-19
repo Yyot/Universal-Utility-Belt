@@ -255,7 +255,7 @@ public final class BeltDebugScreen extends Screen {
             int first = Math.max(0, changes.size() - visible);
             for (int i = changes.size() - 1, row = 0; i >= first; i--, row++) {
                 BeltDebugLog.Entry entry = changes.get(i);
-                line(g, BeltDebugLog.format(entry), rightX, listY + 16 + row * rowHeight,
+                line(g, entry.time() + " " + entry.message(), rightX, listY + 16 + row * rowHeight,
                         columnW, color(entry.level()));
             }
         }
