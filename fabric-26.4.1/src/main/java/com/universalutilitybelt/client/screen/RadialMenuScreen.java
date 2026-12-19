@@ -108,6 +108,15 @@ public class RadialMenuScreen extends Screen {
         return a;
     }
 
+    private static ItemStack depositCandidate(Minecraft client) {
+        if (client.player == null) return ItemStack.EMPTY;
+        ItemStack cursor = client.player.containerMenu.getCarried();
+        if (!cursor.isEmpty() && !(cursor.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
+            return cursor;
+        }
+        return client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
+    }
+
     private boolean canDeposit(ItemStack carried) {
         if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem) return false;
         for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
@@ -198,8 +207,7 @@ public class RadialMenuScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         Minecraft client = Minecraft.getInstance();
-        ItemStack carried = client.player == null ? ItemStack.EMPTY
-                : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
+        ItemStack carried = depositCandidate(client);
 
         // Keep the radial's display snapshot aligned with the latest belt
         // component received from the server before deciding which pouch is empty.
@@ -253,8 +261,7 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
-                        : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
+                ItemStack carried = depositCandidate(Minecraft.getInstance());
                 if (event.button() == 0 && inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
                     if (!pendingDeposit) {
