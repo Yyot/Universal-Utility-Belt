@@ -315,7 +315,6 @@ public final class BeltItemDepositClient {
             for (Object widget : iterable) {
                 if (isExpandedWidgetForSlot(widget, target)) return true;
             }
-            }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
