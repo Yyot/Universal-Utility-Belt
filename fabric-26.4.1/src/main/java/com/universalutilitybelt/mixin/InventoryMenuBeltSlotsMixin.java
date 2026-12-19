@@ -54,6 +54,9 @@ public abstract class InventoryMenuBeltSlotsMixin {
                 cachedInventory = !equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem
                         ? UtilityBeltItem.getInventory(equipped) : null;
             }
+            // The persistent inventory menu can outlive changes made through other belt views.
+            // Refresh the cached component snapshot before exposing this slot.
+            if (cachedInventory != null) cachedInventory.refreshFromOwner();
             if (cachedInventory == null || beltIndex >= cachedInventory.getContainerSize()) return null;
             return cachedInventory;
         }
