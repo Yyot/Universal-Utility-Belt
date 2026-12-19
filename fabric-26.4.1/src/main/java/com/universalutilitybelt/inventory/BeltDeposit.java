@@ -6,7 +6,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Authoritative, server-side belt deposit transactions shared by all input paths. */
+/**
+ * Shared logic for dropping the cursor stack onto a belt item that sits in any slot
+ * (player inventory, chest, equipped belt slot, ...). The client uses {@link #canDeposit}
+ * to decide whether to show the "+" hint and intercept the click; the server repeats every
+ * check in {@link #handle} because the client view can be stale or forged.
+ */
 public final class BeltDeposit {
     private BeltDeposit() {}
 
@@ -25,130 +30,61 @@ public final class BeltDeposit {
         return false;
     }
 
-    /**
-     * Calculate against a fresh snapshot, commit the destination once, and only
-     * then decrement the source. A failed destination write can never consume
-     * the player's source stack.
-     */
-    public static int deposit(ItemStack beltStack, Runnable changed, ItemStack source) {
-        if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
-                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
-                || beltStack.getCount() != 1) return 0;
-
+    /** Moves as much of {@code carried} as fits into the belt (merging first). Returns how many items moved. */
+    public static int deposit(ItemStack beltStack, Runnable changed, ItemStack carried) {
+        if (!canDeposit(beltStack, carried)) return 0;
         BeltInventory belt = new BeltInventory(beltStack, changed);
-        if (!belt.canPlaceItem(0, source)) return 0;
-        ItemStack working = source.copy();
-        int movedTotal = 0;
-
-        for (int i = 0; i < belt.getContainerSize() && !working.isEmpty(); i++) {
+        int total = 0;
+        for (int i = 0; i < belt.getContainerSize() && !carried.isEmpty(); i++) {
             ItemStack existing = belt.getItem(i);
-            if (existing.isEmpty() || !ItemStack.isSameItemSameComponents(existing, working)) continue;
-            int moved = Math.min(working.getCount(),
+            if (existing.isEmpty() || !ItemStack.isSameItemSameComponents(existing, carried)) continue;
+            int moved = Math.min(carried.getCount(),
                     Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount());
             if (moved <= 0) continue;
             existing.grow(moved);
-            working.shrink(moved);
-            movedTotal += moved;
+            carried.shrink(moved);
+            total += moved;
+            belt.setChanged();
         }
-
-        for (int i = 0; i < belt.getContainerSize() && !working.isEmpty(); i++) {
-            if (!belt.getItem(i).isEmpty() || !belt.canPlaceItem(i, working)) continue;
-            int moved = Math.min(working.getCount(), Math.min(belt.getMaxStackSize(), working.getMaxStackSize()));
-            ItemStack inserted = working.copy();
+        for (int i = 0; i < belt.getContainerSize() && !carried.isEmpty(); i++) {
+            if (!belt.getItem(i).isEmpty() || !belt.canPlaceItem(i, carried)) continue;
+            int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+            ItemStack inserted = carried.copy();
             inserted.setCount(moved);
-            belt.getItems().set(i, inserted);
-            working.shrink(moved);
-            movedTotal += moved;
+            belt.setItem(i, inserted);
+            carried.shrink(moved);
+            total += moved;
         }
-
-        if (movedTotal <= 0) return 0;
-        belt.setChanged();
-        source.shrink(movedTotal);
-        return movedTotal;
+        return total;
     }
 
-    /** Radial-menu transfer into one specific empty pouch. */
-    public static int depositIntoSlot(ItemStack beltStack, int beltSlot, Runnable changed, ItemStack source) {
-        if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
-                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
-                || beltStack.getCount() != 1) return 0;
-
-        BeltInventory belt = new BeltInventory(beltStack, changed);
-        if (beltSlot < 0 || beltSlot >= belt.getContainerSize()
-                || !belt.getItem(beltSlot).isEmpty()
-                || !belt.canPlaceItem(beltSlot, source)) return 0;
-
-        int moved = Math.min(source.getCount(), Math.min(belt.getMaxStackSize(), source.getMaxStackSize()));
-        if (moved <= 0) return 0;
-
-        ItemStack inserted = source.copy();
-        inserted.setCount(moved);
-        belt.getItems().set(beltSlot, inserted);
-        belt.setChanged();
-        source.shrink(moved);
-        return moved;
-    }
-
-    /** Server side of DepositOntoBeltPayload. */
-    public static int handle(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
+    /** Server side of {@code DepositOntoBeltPayload}. */
+    public static void handle(ServerPlayer player, int containerId, int slotIndex) {
         AbstractContainerMenu menu = player.containerMenu;
-        if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
-        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
+        if (menu.containerId != containerId || !menu.stillValid(player)) return;
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
         ItemStack carried = menu.getCarried();
-        if (carried.isEmpty() || !slot.mayPickup(player)) return 0;
-
-        int moved;
-        if (takeWholeStack) {
-            moved = deposit(slot.getItem(), slot::setChanged, carried);
-        } else {
-            ItemStack one = carried.copy();
-            one.setCount(1);
-            moved = deposit(slot.getItem(), slot::setChanged, one);
-            if (moved > 0) carried.shrink(moved);
-        }
-        if (moved <= 0) return 0;
+        if (deposit(slot.getItem(), slot::setChanged, carried) <= 0) return;
         menu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         slot.setChanged();
         menu.broadcastChanges();
-        return moved;
     }
 
-    /** Server side of StoreFromSlotPayload: cursor holds the belt; clicked slot holds the source. */
-    public static int handleFromSlot(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
+    /** Server side of {@code StoreFromSlotPayload}: the cursor holds the belt, the clicked slot holds the item to store. */
+    public static void handleFromSlot(ServerPlayer player, int containerId, int slotIndex) {
         AbstractContainerMenu menu = player.containerMenu;
-        if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
-        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
+        if (menu.containerId != containerId || !menu.stillValid(player)) return;
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
-        if (!slot.mayPickup(player)) return 0;
-
-        ItemStack beltOnCursor = menu.getCarried();
-        if (beltOnCursor.isEmpty() || !(beltOnCursor.getItem() instanceof UtilityBeltItem)
-                || beltOnCursor.getCount() != 1) return 0;
-
-        // When the cursor belt is also this menu's owner, its pouch slots are
-        // views of that same component. Depositing one into itself would commit
-        // a fresh snapshot, then persist the stale menu snapshot over it.
+        if (!slot.mayPickup(player)) return;
+        ItemStack carried = menu.getCarried();
         if (menu instanceof BeltContainer beltMenu
-                && beltOnCursor == beltMenu.getBeltInventory().getOwnerStack()
-                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return 0;
-
+                && carried == beltMenu.getBeltInventory().getOwnerStack()
+                && slotIndex < beltMenu.getBeltInventory().getContainerSize()) return;
         ItemStack source = slot.getItem();
-        if (source.isEmpty()) return 0;
-        int moved;
-        if (takeWholeStack) {
-            moved = deposit(beltOnCursor, () -> {}, source);
-        } else {
-            ItemStack one = source.copy();
-            one.setCount(1);
-            moved = deposit(beltOnCursor, () -> {}, one);
-            if (moved > 0) source.shrink(moved);
-        }
-        if (moved <= 0) return 0;
-
-        menu.setCarried(beltOnCursor);
+        if (deposit(carried, () -> {}, source) <= 0) return;
         if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         menu.broadcastChanges();
-        return moved;
     }
 }
