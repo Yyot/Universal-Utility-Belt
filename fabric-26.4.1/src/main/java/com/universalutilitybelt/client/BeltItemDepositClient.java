@@ -152,9 +152,8 @@ public final class BeltItemDepositClient {
                     // deposits one item, leaving the belt on the cursor.
                     if ((left || right) && BeltDeposit.canDeposit(carried, target)) {
                         recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
-                                + ": cursor belt deposit request sent for " + describe(target));
-                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, left));
-                        return false;
+                                + ": passed to native belt deposit hook for " + describe(target));
+                        return true;
                     }
 
                     recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index

@@ -1,6 +1,7 @@
 package com.universalutilitybelt.item;
 
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.inventory.BeltDeposit;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.network.chat.Component;
@@ -61,33 +62,65 @@ public class UtilityBeltItem extends Item {
      */
     @Override
     public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
-        if (action != ClickAction.SECONDARY || !slot.isActive() || !slot.getItem().isEmpty()) {
-            return false;
-        }
+        if (!slot.isActive()) return false;
 
-        BeltInventory inventory = getInventory(self);
-        int pouchIndex = -1;
-        for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
-            if (!inventory.getItem(i).isEmpty()) {
-                pouchIndex = i;
-                break;
+        ItemStack source = slot.getItem();
+        if (source.isEmpty()) {
+            if (action != ClickAction.SECONDARY) return false;
+
+            BeltInventory inventory = getInventory(self);
+            int pouchIndex = -1;
+            for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
+                if (!inventory.getItem(i).isEmpty()) {
+                    pouchIndex = i;
+                    break;
+                }
             }
+            if (pouchIndex < 0) return false;
+
+            ItemStack stored = inventory.getItem(pouchIndex);
+            ItemStack extracted = stored.copyWithCount(1);
+            if (!slot.mayPlace(extracted)) return true;
+
+            // Ask the target slot to accept exactly one item before changing the
+            // belt component. A rejected slot consumes this right-click without
+            // allowing vanilla to fall through and place/swap the belt itself.
+            ItemStack remainder = slot.safeInsert(extracted, 1);
+            if (!remainder.isEmpty()) return true;
+
+            ItemStack remainingInPouch = stored.copy();
+            remainingInPouch.shrink(1);
+            inventory.setItem(pouchIndex, remainingInPouch.isEmpty() ? ItemStack.EMPTY : remainingInPouch);
+            return true;
         }
-        if (pouchIndex < 0) return false;
 
-        ItemStack stored = inventory.getItem(pouchIndex);
-        ItemStack extracted = stored.copyWithCount(1);
-        if (!slot.mayPlace(extracted)) return true;
+        // The belt is the carried stack and the clicked slot is the source.
+        // Handle this in the same native item-click transaction as bundle
+        // extraction; a second custom packet races vanilla's slot processing.
+        if (action != ClickAction.PRIMARY && action != ClickAction.SECONDARY) return false;
+        if (!BeltDeposit.canDeposit(self, source)) return false;
 
-        // Ask the target slot to accept exactly one item before changing the
-        // belt component. A rejected slot consumes this right-click without
-        // allowing vanilla to fall through and place/swap the belt itself.
-        ItemStack remainder = slot.safeInsert(extracted, 1);
-        if (!remainder.isEmpty()) return true;
+        // A belt's own pouch slots are views of the same component. Do not
+        // deposit a pouch into its owning belt while that belt is carried.
+        if (player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu
+                && self == beltMenu.getBeltInventory().getOwnerStack()
+                && player.containerMenu.slots.indexOf(slot) < beltMenu.getBeltInventory().getContainerSize()) {
+            return true;
+        }
+        if (!slot.mayPickup(player)) return true;
 
-        ItemStack remainingInPouch = stored.copy();
-        remainingInPouch.shrink(1);
-        inventory.setItem(pouchIndex, remainingInPouch.isEmpty() ? ItemStack.EMPTY : remainingInPouch);
+        int moved;
+        if (action == ClickAction.PRIMARY) {
+            moved = BeltDeposit.deposit(self, slot::setChanged, source);
+        } else {
+            ItemStack one = source.copyWithCount(1);
+            moved = BeltDeposit.deposit(self, () -> {}, one);
+            if (moved > 0) source.shrink(moved);
+        }
+        if (moved > 0) {
+            if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+            else slot.setChanged();
+        }
         return true;
     }
 
