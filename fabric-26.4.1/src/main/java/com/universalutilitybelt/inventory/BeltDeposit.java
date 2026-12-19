@@ -76,27 +76,38 @@ public final class BeltDeposit {
         return movedTotal;
     }
 
-    /** Radial-menu transfer into one specific empty pouch. */
-    public static int depositIntoSlot(ItemStack beltStack, int beltSlot, Runnable changed, ItemStack source) {
+    /** True when this exact pouch can accept at least part of the source stack. */
+    public static boolean canDepositIntoSlot(ItemStack beltStack, int beltSlot, ItemStack source) {
         if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
                 || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
-                || beltStack.getCount() != 1) return 0;
+                || beltStack.getCount() != 1) return false;
+        BeltInventory belt = new BeltInventory(beltStack);
+        if (beltSlot < 0 || beltSlot >= belt.getContainerSize()
+                || !belt.canPlaceItem(beltSlot, source)) return false;
+        ItemStack existing = belt.getItem(beltSlot);
+        if (existing.isEmpty()) return true;
+        return ItemStack.isSameItemSameComponents(existing, source)
+                && existing.getCount() < Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
+    }
+
+    /** Radial-menu transfer into one specific pouch, merging compatible stacks. */
+    public static int depositIntoSlot(ItemStack beltStack, int beltSlot, Runnable changed, ItemStack source) {
+        if (!canDepositIntoSlot(beltStack, beltSlot, source)) return 0;
 
         BeltInventory belt = new BeltInventory(beltStack, changed);
-        if (beltSlot < 0 || beltSlot >= belt.getContainerSize()
-                || !belt.getItem(beltSlot).isEmpty()
-                || !belt.canPlaceItem(beltSlot, source)) return 0;
-
-        int moved = Math.min(source.getCount(), Math.min(belt.getMaxStackSize(), source.getMaxStackSize()));
+        ItemStack existing = belt.getItem(beltSlot);
+        int capacity = existing.isEmpty()
+                ? Math.min(belt.getMaxStackSize(), source.getMaxStackSize())
+                : Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();
+        int moved = Math.min(source.getCount(), capacity);
         if (moved <= 0) return 0;
 
-        ItemStack inserted = source.copy();
-        inserted.setCount(moved);
-        belt.getItems().set(beltSlot, inserted);
-        belt.setChanged();
-        net.minecraft.world.item.component.CustomData.update(
-                net.minecraft.core.component.DataComponents.CUSTOM_DATA, belt.getOwnerStack(),
-                tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, beltSlot));
+        ItemStack updated = existing.isEmpty() ? source.copy() : existing.copy();
+        if (existing.isEmpty()) updated.setCount(moved);
+        else updated.grow(moved);
+
+        // setItem persists the component and updates last-inserted tracking.
+        belt.setItem(beltSlot, updated);
         source.shrink(moved);
         return moved;
     }
