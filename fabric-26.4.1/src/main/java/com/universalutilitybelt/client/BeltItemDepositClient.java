@@ -26,7 +26,7 @@ import java.util.List;
  * Click a tool onto a belt item, wherever the belt sits (inventory, chest, equipped slot):
  * left-clicking a belt with a depositable item on the cursor stores it in the belt, and a small
  * "+" appears in the belt's top-right corner while that is possible.
- * Creative's inventory is skipped because its slots are client-side only.
+ * Creative catalog interactions with a held stack are blocked because those slots and cursor are client-side only.
  */
 public final class BeltItemDepositClient {
     private static final ArrayDeque<String> RECENT_DEBUG_EVENTS = new ArrayDeque<>();
