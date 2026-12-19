@@ -1,7 +1,6 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
-import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
@@ -126,33 +125,20 @@ public final class BeltItemDepositClient {
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     ItemStack target = slot.getItem();
 
+                    if (right) {
+                        // Let AbstractContainerMenu invoke UtilityBeltItem's native
+                        // item-click behavior on both logical sides. A separate packet
+                        // races vanilla cursor/slot synchronization.
+                        recordDebugEvent("right-click menu slot " + index
+                                + ": cursor belt click delegated to vanilla item behavior");
+                        return true;
+                    }
+
                     if (target.isEmpty()) {
-                        if (left) {
-                            // Left-click an empty slot places the belt as a normal carried item.
-                            recordDebugEvent("left-click empty menu slot " + index
-                                    + ": vanilla places cursor belt into the slot");
-                            return true;
-                        }
-
-                        BeltInventory carriedInventory = new BeltInventory(carried);
-                        if (right && !carriedInventory.isEmpty()) {
-                            // Let the native ItemStack overrideStackedOnOther hook perform
-                            // bundle-style extraction as part of this menu click transaction.
-                            // Do not send a second transfer packet or let vanilla swap the cursor.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": passed to native belt extraction hook");
-                            return true;
-                        }
-                        if (right && carriedInventory.isEmpty() && slot.mayPlace(carried)) {
-                            // An empty belt has nothing to withdraw, so right-click places it.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": empty cursor belt placed into the slot");
-                            return true;
-                        }
-
-                        recordDebugEvent((left ? "left" : "right") + "-click empty menu slot " + index
-                                + ": cursor belt stays held (slot cannot accept the belt or its contents)");
-                        return false;
+                        // Left-click an empty slot places the belt as a normal carried item.
+                        recordDebugEvent("left-click empty menu slot " + index
+                                + ": vanilla places cursor belt into the slot");
+                        return true;
                     }
 
                     // On occupied slots, left-click deposits as much as fits and right-click
@@ -163,7 +149,7 @@ public final class BeltItemDepositClient {
                         return true;
                     }
 
-                    recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
+                    recordDebugEvent("left-click menu slot " + index
                             + ": ignored; cursor belt stays held (item rejected or no capacity)");
                     return false;
                 }
