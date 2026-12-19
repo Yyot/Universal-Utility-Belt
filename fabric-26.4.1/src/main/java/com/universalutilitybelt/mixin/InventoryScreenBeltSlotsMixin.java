@@ -28,10 +28,9 @@ public abstract class InventoryScreenBeltSlotsMixin {
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
 
-        int firstBeltSlot = menu.slots.size() - 9;
         int activeSlots = 0;
-        for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
-            if (menu.slots.get(i).isActive()) activeSlots++;
+        for (Slot slot : menu.slots) {
+            if (slot instanceof BeltPouchMenuSlot && slot.isActive()) activeSlots++;
         }
 
         var screen = (AbstractContainerScreenAccessor) this;
@@ -40,9 +39,9 @@ public abstract class InventoryScreenBeltSlotsMixin {
         // leather rail on the free side, mirroring its slot column when open.
         int desiredSlotX = recipeBookOpen ? 176 : -20;
         boolean slotLayoutChanged = false;
-        for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
-            Slot slot = menu.slots.get(i);
-            int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 15;
+        for (Slot slot : menu.slots) {
+            if (!(slot instanceof BeltPouchMenuSlot beltPouch)) continue;
+            int desiredSlotY = 18 + beltPouch.universalutilitybelt$getBeltIndex() * 18 - 15;
             SlotPositionAccessor position = (SlotPositionAccessor) (Object) slot;
             if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
                 position.universalutilitybelt$setX(desiredSlotX);
@@ -61,10 +60,9 @@ public abstract class InventoryScreenBeltSlotsMixin {
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
 
-        int firstBeltSlot = menu.slots.size() - 9;
         int activeSlots = 0;
-        for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
-            if (menu.slots.get(i).isActive()) activeSlots++;
+        for (Slot slot : menu.slots) {
+            if (slot instanceof BeltPouchMenuSlot && slot.isActive()) activeSlots++;
         }
         if (activeSlots == 0) return;
 
