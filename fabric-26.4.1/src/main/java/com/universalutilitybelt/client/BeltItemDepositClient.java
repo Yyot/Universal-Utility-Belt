@@ -2,13 +2,11 @@ package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
 import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
 import com.universalutilitybelt.network.DepositOntoBeltPayload;
 import com.universalutilitybelt.network.StoreFromSlotPayload;
-import com.universalutilitybelt.network.WithdrawFromBeltPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -127,15 +125,6 @@ public final class BeltItemDepositClient {
                             recordDebugEvent("left-click empty menu slot " + index
                                     + ": vanilla places cursor belt into the slot");
                             return true;
-                        }
-
-                        if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                            // With contents, right-click pulls one pouch stack into the slot and
-                            // keeps the belt on the cursor.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": cursor belt withdrawal request sent");
-                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
-                            return false;
                         }
 
                         BeltInventory carriedInventory = new BeltInventory(carried);
