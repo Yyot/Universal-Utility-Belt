@@ -17,5 +17,6 @@
   "settings.universalutilitybelt.inventory_first_hint": "When OFF, displaced stacks go to inventory first (whole stacks only), then cache.",
   "mode.universalutilitybelt.enabled": "Utility Belt enabled",
   "mode.universalutilitybelt.disabled": "Utility Belt disabled",
-  "key.category.universalutilitybelt.controls": "Universal Utility Belt"
+  "key.category.universalutilitybelt.controls": "Universal Utility Belt",
+  "key.universalutilitybelt.debug_tracking": "Open Belt Debug Tracker"
 }
