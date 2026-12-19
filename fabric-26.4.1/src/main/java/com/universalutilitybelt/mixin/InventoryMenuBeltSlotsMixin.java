@@ -37,6 +37,8 @@ public abstract class InventoryMenuBeltSlotsMixin {
     private static final class EquippedBeltSlot extends Slot {
         private final Player owner;
         private final int beltIndex;
+        private ItemStack cachedOwner = ItemStack.EMPTY;
+        private BeltInventory cachedInventory;
 
         private EquippedBeltSlot(Player owner, int beltIndex, int x, int y) {
             super(new SimpleContainer(UtilityBeltItem.SLOT_COUNT), beltIndex,
@@ -47,9 +49,13 @@ public abstract class InventoryMenuBeltSlotsMixin {
 
         private BeltInventory currentInventory() {
             ItemStack equipped = AccessoryCompat.getEquippedBelt(owner);
-            if (equipped.isEmpty() || !(equipped.getItem() instanceof UtilityBeltItem)
-                    || beltIndex >= UtilityBeltItem.getSlotCount(equipped)) return null;
-            return UtilityBeltItem.getInventory(equipped);
+            if (equipped != cachedOwner) {
+                cachedOwner = equipped;
+                cachedInventory = !equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem
+                        ? UtilityBeltItem.getInventory(equipped) : null;
+            }
+            if (cachedInventory == null || beltIndex >= cachedInventory.getContainerSize()) return null;
+            return cachedInventory;
         }
 
         @Override
