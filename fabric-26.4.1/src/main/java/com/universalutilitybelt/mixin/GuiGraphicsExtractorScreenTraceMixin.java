@@ -4,6 +4,7 @@ import com.universalutilitybelt.client.ScreenVisualDebugTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -43,7 +44,7 @@ public abstract class GuiGraphicsExtractorScreenTraceMixin {
     @Inject(method = "item(Lnet/minecraft/world/item/ItemStack;II)V", at = @At("HEAD"), remap = false)
     private void universalutilitybelt$traceItem(ItemStack stack, int x, int y, CallbackInfo ci) {
         String item = stack.isEmpty() ? "empty"
-                : stack.getItem().toString() + " x" + stack.getCount();
+                : BuiltInRegistries.ITEM.getKey(stack.getItem()) + " x" + stack.getCount();
         ScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
                 "item", x, y, 16, 16, item);
     }
