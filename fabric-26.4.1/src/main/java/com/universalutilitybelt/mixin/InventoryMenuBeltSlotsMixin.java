@@ -1,6 +1,7 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+import com.universalutilitybelt.inventory.BeltInventoryResolver;
 import com.universalutilitybelt.inventory.EquippedBeltSlot;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.entity.player.Inventory;
@@ -60,9 +61,10 @@ public abstract class InventoryMenuBeltSlotsMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void universalutilitybelt$addEquippedBeltSlots(
             Inventory playerInventory, boolean active, Player owner, CallbackInfo ci) {
+        BeltInventoryResolver resolver = new BeltInventoryResolver(owner);
         for (int slotIndex = 0; slotIndex < UtilityBeltItem.SLOT_COUNT; slotIndex++) {
             ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeAddSlot(
-                    new EquippedBeltSlot(owner, slotIndex, -18, 18 + slotIndex * 18));
+                    new EquippedBeltSlot(resolver, slotIndex, -18, 18 + slotIndex * 18));
         }
     }
 
