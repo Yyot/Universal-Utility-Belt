@@ -121,6 +121,10 @@ public class UtilityBeltItem extends Item {
         }
 
         // The belt is the carried stack and the clicked slot is the source.
+        // Handle this in the same native item-click transaction as bundle
+        // extraction; a second custom packet races vanilla's slot processing.
+        if (action != ClickAction.PRIMARY && action != ClickAction.SECONDARY) return false;
+
         // A borrowed tool must be returned through its loan path first; storing
         // it here would orphan the active tracking record.
         if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
@@ -130,10 +134,6 @@ public class UtilityBeltItem extends Item {
             }
             return true;
         }
-
-        // Handle this in the same native item-click transaction as bundle
-        // extraction; a second custom packet races vanilla's slot processing.
-        if (action != ClickAction.PRIMARY && action != ClickAction.SECONDARY) return false;
         if (!BeltDeposit.canDeposit(self, source)) return false;
 
         // A belt's own pouch slots are views of the same component. Do not
