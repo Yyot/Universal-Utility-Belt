@@ -1,5 +1,6 @@
 package com.universalutilitybelt;
 
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -21,16 +22,27 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
 
+    public ItemStack getOwnerStack() {
+        return owner;
+    }
+
+    /** Keep this menu bound to the exact belt stack it opened with. */
+    public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
+        if (owner.isEmpty()) return false;
+        if (AccessoryCompat.isEquipped(player, owner)) return true;
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i) == owner) return true;
+        }
+        return false;
+    }
+
     public void refreshFromOwner() {
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
                     .copyInto(getItems());
         }
-    }
-
-    @Override public ItemStack getItem(int slot) {
-        refreshFromOwner();
-        return super.getItem(slot);
     }
 
     @Override public void setChanged() {

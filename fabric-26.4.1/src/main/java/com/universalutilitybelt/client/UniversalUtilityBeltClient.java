@@ -34,6 +34,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
@@ -176,12 +177,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             });
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 if (client.player == null || findBelt(client) == null) return;
-                Identifier beltSprite = Identifier.fromNamespaceAndPath(
-                        UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
-                        0, 0, 16, 16, 16, 16, 16, 16);
-                ItemStack carried = client.player.containerMenu.getCarried();
                 BeltInventory belt = findBelt(client);
+                if (belt != null) graphics.item(belt.getOwnerStack(), buttonX + 1, buttonY + 1);
+                ItemStack carried = client.player.containerMenu.getCarried();
                 if (belt != null && belt.canAccept(carried)) {
                     graphics.text(client.font, Component.literal("+"),
                             buttonX + 12, buttonY + 1, 0xFFFF55, true);
@@ -214,6 +212,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         context.client().player.getInventory().setSelectedSlot(payload.slot());
                 }));
 
+        ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount());
+                    if (context.client().gui.screen() instanceof RadialMenuScreen radial) {
+                        radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
+                    }
+                }));
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             for (int slot = 0; slot < 9; slot++) ClientPlayNetworking.send(new SetAutoReturnPayload(slot, BeltClientConfig.autoReturn(slot)));
             ClientPlayNetworking.send(new SetUseOptionsPayload(BeltClientConfig.beltEnabled(), BeltClientConfig.beltToolUse(), BeltClientConfig.spyglass(), BeltClientConfig.dirtRightClickShovel()));
@@ -238,6 +244,20 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
+            while (OPEN_BELT.consumeClick()) {
+                // Creative's cursor is client-side state. Do not carry it into a server-backed
+                // belt menu, where the server cannot validate or clear the creative cursor.
+                if (client.gui.screen() instanceof CreativeModeInventoryScreen creative
+                        && !creative.getMenu().getCarried().isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                            "Creative belt opening blocked because the cursor holds an item.");
+                    continue;
+                }
+                ClientPlayNetworking.send(new OpenBeltPayload());
+            }
+            while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
+            while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
+            while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (DEBUG_WINDOW.consumeClick()) {
                 if (client.gui.screen() instanceof BeltDebugScreen debug) {
                     client.gui.setScreen(debug.parent());
@@ -245,10 +265,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     client.gui.setScreen(new BeltDebugScreen(client.gui.screen()));
                 }
             }
-            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
-            while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
-            while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
-            while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
                     client.gui.setScreen(new RadialMenuScreen(findBelt(client)));

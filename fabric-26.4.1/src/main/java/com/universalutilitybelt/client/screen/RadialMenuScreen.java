@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
+import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -21,6 +22,9 @@ import net.minecraft.client.input.KeyEvent;
 /** Nine-position radial utility selector. Clicking a segment swaps it into the main hand server-side. */
 public class RadialMenuScreen extends Screen {
     private final BeltInventory inventory;
+    private boolean pendingDeposit;
+    private int pendingDepositSlot = -1;
+    private int pendingDepositContainerId = -1;
     private static final int RADIUS = 82;
     private static final int BOX = 38;
     private static int activeSlot = -1;
@@ -43,6 +47,22 @@ public class RadialMenuScreen extends Screen {
         }
     }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Called only after the server has accepted or rejected a radial deposit. */
+    public void onDepositResult(int containerId, int slot, int moved) {
+        if (!pendingDeposit || slot != pendingDepositSlot || containerId != pendingDepositContainerId) return;
+        pendingDeposit = false;
+        pendingDepositSlot = -1;
+        pendingDepositContainerId = -1;
+        inventory.refreshFromOwner();
+        Minecraft client = Minecraft.getInstance();
+        if (moved > 0) {
+            client.gui.setScreen(null);
+        } else {
+            BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                    "Radial deposit was rejected by the server; check pouch capacity and item restrictions.");
+        }
+    }
 
     @Override public boolean keyReleased(KeyEvent event) {
         // Match the actual configured binding rather than comparing a raw SDL
@@ -89,7 +109,12 @@ public class RadialMenuScreen extends Screen {
     }
 
     private boolean canDeposit(ItemStack carried) {
-        return !carried.isEmpty() && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
+        if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem) return false;
+        for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
+            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, carried)) return true;
+        }
+        return inventory.getContainerSize() > 8
+                && inventory.getItem(8).isEmpty() && inventory.canPlaceItem(8, carried);
     }
 
     /** Advances pop/glide animation and recomputes every slot's on-screen position. */
@@ -104,7 +129,7 @@ public class RadialMenuScreen extends Screen {
         // by one pouch instead of revealing every empty slot.
         int dropSlot = -1;
         if (canDeposit(carried)) {
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
                 if (inventory.getItem(i).isEmpty()) { dropSlot = i; break; }
             }
         }
@@ -112,7 +137,7 @@ public class RadialMenuScreen extends Screen {
         int[] rank = new int[8];
         int count = 0;
         for (int i = 0; i < 8; i++) {
-            want[i] = !inventory.getItem(i).isEmpty() || i == dropSlot;
+            want[i] = i < inventory.getContainerSize() && (!inventory.getItem(i).isEmpty() || i == dropSlot);
             rank[i] = want[i] ? count++ : -1;
         }
 
@@ -138,7 +163,7 @@ public class RadialMenuScreen extends Screen {
         }
         drawX[8] = centerX() - BOX / 2;
         drawY[8] = centerY() - BOX / 2;
-        clickable[8] = true;
+        clickable[8] = inventory.getContainerSize() > 8;
     }
 
     private static final Identifier WHEEL = texture("radial_wheel");
@@ -176,6 +201,9 @@ public class RadialMenuScreen extends Screen {
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
 
+        // Keep the radial's display snapshot aligned with the latest belt
+        // component received from the server before deciding which pouch is empty.
+        inventory.refreshFromOwner();
         updateLayout(carried);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
@@ -190,7 +218,7 @@ public class RadialMenuScreen extends Screen {
             // Only show contents/number once the pouch has mostly popped out.
             if (i < 8 && prog[i] < CLICKABLE_AT) continue;
             // Always render the belt snapshot: remaining items must stay visible after a one-item withdrawal.
-            ItemStack stack = inventory.getItem(i);
+            ItemStack stack = i < inventory.getContainerSize() ? inventory.getItem(i) : ItemStack.EMPTY;
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 13);
                 graphics.itemDecorations(this.font, stack, x + 11, y + 13);
@@ -227,15 +255,20 @@ public class RadialMenuScreen extends Screen {
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
-                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
+                if (event.button() == 0 && inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
-                    ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
-                    this.onClose();
+                    if (!pendingDeposit) {
+                        pendingDeposit = true;
+                        pendingDepositSlot = i;
+                        Minecraft client = Minecraft.getInstance();
+                        pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
+                        ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
+                    }
                     return true;
                 }
                 // Right-click swaps the held item with this pouch's tool (no borrow tracking).
                 // Left-click keeps the existing behavior: borrow the tool until you switch away.
-                if (event.button() == 1 && i != activeSlot && !inventory.getItem(i).isEmpty()) {
+                if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
                     ClientPlayNetworking.send(new com.universalutilitybelt.network.SwapBeltSlotPayload(i));
                     this.onClose();
                     return true;
