@@ -128,7 +128,7 @@ public final class BeltItemDepositClient {
                         }
 
                         BeltInventory carriedInventory = new BeltInventory(carried);
-                        if (right && BeltWithdraw.nextSlot(carriedInventory) < 0 && slot.mayPlace(carried)) {
+                        if (right && carriedInventory.isEmpty() && slot.mayPlace(carried)) {
                             // An empty belt has nothing to withdraw, so right-click places it.
                             recordDebugEvent("right-click empty menu slot " + index
                                     + ": empty cursor belt placed into the slot");
