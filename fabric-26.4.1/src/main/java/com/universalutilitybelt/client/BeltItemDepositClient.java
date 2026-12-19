@@ -207,7 +207,7 @@ public final class BeltItemDepositClient {
 
                     if (candidate || (trinketsSlot && target.getItem() instanceof UtilityBeltItem)) {
                         renderState.append(" | #").append(slotIndex)
-                                .append(" ").append(slot.getClass().getSimpleName())
+                                .append(" ").append(slot.getClass().getName())
                                 .append(" item=").append(describe(target))
                                 .append(" active=").append(slot.isActive())
                                 .append(" trinkets=").append(trinketsSlot)
@@ -292,7 +292,10 @@ public final class BeltItemDepositClient {
      */
     private static boolean hasTypeName(Class<?> type, String simpleName) {
         if (type == null) return false;
-        if (type.getSimpleName().equals(simpleName)) return true;
+        String binaryName = type.getName();
+        int separator = Math.max(binaryName.lastIndexOf('.'), binaryName.lastIndexOf('$'));
+        String binarySimpleName = binaryName.substring(separator + 1);
+        if (binarySimpleName.equals(simpleName)) return true;
         for (Class<?> iface : type.getInterfaces()) {
             if (hasTypeName(iface, simpleName)) return true;
         }
