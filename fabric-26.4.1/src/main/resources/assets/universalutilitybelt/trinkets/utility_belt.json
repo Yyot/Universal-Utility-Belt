@@ -15,11 +15,6 @@
   ],
   "targets": [
     "universalutilitybelt:utility_belt",
-    "universalutilitybelt:worn_utility_belt",
-    "universalutilitybelt:reinforced_utility_belt",
-    "universalutilitybelt:advanced_utility_belt",
-    "universalutilitybelt:expert_utility_belt",
-    "universalutilitybelt:masterwork_utility_belt",
-    "universalutilitybelt:specialist_utility_belt"
+    "universalutilitybelt:worn_utility_belt"
   ]
 }
