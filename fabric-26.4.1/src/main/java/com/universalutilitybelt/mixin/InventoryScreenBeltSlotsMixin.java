@@ -21,30 +21,40 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class InventoryScreenBeltSlotsMixin {
     @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
     @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
+    @Unique private int universalutilitybelt$appliedHorizontalOffset;
 
     @Inject(method = "containerTick", at = @At("TAIL"))
     private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
-        // The added pouch column makes the combined inventory 22px wider than
-        // vanilla. Shift the vanilla panel right by half that width so the full
-        // composition (leather strap + inventory) is centered as one unit.
-        var screen = (AbstractContainerScreenAccessor) this;
-        int currentLeftPos = screen.universalutilitybelt$leftPos();
-        // Re-apply after a window resize, which recalculates leftPos on the same screen instance.
-        if (currentLeftPos != this.universalutilitybelt$lastCenteredLeftPos) {
-            screen.universalutilitybelt$setLeftPos(currentLeftPos + 11);
-            screen.universalutilitybelt$refreshSlotWidgets();
-            this.universalutilitybelt$lastCenteredLeftPos = currentLeftPos + 11;
-        }
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu menu)) return;
+
         int firstBeltSlot = menu.slots.size() - 9;
         int activeSlots = 0;
         for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
             if (menu.slots.get(i).isActive()) activeSlots++;
         }
+
+        // The added pouch column makes the combined inventory 22px wider than
+        // vanilla. Offset the vanilla panel by half that width only while a belt
+        // is equipped, keeping both the belt and vanilla inventory centered.
+        var screen = (AbstractContainerScreenAccessor) this;
+        int currentLeftPos = screen.universalutilitybelt$leftPos();
+        int desiredOffset = activeSlots > 0 ? 11 : 0;
+        boolean screenRepositioned = currentLeftPos != this.universalutilitybelt$lastCenteredLeftPos;
+        if (screenRepositioned || desiredOffset != this.universalutilitybelt$appliedHorizontalOffset) {
+            int baseLeftPos = screenRepositioned
+                    ? currentLeftPos
+                    : currentLeftPos - this.universalutilitybelt$appliedHorizontalOffset;
+            int newLeftPos = baseLeftPos + desiredOffset;
+            screen.universalutilitybelt$setLeftPos(newLeftPos);
+            screen.universalutilitybelt$refreshSlotWidgets();
+            this.universalutilitybelt$lastCenteredLeftPos = newLeftPos;
+            this.universalutilitybelt$appliedHorizontalOffset = desiredOffset;
+        }
+
         if (activeSlots != this.universalutilitybelt$lastActiveSlotCount) {
             this.universalutilitybelt$lastActiveSlotCount = activeSlots;
-            ((AbstractContainerScreenAccessor) this).universalutilitybelt$refreshSlotWidgets();
+            screen.universalutilitybelt$refreshSlotWidgets();
         }
     }
 
