@@ -18,9 +18,9 @@
   "mode.universalutilitybelt.enabled": "Utility Belt enabled",
   "mode.universalutilitybelt.disabled": "Utility Belt disabled",
   "key.category.universalutilitybelt.controls": "Universal Utility Belt",
-  "item.universalutilitybelt.utility_belt_reinforced_copper": "Reinforced Copper Utility Belt",
-  "item.universalutilitybelt.utility_belt_advanced_iron": "Advanced Iron Utility Belt",
-  "item.universalutilitybelt.utility_belt_expert_gold": "Expert Gold Utility Belt",
-  "item.universalutilitybelt.utility_belt_masterwork_diamond": "Masterwork Diamond Utility Belt",
-  "item.universalutilitybelt.utility_belt_netherite": "Netherite Utility Belt"
+  "item.universalutilitybelt.utility_belt_reinforced_copper": "Reinforced Utility Belt",
+  "item.universalutilitybelt.utility_belt_advanced_iron": "Advanced Utility Belt",
+  "item.universalutilitybelt.utility_belt_expert_gold": "Expert Utility Belt",
+  "item.universalutilitybelt.utility_belt_masterwork_diamond": "Masterwork Utility Belt",
+  "item.universalutilitybelt.utility_belt_netherite": "Specialist Utility Belt"
 }
