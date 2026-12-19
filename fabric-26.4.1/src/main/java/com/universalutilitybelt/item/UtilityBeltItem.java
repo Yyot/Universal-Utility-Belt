@@ -77,12 +77,13 @@ public class UtilityBeltItem extends Item {
 
         ItemStack stored = inventory.getItem(pouchIndex);
         ItemStack extracted = stored.copyWithCount(1);
-        if (!slot.mayPlace(extracted)) return false;
+        if (!slot.mayPlace(extracted)) return true;
 
         // Ask the target slot to accept exactly one item before changing the
-        // belt component. A rejected slot leaves the belt completely untouched.
+        // belt component. A rejected slot consumes this right-click without
+        // allowing vanilla to fall through and place/swap the belt itself.
         ItemStack remainder = slot.safeInsert(extracted, 1);
-        if (!remainder.isEmpty()) return false;
+        if (!remainder.isEmpty()) return true;
 
         ItemStack remainingInPouch = stored.copy();
         remainingInPouch.shrink(1);
