@@ -1,7 +1,7 @@
 {
   "textures": {
-    "all": "universalutilitybelt:item/utility_belt_netherite_atlas",
-    "particle": "universalutilitybelt:item/utility_belt_netherite_atlas"
+    "all": "universalutilitybelt:item/utility_belt_specialist_atlas",
+    "particle": "universalutilitybelt:item/utility_belt_specialist_atlas"
   },
   "elements": [
     {
