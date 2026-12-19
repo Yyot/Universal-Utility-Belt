@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
+import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -57,10 +58,9 @@ public class RadialMenuScreen extends Screen {
         Minecraft client = Minecraft.getInstance();
         if (moved > 0) {
             client.gui.setScreen(null);
-        } else if (client.player != null) {
-            client.player.displayClientMessage(
-                    Component.literal("The belt did not accept that item. Check the pouch and item restrictions."),
-                    true);
+        } else {
+            BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                    "Radial deposit was rejected by the server; check pouch capacity and item restrictions.");
         }
     }
 
