@@ -82,32 +82,37 @@ public final class BeltItemDepositClient {
                 int index = menu.slots.indexOf(slot);
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
-                    // Match vanilla bundle insertion while the belt itself is on the cursor:
-                    // left-click absorbs as much of the clicked stack as fits; right-click
-                    // deposits exactly one. Empty/invalid slots do nothing. The cursor-held
-                    // belt is never withdrawn from or moved by these clicks.
+                    // The belt stays on the cursor for every click, just like a bundle.
+                    // Left-clicking an eligible stack deposits as much as fits; right-click
+                    // deposits exactly one. Left-clicking an empty compatible slot withdraws
+                    // the next stored stack into that slot without moving the belt.
                     if (left || right) {
                         if (BeltDeposit.canDeposit(carried, slot.getItem())) {
                             recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
                                     + ": cursor belt deposit request sent for " + describe(slot.getItem()));
                             ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, left));
+                        } else if (left && BeltWithdraw.canWithdrawInto(carried, slot)) {
+                            recordDebugEvent("left-click menu slot " + index
+                                    + ": cursor belt withdrawal request sent");
+                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
                         } else {
                             recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
-                                    + ": ignored; cursor belt stays held (nothing eligible to absorb)");
+                                    + ": ignored; cursor belt stays held (no valid deposit or withdrawal)");
                         }
                         return false;
                     }
                 }
 
-                // Tool on the cursor, belt in the slot: left-click stores it.
-                if (left && BeltDeposit.canDeposit(slot.getItem(), carried)) {
-                    recordDebugEvent("left-click belt in menu slot " + index + ": deposit request sent for "
-                            + describe(carried) + " into belt");
-                    ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index));
+                // A tool on the cursor can also be deposited onto a belt in an inventory slot.
+                // Left-click deposits as much as fits; right-click deposits exactly one.
+                if ((left || right) && BeltDeposit.canDeposit(slot.getItem(), carried)) {
+                    recordDebugEvent((left ? "left" : "right") + "-click belt in menu slot " + index
+                            + ": deposit request sent for " + describe(carried) + " into belt");
+                    ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index, left));
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
-                if (left && !carried.isEmpty() && slot.getItem().getItem() instanceof UtilityBeltItem) {
-                    recordDebugEvent("left-click belt in menu slot " + index
+                if ((left || right) && !carried.isEmpty() && slot.getItem().getItem() instanceof UtilityBeltItem) {
+                    recordDebugEvent((left ? "left" : "right") + "-click belt in menu slot " + index
                             + ": not intercepted; cursor item rejected or belt has no room");
                 }
                 return true;
