@@ -357,13 +357,22 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
 
         ItemStack existing = beltInventory.getItem(beltSlot);
-        boolean cursorFits = com.universalutilitybelt.inventory.BeltDeposit
+        ActiveBeltSelection cursorBorrowed = findActiveSelection(player, cursor);
+        ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
+                .getOrDefault(player.getUUID(), Map.of()).get(selected);
+        ActiveBeltSelection hotbarBorrowed = findActiveSelection(player, hotbar);
+        if (hotbarBorrowed == null && selectedActive != null
+                && repairTransformedBucketTracking(player, selectedActive, hotbar)) {
+            hotbarBorrowed = selectedActive;
+        }
+        boolean cursorFits = cursorBorrowed != null || com.universalutilitybelt.inventory.BeltDeposit
                 .canDepositIntoSlot(beltLocation.stack(), beltSlot, cursor);
-        boolean hotbarFits = com.universalutilitybelt.inventory.BeltDeposit
+        boolean hotbarFits = hotbarBorrowed != null || com.universalutilitybelt.inventory.BeltDeposit
                 .canDepositIntoSlot(beltLocation.stack(), beltSlot, hotbar);
 
         // This is deliberately the same source-selection rule as the radial UI:
         // cursor first only when it fits the pouch actually clicked, then hotbar.
+        // An active borrowed tool is also a valid return source, but never a deposit.
         boolean fromCursor = cursorFits;
         ItemStack held = fromCursor ? cursor : (hotbarFits ? hotbar : ItemStack.EMPTY);
         if (held.isEmpty()) {
@@ -387,14 +396,7 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         // Returning a borrowed tool is a successful radial action, but it is
         // handled by the borrow tracker rather than as a new deposit.
-        ActiveBeltSelection borrowed = findActiveSelection(player, held);
-        if (borrowed == null && !fromCursor) {
-            ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
-                    .getOrDefault(player.getUUID(), Map.of())
-                    .get(selected);
-            if (selectedActive != null && repairTransformedBucketTracking(player, selectedActive, held))
-                borrowed = selectedActive;
-        }
+        ActiveBeltSelection borrowed = fromCursor ? cursorBorrowed : hotbarBorrowed;
         if (borrowed != null) {
             deactivateBeltItem(player, borrowed);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
