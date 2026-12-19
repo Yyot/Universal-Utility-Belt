@@ -53,10 +53,12 @@ public final class BeltItemDepositClient {
                     // Belt on the cursor, like a bundle: left-click an item to store it in the belt,
                     // right-click an empty slot to take the belt's next tool out for good.
                     if (left && BeltDeposit.canDeposit(carried, slot.getItem())) {
+                        BeltDebugScreen.record("ACTION store-from-slot requested container=" + menu.containerId + " slot=" + index);
                         ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
                         return false;
                     }
                     if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
+                        BeltDebugScreen.record("ACTION withdraw-from-belt requested container=" + menu.containerId + " slot=" + index);
                         ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
                         return false;
                     }
@@ -65,6 +67,7 @@ public final class BeltItemDepositClient {
 
                 // Tool on the cursor, belt in the slot: left-click stores it.
                 if (left && BeltDeposit.canDeposit(slot.getItem(), carried)) {
+                    BeltDebugScreen.record("ACTION deposit-onto-belt requested container=" + menu.containerId + " slot=" + index);
                     ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index));
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
@@ -76,6 +79,7 @@ public final class BeltItemDepositClient {
                 ItemStack carried = menu.getCarried();
                 AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;
                 List<String> snapshot = new ArrayList<>();
+                List<String> prioritySnapshot = new ArrayList<>();
                 int slotIndex = 0;
                 int plusCandidates = 0;
                 for (Slot slot : menu.slots) {
@@ -91,6 +95,7 @@ public final class BeltItemDepositClient {
                             + " belt=" + (target.getItem() instanceof UtilityBeltItem)
                             + " plusCandidate=" + depositCandidate;
                     snapshot.add(description);
+                    if (depositCandidate || target.getItem() instanceof UtilityBeltItem) prioritySnapshot.add(description);
                     if (depositCandidate) {
                         plusCandidates++;
                         BeltDebugScreen.recordOverlay("DRAW + screen=" + container.getClass().getName()
@@ -105,10 +110,11 @@ public final class BeltItemDepositClient {
                     }
                     slotIndex++;
                 }
+                prioritySnapshot.addAll(snapshot);
                 BeltDebugScreen.setContainerSnapshot(container.getClass().getName()
                         + " | menu=" + menu.getClass().getName()
                         + " | cursor=" + itemName(carried)
-                        + " | plusCandidates=" + plusCandidates, snapshot);
+                        + " | plusCandidates=" + plusCandidates, prioritySnapshot);
             });
         });
     }
