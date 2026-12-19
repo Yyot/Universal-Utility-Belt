@@ -154,19 +154,37 @@ Mod Menu 22.0.0-rc.1 is an optional configuration integration for the Fabric bui
 
 ## Build
 
-The project uses Gradle **9.9.4** and Fabric Loom. To build locally with Java 25:
+The project uses Gradle **9.9.4** and Java **25**. Each loader/version target is an independent Gradle project. Run commands from the repository root and select the module explicitly when you want a non-root build.
 
-**Windows**
+**Build Fabric for Minecraft 26.3**
+
+Windows:
+```powershell
+.\gradlew.bat --no-daemon -p fabric-26.3 clean build
+```
+
+macOS / Linux:
+```bash
+./gradlew --no-daemon -p fabric-26.3 clean build
+```
+
+The Fabric 26.3 runtime JAR is written to `fabric-26.3/build/libs/`.
+
+**Build the root Fabric target (Minecraft 26.4)**
+
+Windows:
 ```powershell
 .\gradlew.bat build
 ```
 
-**macOS / Linux**
+macOS / Linux:
 ```bash
 ./gradlew build
 ```
 
-GitHub Actions also builds the project with Java 25 and publishes the built JAR as a workflow artifact.
+The root command builds Minecraft 26.4; it does not build Fabric 26.3. For other versions or NeoForge, use the matching module directory with `-p`, such as `-p fabric-26.4.1` or `-p neoforge-26.3`.
+
+GitHub Actions builds each target independently with Java 25 and publishes each JAR as a separate workflow artifact.
 
 ## Testing and support notes
 
