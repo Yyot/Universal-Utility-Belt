@@ -19,6 +19,12 @@ public interface AbstractContainerScreenAccessor {
     @Accessor("hoveredSlot")
     Slot universalutilitybelt$getHoveredSlot();
 
+    @Accessor("mouseX")
+    double universalutilitybelt$getMouseX();
+
+    @Accessor("mouseY")
+    double universalutilitybelt$getMouseY();
+
     @Accessor("leftPos")
     void universalutilitybelt$setLeftPos(int leftPos);
 
