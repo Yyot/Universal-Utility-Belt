@@ -2,7 +2,6 @@ package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltItemDepositClient;
-import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -31,13 +30,8 @@ public final class BeltDebugScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; }
 
-    @Override public boolean keyReleased(KeyEvent event) {
-        if (UniversalUtilityBeltClient.DEBUG_WINDOW != null
-                && UniversalUtilityBeltClient.DEBUG_WINDOW.matches(event)) {
-            Minecraft.getInstance().gui.setScreen(parent);
-            return true;
-        }
-        return super.keyReleased(event);
+    @Override public void onClose() {
+        Minecraft.getInstance().gui.setScreen(parent);
     }
 
     private static BeltSnapshot findBelt(Minecraft client) {
