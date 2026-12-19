@@ -22,5 +22,6 @@
   "item.universalutilitybelt.advanced_utility_belt": "Advanced Utility Belt",
   "item.universalutilitybelt.expert_utility_belt": "Expert Utility Belt",
   "item.universalutilitybelt.masterwork_utility_belt": "Masterwork Utility Belt",
-  "item.universalutilitybelt.specialist_utility_belt": "Specialist Utility Belt"
+  "item.universalutilitybelt.specialist_utility_belt": "Specialist Utility Belt",
+  "key.universalutilitybelt.debug_window": "Open Utility Belt Debug Screen"
 }
