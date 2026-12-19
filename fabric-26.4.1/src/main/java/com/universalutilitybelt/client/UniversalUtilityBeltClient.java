@@ -216,7 +216,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 context.client().execute(() -> {
                     BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount());
                     if (context.client().gui.screen() instanceof RadialMenuScreen radial) {
-                        radial.onDepositResult(payload.slotIndex(), payload.movedCount());
+                        radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
                     }
                 }));
 
