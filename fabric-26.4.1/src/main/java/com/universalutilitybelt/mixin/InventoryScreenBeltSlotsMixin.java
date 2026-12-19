@@ -34,6 +34,8 @@ public abstract class InventoryScreenBeltSlotsMixin {
         }
 
         var screen = (AbstractContainerScreenAccessor) this;
+        boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
+                .universalutilitybelt$recipeBookComponent().isVisible();
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
