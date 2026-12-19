@@ -178,7 +178,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 BeltInventory belt = findBelt(client);
                 if (belt != null) graphics.item(belt.getOwnerStack(), buttonX + 1, buttonY + 1);
                 ItemStack carried = client.player.containerMenu.getCarried();
-                BeltInventory belt = findBelt(client);
                 if (belt != null && belt.canAccept(carried)) {
                     graphics.text(client.font, Component.literal("+"),
                             buttonX + 12, buttonY + 1, 0xFFFF55, true);
