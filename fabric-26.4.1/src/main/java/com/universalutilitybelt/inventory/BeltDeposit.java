@@ -39,6 +39,7 @@ public final class BeltDeposit {
         if (!belt.canPlaceItem(0, source)) return 0;
         ItemStack working = source.copy();
         int movedTotal = 0;
+        int lastInsertedSlot = -1;
 
         for (int i = 0; i < belt.getContainerSize() && !working.isEmpty(); i++) {
             ItemStack existing = belt.getItem(i);
@@ -49,6 +50,7 @@ public final class BeltDeposit {
             existing.grow(moved);
             working.shrink(moved);
             movedTotal += moved;
+            lastInsertedSlot = i;
         }
 
         for (int i = 0; i < belt.getContainerSize() && !working.isEmpty(); i++) {
@@ -59,10 +61,17 @@ public final class BeltDeposit {
             belt.getItems().set(i, inserted);
             working.shrink(moved);
             movedTotal += moved;
+            lastInsertedSlot = i;
         }
 
         if (movedTotal <= 0) return 0;
         belt.setChanged();
+        if (lastInsertedSlot >= 0) {
+            final int trackedSlot = lastInsertedSlot;
+            belt.getOwnerStack().update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.EMPTY,
+                    tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, trackedSlot));
+        }
         source.shrink(movedTotal);
         return movedTotal;
     }
@@ -85,6 +94,9 @@ public final class BeltDeposit {
         inserted.setCount(moved);
         belt.getItems().set(beltSlot, inserted);
         belt.setChanged();
+        belt.getOwnerStack().update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                net.minecraft.world.item.component.CustomData.EMPTY,
+                tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, beltSlot));
         source.shrink(moved);
         return moved;
     }
