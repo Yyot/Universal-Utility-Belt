@@ -3,21 +3,27 @@ package com.universalutilitybelt.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Positions the live belt slots beside the vanilla inventory. The slots remain
- * ordinary InventoryMenu slots, preserving vanilla item rendering and click,
- * drag/drop, and shift-click behavior.
+ * Keeps the equipped-belt slots in a compact leather rail beside the vanilla
+ * inventory. Slot coordinates are changed through a @Mutable accessor because
+ * vanilla Slot coordinates are final; the normal menu slots still own all
+ * inventory, rendering, and click behavior.
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
+    @Shadow @Final private RecipeBookComponent recipeBookComponent;
+
     @Unique private int universalutilitybelt$lastActiveSlotCount = -1;
     @Unique private int universalutilitybelt$lastCenteredLeftPos = Integer.MIN_VALUE;
     @Unique private int universalutilitybelt$appliedHorizontalOffset;
@@ -48,18 +54,18 @@ public abstract class InventoryScreenBeltSlotsMixin {
             this.universalutilitybelt$appliedHorizontalOffset = desiredOffset;
         }
 
-        // The vanilla recipe book opens to the left of the inventory. Mirror
-        // the belt column to the right only while that panel is actually open.
-        boolean recipeBookOpen = ((InventoryScreenAccessor) this)
-                .universalutilitybelt$recipeBookComponent().isVisible();
+        // The vanilla recipe book opens to the left of the inventory. Keep the
+        // leather rail on the free side, mirroring its slot column when open.
+        boolean recipeBookOpen = this.recipeBookComponent.isVisible();
         int desiredSlotX = recipeBookOpen ? 178 : -18;
         boolean slotLayoutChanged = false;
         for (int i = firstBeltSlot; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
             int desiredSlotY = 18 + (i - firstBeltSlot) * 18 - 21;
+            SlotPositionAccessor position = (SlotPositionAccessor) (Object) slot;
             if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
-                slot.x = desiredSlotX;
-                slot.y = desiredSlotY;
+                position.universalutilitybelt$setX(desiredSlotX);
+                position.universalutilitybelt$setY(desiredSlotY);
                 slotLayoutChanged = true;
             }
         }
@@ -84,30 +90,37 @@ public abstract class InventoryScreenBeltSlotsMixin {
         var screen = (AbstractContainerScreenAccessor) this;
         int leftPos = screen.universalutilitybelt$leftPos();
         int topPos = screen.universalutilitybelt$topPos();
-        boolean recipeBookOpen = ((InventoryScreenAccessor) this)
-                .universalutilitybelt$recipeBookComponent().isVisible();
+        boolean recipeBookOpen = this.recipeBookComponent.isVisible();
 
-        // Mirror the leather frame with the slot column: left when the recipe
-        // book is closed, right when it is open. The slot column is 22px wide.
+        // A 22px leather rail frames standard 18px-spaced vanilla slots.
         int left = recipeBookOpen ? leftPos + 175 : leftPos - 21;
         int right = left + 22;
         int top = topPos - 7;
         int bottom = topPos - 3 + (activeSlots - 1) * 18 + 20;
 
+        // Layered leather edge, warm center, and a subtle bevel to match the
+        // vanilla inventory's dark recessed slot treatment.
         graphics.fill(left, top, right, bottom, 0xFF21100B);
-        graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF6B3B25);
-        graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF815034);
-        graphics.fill(left + 2, top + 2, left + 3, bottom - 2, 0xFFB87943);
-        graphics.fill(right - 3, top + 2, right - 2, bottom - 2, 0xFF4A281A);
+        graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF56301F);
+        graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF805034);
+        graphics.fill(left + 3, top + 3, left + 4, bottom - 3, 0xFFB87943);
+        graphics.fill(right - 4, top + 3, right - 3, bottom - 3, 0xFF482719);
 
-        for (int y = top + 5; y < bottom - 4; y += 6) {
-            graphics.fill(left + 4, y, left + 5, y + 2, 0xFFE0A45A);
-            graphics.fill(right - 5, y, right - 4, y + 2, 0xFFE0A45A);
+        // Fine saddle-stitch marks run down both sides of the leather.
+        for (int y = top + 8; y < bottom - 7; y += 6) {
+            graphics.fill(left + 5, y, left + 6, y + 2, 0xFFE0AD70);
+            graphics.fill(right - 6, y, right - 5, y + 2, 0xFFE0AD70);
         }
 
-        graphics.fill(left + 9, top + 3, left + 13, top + 7, 0xFF3B1E12);
-        graphics.fill(left + 10, top + 4, left + 12, top + 6, 0xFFFFC45E);
-        graphics.fill(left + 9, bottom - 7, left + 13, bottom - 3, 0xFF3B1E12);
-        graphics.fill(left + 10, bottom - 6, left + 12, bottom - 4, 0xFFFFC45E);
+        // Brass-colored rivets remain at both ends of the rail.
+        universalutilitybelt$drawStud(graphics, left + 9, top + 3);
+        universalutilitybelt$drawStud(graphics, left + 9, bottom - 7);
+    }
+
+    @Unique
+    private static void universalutilitybelt$drawStud(GuiGraphicsExtractor graphics, int x, int y) {
+        graphics.fill(x, y, x + 4, y + 4, 0xFF32190F);
+        graphics.fill(x + 1, y + 1, x + 3, y + 3, 0xFFD99B45);
+        graphics.fill(x + 1, y + 1, x + 2, y + 2, 0xFFFFD27A);
     }
 }
