@@ -66,7 +66,28 @@ public final class BeltItemDepositClient {
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (!(screen instanceof AbstractContainerScreen<?> container) || screen instanceof CreativeModeInventoryScreen) return;
+            if (screen instanceof CreativeModeInventoryScreen creative) {
+                // The creative item picker has client-side-only catalog slots and cursor state.
+                // Let vanilla handle unrelated clicks, but stop belt swaps/deposits there; use
+                // the server-backed belt menu for belt transfers instead.
+                ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
+                    if (!event.isLeftMouse() && !event.isRightMouse()) return true;
+                    Slot slot = slotAt(creative, event.x(), event.y());
+                    if (slot == null) return true;
+                    ItemStack carried = creative.getMenu().getCarried();
+                    ItemStack target = slot.getItem();
+                    boolean beltOnCursor = carried.getItem() instanceof UtilityBeltItem;
+                    boolean beltOnSlot = target.getItem() instanceof UtilityBeltItem;
+                    if ((beltOnCursor && !target.isEmpty()) || (beltOnSlot && !carried.isEmpty())) {
+                        BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                                "Creative inventory belt interaction blocked; use the server-backed Belt menu.");
+                        return false;
+                    }
+                    return true;
+                });
+                return;
+            }
+            if (!(screen instanceof AbstractContainerScreen<?> container)) return;
 
             ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
                 boolean left = event.isLeftMouse();
