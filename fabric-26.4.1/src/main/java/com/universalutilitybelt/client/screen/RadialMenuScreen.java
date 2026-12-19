@@ -118,13 +118,22 @@ public class RadialMenuScreen extends Screen {
         return client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
     }
 
+    private boolean canDepositIntoSlot(int slot, ItemStack carried) {
+        if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem
+                || slot < 0 || slot >= inventory.getContainerSize()
+                || !inventory.canPlaceItem(slot, carried)) return false;
+        ItemStack existing = inventory.getItem(slot);
+        if (existing.isEmpty()) return true;
+        return ItemStack.isSameItemSameComponents(existing, carried)
+                && existing.getCount() < Math.min(inventory.getMaxStackSize(), existing.getMaxStackSize());
+    }
+
     private boolean canDeposit(ItemStack carried) {
         if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem) return false;
-        for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
-            if (inventory.getItem(i).isEmpty() && inventory.canPlaceItem(i, carried)) return true;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (canDepositIntoSlot(i, carried)) return true;
         }
-        return inventory.getContainerSize() > 8
-                && inventory.getItem(8).isEmpty() && inventory.canPlaceItem(8, carried);
+        return false;
     }
 
     /** Advances pop/glide animation and recomputes every slot's on-screen position. */
@@ -261,8 +270,7 @@ public class RadialMenuScreen extends Screen {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = depositCandidate(Minecraft.getInstance());
-                if (event.button() == 0 && inventory.getItem(i).isEmpty() && !carried.isEmpty()
-                        && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
+                if (event.button() == 0 && canDepositIntoSlot(i, carried)) {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
