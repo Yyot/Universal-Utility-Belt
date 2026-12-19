@@ -56,8 +56,14 @@ public class BeltContainer extends AbstractContainerMenu {
      */
     @Override
     public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
-        if (!stillValid(player)) return;
-        beltInv.refreshFromOwner();
+        // The client menu is constructed without the owning belt stack, so its
+        // owner-based stillValid check is expected to fail. Keep vanilla's local
+        // click prediction enabled on the client; validate and refresh only on
+        // the authoritative server before it applies the click.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            beltInv.refreshFromOwner();
+        }
         super.clicked(slotId, button, clickType, player);
     }
 
@@ -66,8 +72,12 @@ public class BeltContainer extends AbstractContainerMenu {
         // The belt may have been moved out of player storage while this menu
         // was open. Refuse any further transfer rather than acting on a stale
         // snapshot or detached owner stack.
-        if (!stillValid(player)) return ItemStack.EMPTY;
-        beltInv.refreshFromOwner();
+        // The client-side menu has no owner stack. Let it predict the transfer;
+        // the server validates the owner and refreshes its authoritative view.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            beltInv.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
