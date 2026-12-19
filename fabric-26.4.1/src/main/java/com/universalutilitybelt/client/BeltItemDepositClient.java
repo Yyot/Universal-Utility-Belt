@@ -71,22 +71,31 @@ public final class BeltItemDepositClient {
                 int index = menu.slots.indexOf(slot);
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
-                    // Belt on the cursor, like a bundle: left-click an item to store it in the belt,
-                    // right-click an empty slot to take the belt's next tool out for good.
-                    if (left && BeltDeposit.canDeposit(carried, slot.getItem())) {
-                        recordDebugEvent("left-click menu slot " + index + ": deposit request sent for "
-                                + describe(slot.getItem()) + " into cursor belt");
-                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
+                    // A cursor-held belt behaves like a bundle: left-click only absorbs an
+                    // eligible item; right-click spits the next stored item into an empty slot.
+                    // Consume every click while the belt is carried so vanilla cannot place,
+                    // swap, or otherwise move the belt when the player clicks an empty/invalid slot.
+                    if (left) {
+                        if (BeltDeposit.canDeposit(carried, slot.getItem())) {
+                            recordDebugEvent("left-click menu slot " + index + ": deposit request sent for "
+                                    + describe(slot.getItem()) + " into cursor belt");
+                            ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
+                        } else {
+                            recordDebugEvent("left-click menu slot " + index
+                                    + ": ignored; cursor belt stays held (nothing eligible to absorb)");
+                        }
                         return false;
                     }
-                    if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                        recordDebugEvent("right-click menu slot " + index + ": withdrawal request sent from cursor belt");
-                        ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
+                    if (right) {
+                        if (BeltWithdraw.canWithdrawInto(carried, slot)) {
+                            recordDebugEvent("right-click menu slot " + index + ": spit-out request sent from cursor belt");
+                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
+                        } else {
+                            recordDebugEvent("right-click menu slot " + index
+                                    + ": no spit-out; target slot is not empty/valid or belt is empty");
+                        }
                         return false;
                     }
-                    recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
-                            + ": not intercepted; cursor belt action rejected or not applicable");
-                    return true;
                 }
 
                 // Tool on the cursor, belt in the slot: left-click stores it.
