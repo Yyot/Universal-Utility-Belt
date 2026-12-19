@@ -49,14 +49,14 @@ public final class BeltItemDepositClient {
         BeltDebugLog.add(level, "Belt", message);
     }
 
-    /** Records the authoritative result returned by the server for a cursor-held belt deposit. */
+    /** Records the authoritative result returned by the server for any belt transfer. */
     public static void recordServerDepositResult(int slotIndex, int movedCount) {
         if (movedCount > 0) {
-            recordDebugEvent("server confirmed cursor belt deposit from menu slot " + slotIndex
+            recordDebugEvent("server confirmed belt transfer from slot " + slotIndex
                     + ": moved " + movedCount + " item(s)");
         } else {
-            recordDebugEvent("server rejected cursor belt deposit from menu slot " + slotIndex
-                    + ": moved 0 items (cursor, slot, eligibility, or capacity check failed)");
+            recordDebugEvent("server rejected belt transfer from slot " + slotIndex
+                    + ": moved 0 items (stale slot, cursor, eligibility, or capacity check failed)");
         }
     }
 
