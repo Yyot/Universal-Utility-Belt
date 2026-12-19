@@ -23,6 +23,7 @@ public class RadialMenuScreen extends Screen {
     private final BeltInventory inventory;
     private boolean pendingDeposit;
     private int pendingDepositSlot = -1;
+    private int pendingDepositContainerId = -1;
     private static final int RADIUS = 82;
     private static final int BOX = 38;
     private static int activeSlot = -1;
@@ -47,10 +48,11 @@ public class RadialMenuScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     /** Called only after the server has accepted or rejected a radial deposit. */
-    public void onDepositResult(int slot, int moved) {
-        if (!pendingDeposit || slot != pendingDepositSlot) return;
+    public void onDepositResult(int containerId, int slot, int moved) {
+        if (!pendingDeposit || slot != pendingDepositSlot || containerId != pendingDepositContainerId) return;
         pendingDeposit = false;
         pendingDepositSlot = -1;
+        pendingDepositContainerId = -1;
         inventory.refreshFromOwner();
         Minecraft client = Minecraft.getInstance();
         if (moved > 0) {
@@ -258,6 +260,8 @@ public class RadialMenuScreen extends Screen {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
+                        Minecraft client = Minecraft.getInstance();
+                        pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
                         ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     }
                     return true;
