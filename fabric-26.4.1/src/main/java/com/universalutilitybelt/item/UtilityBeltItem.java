@@ -34,15 +34,16 @@ public class UtilityBeltItem extends Item {
         stack.set(net.minecraft.core.component.DataComponents.CONTAINER, inventory.toComponentContents());
     }
 
-    /** Equip through Trinkets when present; otherwise open the belt from inventory. */
+    /** Right-click only equips or swaps the belt; it never opens the contents screen. */
     @Override
     public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-        if (AccessoryCompat.tryEquipBelt(serverPlayer, hand,
-                stack -> stack.getItem() instanceof UtilityBeltItem)) {
-            return InteractionResult.SUCCESS;
+        if (player instanceof ServerPlayer serverPlayer) {
+            AccessoryCompat.tryEquipBelt(serverPlayer, hand,
+                    stack -> stack.getItem() instanceof UtilityBeltItem);
         }
-        UniversalUtilityBelt.openBelt(serverPlayer);
+        // A missing/blocked accessory slot is a safe no-op. Opening the contents
+        // screen here used to target a different belt stack and could duplicate
+        // the visible inventory when equip validation failed.
         return InteractionResult.SUCCESS;
     }
 
