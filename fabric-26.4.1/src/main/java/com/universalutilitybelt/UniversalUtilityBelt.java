@@ -369,7 +369,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         // Do not let an unrelated inventory cursor stack take priority here.
         boolean hotbarFits = hotbarBorrowed != null || com.universalutilitybelt.inventory.BeltDeposit
                 .canDepositIntoSlot(beltLocation.stack(), beltSlot, hotbar);
-        boolean fromCursor = false;
         ItemStack held = hotbarFits ? hotbar : ItemStack.EMPTY;
         if (held.isEmpty()) {
             String reason = hotbar.isEmpty() ? "selected_hotbar_empty"
@@ -398,7 +397,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 beltLocation.stack(), beltSlot, beltLocation.update(), held);
         if (moved <= 0) {
             LOGGER.warn("[Belt/Radial] REJECT pouch={} reason=deposit_transaction_returned_zero source={} item={} existing={} selectedHotbar={} cursor={} hotbar={}",
-                    beltSlot, fromCursor ? "cursor" : "hotbar", describeRadialStack(held),
+                    beltSlot, "hotbar", describeRadialStack(held),
                     describeRadialStack(existing), selected, describeRadialStack(cursor),
                     describeRadialStack(hotbar));
             return 0;
