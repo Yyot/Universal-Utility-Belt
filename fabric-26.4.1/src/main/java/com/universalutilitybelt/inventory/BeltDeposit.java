@@ -1,5 +1,6 @@
 package com.universalutilitybelt.inventory;
 
+import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -12,7 +13,8 @@ public final class BeltDeposit {
 
     /** True if the belt item could take at least part of the carried stack. */
     public static boolean canDeposit(ItemStack beltStack, ItemStack carried) {
-        if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return false;
+        if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem
+                || UniversalUtilityBelt.isBorrowedToolStack(carried)) return false;
         if (beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem) || beltStack.getCount() != 1) return false;
         BeltInventory belt = new BeltInventory(beltStack);
         if (!belt.canPlaceItem(0, carried)) return false;
@@ -32,7 +34,7 @@ public final class BeltDeposit {
      */
     public static int deposit(ItemStack beltStack, Runnable changed, ItemStack source) {
         if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
-                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
+                || UniversalUtilityBelt.isBorrowedToolStack(source) || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
                 || beltStack.getCount() != 1) return 0;
 
         BeltInventory belt = new BeltInventory(beltStack, changed);
@@ -79,7 +81,7 @@ public final class BeltDeposit {
     /** True when this exact pouch can accept at least part of the source stack. */
     public static boolean canDepositIntoSlot(ItemStack beltStack, int beltSlot, ItemStack source) {
         if (source.isEmpty() || source.getItem() instanceof UtilityBeltItem
-                || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
+                || UniversalUtilityBelt.isBorrowedToolStack(source) || beltStack.isEmpty() || !(beltStack.getItem() instanceof UtilityBeltItem)
                 || beltStack.getCount() != 1) return false;
         BeltInventory belt = new BeltInventory(beltStack);
         if (beltSlot < 0 || beltSlot >= belt.getContainerSize()
