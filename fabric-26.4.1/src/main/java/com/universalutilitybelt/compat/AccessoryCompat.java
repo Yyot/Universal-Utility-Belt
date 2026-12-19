@@ -1,6 +1,9 @@
 package com.universalutilitybelt.compat;
 
 import java.lang.reflect.Method;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.Predicate;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +16,11 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 public final class AccessoryCompat {
     private static final String API_CLASS = "eu.pb4.trinkets.api.TrinketsApi";
     private static final String SLOT_ID = "legs/belt";
+    private static volatile boolean apiLookupAttempted;
+    private static volatile Method getAttachmentMethod;
+    private static final ConcurrentMap<MethodKey, Method> METHOD_CACHE = new ConcurrentHashMap<>();
+
+    private record MethodKey(Class<?> owner, String name, List<Class<?>> parameterTypes) {}
 
     private AccessoryCompat() {}
 
@@ -119,22 +127,39 @@ public final class AccessoryCompat {
 
     private static Object getBeltSlot(Player player) {
         try {
-            Class<?> api = Class.forName(API_CLASS, false, AccessoryCompat.class.getClassLoader());
-            Method getAttachment = null;
-            for (Method method : api.getMethods()) {
-                if (method.getName().equals("getAttachment") && method.getParameterCount() == 1
-                        && method.getParameterTypes()[0].isInstance(player)) {
-                    getAttachment = method;
-                    break;
-                }
-            }
-            if (getAttachment == null) return null;
-            Object attachment = getAttachment.invoke(null, player);
+            Method method = resolveGetAttachment(player);
+            if (method == null) return null;
+            Object attachment = method.invoke(null, player);
             return attachment == null ? null
                     : invoke(attachment, "getInventory", new Class<?>[]{String.class}, SLOT_ID);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return null;
         }
+    }
+
+    private static Method resolveGetAttachment(Player player) {
+        if (!apiLookupAttempted) {
+            synchronized (AccessoryCompat.class) {
+                if (!apiLookupAttempted) {
+                    try {
+                        Class<?> api = Class.forName(API_CLASS, false, AccessoryCompat.class.getClassLoader());
+                        for (Method method : api.getMethods()) {
+                            if (method.getName().equals("getAttachment") && method.getParameterCount() == 1
+                                    && method.getParameterTypes()[0].isAssignableFrom(player.getClass())) {
+                                getAttachmentMethod = method;
+                                break;
+                            }
+                        }
+                    } catch (ClassNotFoundException | LinkageError ignored) {
+                        getAttachmentMethod = null;
+                    } finally {
+                        apiLookupAttempted = true;
+                    }
+                }
+            }
+        }
+        Method method = getAttachmentMethod;
+        return method != null && method.getParameterTypes()[0].isInstance(player) ? method : null;
     }
 
     private static Object invoke(Object target, String name) throws ReflectiveOperationException {
@@ -143,7 +168,13 @@ public final class AccessoryCompat {
 
     private static Object invoke(Object target, String name, Class<?>[] types, Object... args)
             throws ReflectiveOperationException {
-        Method method = target.getClass().getMethod(name, types);
+        MethodKey key = new MethodKey(target.getClass(), name, List.of(types));
+        Method method = METHOD_CACHE.get(key);
+        if (method == null) {
+            method = target.getClass().getMethod(name, types);
+            Method existing = METHOD_CACHE.putIfAbsent(key, method);
+            if (existing != null) method = existing;
+        }
         if (!method.canAccess(target)) method.setAccessible(true);
         return method.invoke(target, args);
     }
