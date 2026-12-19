@@ -24,6 +24,9 @@ import net.minecraft.client.input.KeyEvent;
 public class RadialMenuScreen extends Screen {
     private final BeltInventory inventory;
     private boolean pendingDeposit;
+    private int lastHoveredSlot = -2;
+    private String lastLayoutSignature = "";
+    private boolean closeLogged;
     private int pendingDepositSlot = -1;
     private int pendingDepositContainerId = -1;
     private static final int RADIUS = 82;
@@ -41,6 +44,13 @@ public class RadialMenuScreen extends Screen {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
         Minecraft client = Minecraft.getInstance();
+        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                "OPEN selectedHotbar=" + (client.player == null ? -1 : client.player.getInventory().getSelectedSlot())
+                        + " selectedItem=" + describeStack(client.player == null ? ItemStack.EMPTY
+                        : client.player.getInventory().getSelectedItem())
+                        + " cursor=" + describeStack(client.player == null ? ItemStack.EMPTY
+                        : client.player.containerMenu.getCarried())
+                        + " belt=" + describePouches(inventory));
         if (activeSlot >= 0 && client.player != null && client.player.getInventory().getSelectedSlot() != activeHotbarSlot) {
             activeSlot = -1;
             activeHotbarSlot = -1;
@@ -48,6 +58,38 @@ public class RadialMenuScreen extends Screen {
         }
     }
     @Override public boolean isPauseScreen() { return false; }
+
+    private static String describeStack(ItemStack stack) {
+        return stack.isEmpty() ? "empty" : stack.getHoverName().getString() + " x" + stack.getCount();
+    }
+
+    private static String describePouches(BeltInventory belt) {
+        StringBuilder result = new StringBuilder("[");
+        for (int slot = 0; slot < belt.getContainerSize(); slot++) {
+            if (slot > 0) result.append(", ");
+            result.append(slot + 1).append('=').append(describeStack(belt.getItem(slot)));
+        }
+        return result.append(']').toString();
+    }
+
+    private void logClose(String reason) {
+        if (closeLogged) return;
+        closeLogged = true;
+        Minecraft client = Minecraft.getInstance();
+        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                "CLOSE reason=" + reason + " selectedHotbar="
+                        + (client.player == null ? -1 : client.player.getInventory().getSelectedSlot())
+                        + " selectedItem=" + describeStack(client.player == null ? ItemStack.EMPTY
+                        : client.player.getInventory().getSelectedItem())
+                        + " cursor=" + describeStack(client.player == null ? ItemStack.EMPTY
+                        : client.player.containerMenu.getCarried())
+                        + " belt=" + describePouches(inventory));
+    }
+
+    @Override public void onClose() {
+        logClose("screen_closed");
+        super.onClose();
+    }
 
     /** Called only after the server has accepted or rejected a radial deposit. */
     public void onDepositResult(int containerId, int slot, int moved) {
@@ -57,6 +99,12 @@ public class RadialMenuScreen extends Screen {
         pendingDepositContainerId = -1;
         inventory.refreshFromOwner();
         Minecraft client = Minecraft.getInstance();
+        BeltDebugLog.add(moved > 0 ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.WARNING,
+                "Radial", "DEPOSIT_RESULT pouch=" + (slot + 1) + " moved=" + moved
+                        + " container=" + containerId + " selectedItem="
+                        + describeStack(client.player == null ? ItemStack.EMPTY
+                        : client.player.getInventory().getSelectedItem())
+                        + " belt=" + describePouches(inventory));
         if (moved > 0) {
             client.gui.setScreen(null);
         } else {
@@ -70,6 +118,8 @@ public class RadialMenuScreen extends Screen {
         // event code to the legacy key constant. This also respects user rebinding.
         if (UniversalUtilityBeltClient.RADIAL_MENU != null
                 && UniversalUtilityBeltClient.RADIAL_MENU.matches(event)) {
+            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "KEY_RELEASE matched radial binding; closing wheel");
+            logClose("radial_key_released");
             Minecraft.getInstance().gui.setScreen(null);
             return true;
         }
@@ -226,6 +276,45 @@ public class RadialMenuScreen extends Screen {
         pointerY = mouseY;
     }
 
+    /** Logs only state transitions, not every render frame. */
+    private void logHoverAndLayout(Minecraft client) {
+        int hovered = -1;
+        for (int i = 0; i < 9; i++) {
+            int x = drawX[i], y = drawY[i];
+            if (clickable[i] && pointerX >= x && pointerX < x + BOX
+                    && pointerY >= y && pointerY < y + BOX) {
+                hovered = i;
+                break;
+            }
+        }
+        if (hovered != lastHoveredSlot) {
+            lastHoveredSlot = hovered;
+            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                    "HOVER slot=" + (hovered < 0 ? "none" : hovered + 1)
+                            + " mouse=" + (int) pointerX + "," + (int) pointerY
+                            + (hovered < 0 ? "" : " item=" + describeStack(inventory.getItem(hovered))
+                            + " clickable=true"));
+        }
+
+        StringBuilder signature = new StringBuilder();
+        for (int i = 0; i < 9; i++) {
+            if (i < 8 && prog[i] <= 0f) continue;
+            signature.append(i + 1).append('@').append(drawX[i]).append(',').append(drawY[i])
+                    .append(':').append(clickable[i] ? 'C' : 'N')
+                    .append(':').append(describeStack(i < inventory.getContainerSize()
+                            ? inventory.getItem(i) : ItemStack.EMPTY)).append(';');
+        }
+        String current = signature.toString();
+        if (!current.equals(lastLayoutSignature)) {
+            lastLayoutSignature = current;
+            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                    "LAYOUT center=" + centerX() + "," + centerY()
+                            + " selectedHotbar=" + (client.player == null ? -1
+                            : client.player.getInventory().getSelectedSlot())
+                            + " visibleSlots={" + current + "}");
+        }
+    }
+
     @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         Minecraft client = Minecraft.getInstance();
@@ -233,6 +322,7 @@ public class RadialMenuScreen extends Screen {
         inventory.refreshFromOwner();
         ItemStack carried = depositCandidate(client);
         updateLayout(client, carried);
+        logHoverAndLayout(client);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
         // Pouches first, buckle hub last so the pouches appear to emerge from underneath it.
@@ -278,6 +368,25 @@ public class RadialMenuScreen extends Screen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         int mx = (int) event.x(), my = (int) event.y();
+        int hitSlot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (clickable[i] && mx >= drawX[i] && mx < drawX[i] + BOX
+                    && my >= drawY[i] && my < drawY[i] + BOX) {
+                hitSlot = i;
+                break;
+            }
+        }
+        Minecraft clickClient = Minecraft.getInstance();
+        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                "CLICK button=" + event.button() + " mouse=" + mx + "," + my
+                        + " hitSlot=" + (hitSlot < 0 ? "none" : hitSlot + 1)
+                        + " selectedHotbar=" + (clickClient.player == null ? -1
+                        : clickClient.player.getInventory().getSelectedSlot())
+                        + " selectedItem=" + describeStack(clickClient.player == null ? ItemStack.EMPTY
+                        : clickClient.player.getInventory().getSelectedItem())
+                        + " cursor=" + describeStack(clickClient.player == null ? ItemStack.EMPTY
+                        : clickClient.player.containerMenu.getCarried())
+                        + " belt=" + describePouches(inventory));
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
@@ -291,11 +400,12 @@ public class RadialMenuScreen extends Screen {
                         pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
                         String source = client.player != null
                                 && carried == client.player.containerMenu.getCarried() ? "cursor" : "selected hotbar";
-                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Belt",
-                                "Radial deposit request: source=" + source + ", item="
-                                        + carried.getHoverName().getString() + " x" + carried.getCount()
-                                        + ", pouch=" + (i + 1) + ", menu="
-                                        + pendingDepositContainerId);
+                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                                "ACTION=deposit request source=selected_hotbar item="
+                                        + describeStack(carried) + " pouch=" + (i + 1)
+                                        + " selectedHotbar=" + client.player.getInventory().getSelectedSlot()
+                                        + " cursor=" + describeStack(client.player.containerMenu.getCarried())
+                                        + " menu=" + pendingDepositContainerId);
                         ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     }
                     return true;
@@ -303,6 +413,11 @@ public class RadialMenuScreen extends Screen {
                 // Left-click permanently takes the tool out by swapping it with
                 // the selected hotbar stack. It is not a borrowed selection.
                 if (event.button() == 0 && !inventory.getItem(i).isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                            "ACTION=permanent_swap pouch=" + (i + 1)
+                                    + " beltItem=" + describeStack(inventory.getItem(i))
+                                    + " selectedHotbar=" + client.player.getInventory().getSelectedSlot()
+                                    + " displaced=" + describeStack(client.player.getInventory().getSelectedItem()));
                     ClientPlayNetworking.send(new SwapBeltSlotPayload(i));
                     this.onClose();
                     return true;
@@ -310,6 +425,13 @@ public class RadialMenuScreen extends Screen {
                 // Right-click is the only manual radial action that creates a
                 // borrowed selection. Existing Auto Return behavior applies.
                 if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                            "ACTION=borrow pouch=" + (i + 1)
+                                    + " beltItem=" + describeStack(inventory.getItem(i))
+                                    + " selectedHotbar=" + (client.player == null ? -1
+                                    : client.player.getInventory().getSelectedSlot())
+                                    + " shift=" + event.hasShiftDown()
+                                    + " autoReturn=" + com.universalutilitybelt.client.BeltClientConfig.autoReturn(i));
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = i;
                     activeStack = ItemStack.EMPTY;
@@ -319,6 +441,9 @@ public class RadialMenuScreen extends Screen {
                     return true;
                 }
                 if (i == activeSlot) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                            "ACTION=toggle_active_off pouch=" + (i + 1)
+                                    + " shift=" + event.hasShiftDown());
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = -1;
                     activeHotbarSlot = -1;
