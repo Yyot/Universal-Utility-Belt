@@ -297,8 +297,17 @@ public final class BeltItemDepositClient {
         // have mismatched InnerClasses metadata after Mixin instrumentation,
         // which makes getSimpleName() throw IncompatibleClassChangeError.
         // Class.getName() reads the binary name without consulting that metadata.
+        String binaryName = type.getName();    private static boolean hasTypeName(Class<?> type, String simpleName) {
+        if (type == null) return false;
         String binaryName = type.getName();
-        int separator = Math.max(binaryName.lastIndexOf('.'), binaryName.lastIndexOf('
+        int separator = Math.max(binaryName.lastIndexOf('.'), binaryName.lastIndexOf('$'));
+        String binarySimpleName = binaryName.substring(separator + 1);
+        if (binarySimpleName.equals(simpleName)) return true;
+        for (Class<?> iface : type.getInterfaces()) {
+            if (hasTypeName(iface, simpleName)) return true;
+        }
+        return hasTypeName(type.getSuperclass(), simpleName);
+    }
 
     /**
      * Trinkets keeps its underlying menu slots active even when the corresponding
