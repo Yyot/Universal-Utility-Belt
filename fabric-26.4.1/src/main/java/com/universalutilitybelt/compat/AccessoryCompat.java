@@ -88,7 +88,9 @@ public final class AccessoryCompat {
             Object canPlace = invoke(slot, "canPlaceItem", new Class<?>[]{int.class, ItemStack.class}, 0, held);
             if (!(canPlace instanceof Boolean allowed) || !allowed) return false;
 
-            ItemStack previous = existingStack.copy();
+            // Keep the original equipped stack object alive: active borrowed-tool
+            // records use its identity to return loans to the belt that issued them.
+            ItemStack previous = existingStack;
             ItemStack replacement = held.copyWithCount(1);
             try {
                 invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, replacement);
