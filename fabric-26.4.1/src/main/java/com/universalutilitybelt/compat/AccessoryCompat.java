@@ -39,16 +39,46 @@ public final class AccessoryCompat {
         try {
             if (intValue(invoke(slot, "getContainerSize")) <= 0) return false;
             Object existing = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
-            if (!(existing instanceof ItemStack existingStack) || !existingStack.isEmpty()) return false;
+            if (!(existing instanceof ItemStack existingStack)) return false;
+            // This slot is reserved for utility belts. Never displace an unrelated
+            // accessory, and never consume a belt unless the incoming tier is valid.
+            if (!existingStack.isEmpty() && !isBelt.test(existingStack)) return false;
+            if (!existingStack.isEmpty() && held.getCount() != 1) return false;
             Object canPlace = invoke(slot, "canPlaceItem", new Class<?>[]{int.class, ItemStack.class}, 0, held);
             if (!(canPlace instanceof Boolean allowed) || !allowed) return false;
-            ItemStack equipped = held.copyWithCount(1);
-            invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, equipped);
-            held.shrink(1);
-            player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
-            player.getInventory().setChanged();
-            player.containerMenu.broadcastChanges();
-            return true;
+
+            ItemStack previous = existingStack.copy();
+            ItemStack replacement = held.copyWithCount(1);
+            try {
+                invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, replacement);
+                Object updated = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+                if (!(updated instanceof ItemStack updatedStack)
+                        || !ItemStack.isSameItemSameComponents(updatedStack, replacement)) {
+                    invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
+                    return false;
+                }
+
+                // Empty slot: consume the held belt. Occupied slot: exchange the
+                // two belts, returning the old one directly to the player's hand.
+                if (previous.isEmpty()) {
+                    held.shrink(1);
+                    player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+                } else {
+                    player.setItemInHand(hand, previous);
+                }
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
+                return true;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+                // Restore the original accessory if the reflective write partially
+                // succeeded. A failed equip must never eat or duplicate either belt.
+                try {
+                    invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    // Best-effort rollback; the original exception remains contained.
+                }
+                return false;
+            }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
