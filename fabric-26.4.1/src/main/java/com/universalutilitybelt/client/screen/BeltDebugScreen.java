@@ -24,7 +24,7 @@ import java.util.List;
 /** Non-pausing developer diagnostics for belt state, live events, and client performance. */
 public final class BeltDebugScreen extends Screen {
     private final Screen parent;
-    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT, INVENTORY }
+    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT, INVENTORY, RADIAL }
     private Filter filter = Filter.ALL;
     private boolean paused;
     private boolean inventoryView;
@@ -103,6 +103,7 @@ public final class BeltDebugScreen extends Screen {
                 case SUCCESS -> entry.level() == BeltDebugLog.Level.SUCCESS;
                 case BELT -> entry.system().equalsIgnoreCase("Belt");
                 case INVENTORY -> entry.system().equalsIgnoreCase("Inventory");
+                case RADIAL -> entry.system().equalsIgnoreCase("Radial");
                 case ALL -> true;
             };
             if (include) selected.add(entry);
@@ -314,6 +315,7 @@ public final class BeltDebugScreen extends Screen {
             case SUCCESS -> "SUCCESS";
             case BELT -> "SYSTEM: BELT";
             case INVENTORY -> "SYSTEM: INVENTORY";
+            case RADIAL -> "SYSTEM: RADIAL";
         };
     }
 
