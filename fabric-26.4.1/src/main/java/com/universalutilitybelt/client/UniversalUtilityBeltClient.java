@@ -34,6 +34,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
@@ -239,7 +240,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
-            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (OPEN_BELT.consumeClick()) {
+                // Creative's cursor is client-side state. Do not carry it into a server-backed
+                // belt menu, where the server cannot validate or clear the creative cursor.
+                if (client.gui.screen() instanceof CreativeModeInventoryScreen creative
+                        && !creative.getMenu().getCarried().isEmpty()) {
+                    client.gui.setScreen(null);
+                    client.gui.setOverlayMessage(Component.literal(
+                            "Place the cursor item before opening the belt"), false);
+                    continue;
+                }
+                ClientPlayNetworking.send(new OpenBeltPayload());
+            }
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
