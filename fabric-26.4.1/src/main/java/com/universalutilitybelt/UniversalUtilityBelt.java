@@ -1045,7 +1045,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> com.universalutilitybelt.inventory.BeltWithdraw.handle(context.player(), payload.containerId(), payload.slotIndex())));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(context.player(), payload.containerId(), payload.slotIndex())));
+                context.server().execute(() -> com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack())));
         // Automatic selection uses the dedicated reserved slot when enabled;
         // otherwise it retains the standard active-selection behavior.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
