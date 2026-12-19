@@ -10,4 +10,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface AbstractContainerMenuAddSlotInvoker {
     @Invoker("addSlot")
     Slot universalutilitybelt$invokeAddSlot(Slot slot);
+
+    /** Invokes the protected stack-transfer helper declared by AbstractContainerMenu. */
+    @Invoker("moveItemStackTo")
+    boolean universalutilitybelt$invokeMoveItemStackTo(net.minecraft.world.item.ItemStack stack,
+            int startIndex, int endIndex, boolean reverseDirection);
 }
