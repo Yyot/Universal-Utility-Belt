@@ -121,6 +121,16 @@ public class UtilityBeltItem extends Item {
         }
 
         // The belt is the carried stack and the clicked slot is the source.
+        // A borrowed tool must be returned through its loan path first; storing
+        // it here would orphan the active tracking record.
+        if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.sendSystemMessage(Component.literal(
+                        "Return the borrowed tool before storing it in the belt."), true);
+            }
+            return true;
+        }
+
         // Handle this in the same native item-click transaction as bundle
         // extraction; a second custom packet races vanilla's slot processing.
         if (action != ClickAction.PRIMARY && action != ClickAction.SECONDARY) return false;
