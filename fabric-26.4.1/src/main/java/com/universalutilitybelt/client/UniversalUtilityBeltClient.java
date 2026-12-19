@@ -185,6 +185,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // The radial is a hold-to-open menu. Close it from the physical key
+            // state as well as the screen keyReleased callback, because some
+            // screen/input paths consume the release before it reaches the screen.
+            if (client.gui.screen() instanceof RadialMenuScreen && !RADIAL_MENU.isDown()) {
+                client.gui.setScreen(null);
+            }
             // Keep an inventory baseline across screen changes so E -> B -> E
             // transitions and their server corrections appear in the debug history.
             InventoryDebugTracker.tick(client);
