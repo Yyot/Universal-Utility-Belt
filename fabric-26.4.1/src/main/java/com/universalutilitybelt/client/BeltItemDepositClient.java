@@ -111,16 +111,25 @@ public final class BeltItemDepositClient {
                                 + ": vanilla places cursor belt into inventory slot");
                         return true;
                     }
+                    // A right-click on an empty slot while carrying the belt is
+                    // always ours. Even when no item can be withdrawn, do not let
+                    // vanilla place/swap the belt into that slot.
+                    if (right && slot.getItem().isEmpty()) {
+                        if (BeltWithdraw.canWithdrawInto(carried, slot)) {
+                            recordDebugEvent("right-click menu slot " + index
+                                    + ": cursor belt single-item withdrawal request sent; vanilla click suppressed");
+                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
+                        } else {
+                            recordDebugEvent("right-click empty menu slot " + index
+                                    + ": no withdrawable item; vanilla click suppressed to keep belt on cursor");
+                        }
+                        return false;
+                    }
                     if (left || right) {
                         if (BeltDeposit.canDeposit(carried, slot.getItem())) {
                             recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
                                     + ": cursor belt deposit request sent for " + describe(slot.getItem()));
                             ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, right));
-                            return false;
-                        } else if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                            recordDebugEvent("right-click menu slot " + index
-                                    + ": cursor belt single-item withdrawal request sent");
-                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
                             return false;
                         }
                     }
