@@ -347,7 +347,7 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         // Returning a borrowed tool is a successful radial action, but it is
         // handled by the borrow tracker rather than as a new deposit.
-        ActiveBeltSelection borrowed = fromCursor ? null : findActiveSelection(player, held);
+        ActiveBeltSelection borrowed = findActiveSelection(player, held);
         if (borrowed == null && !fromCursor) {
             ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
                     .getOrDefault(player.getUUID(), Map.of())
