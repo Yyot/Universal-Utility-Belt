@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_transmute",
   "category": "misc",
-  "input": "universalutilitybelt:utility_belt_expert_gold",
+  "input": "universalutilitybelt:expert_utility_belt",
   "material": "minecraft:diamond",
   "result": {
-    "id": "universalutilitybelt:utility_belt_masterwork_diamond"
+    "id": "universalutilitybelt:masterwork_utility_belt"
   }
 }
