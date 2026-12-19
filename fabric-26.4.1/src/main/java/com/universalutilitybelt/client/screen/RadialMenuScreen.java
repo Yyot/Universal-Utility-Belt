@@ -110,12 +110,9 @@ public class RadialMenuScreen extends Screen {
     }
 
     private ItemStack depositCandidate(Minecraft client) {
+        // The radial wheel uses the selected hotbar stack, never the inventory
+        // mouse cursor. Cursor-based transfers belong to the inventory UI.
         if (client.player == null) return ItemStack.EMPTY;
-        ItemStack cursor = client.player.containerMenu.getCarried();
-        if (!cursor.isEmpty() && !(cursor.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)
-                && canDeposit(cursor)) {
-            return cursor;
-        }
         return client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
     }
 
@@ -137,16 +134,9 @@ public class RadialMenuScreen extends Screen {
         return false;
     }
 
-    /**
-     * Must match the server's exact-pouch source priority: cursor first when
-     * that cursor stack fits this pouch, otherwise the selected hotbar stack.
-     * A cursor stack that fits some other pouch must not mask a valid hotbar
-     * stack for the pouch currently being clicked.
-     */
+    /** Radial deposits are sourced exclusively from the selected hotbar slot. */
     private ItemStack depositCandidateForSlot(Minecraft client, int slot) {
         if (client.player == null) return ItemStack.EMPTY;
-        ItemStack cursor = client.player.containerMenu.getCarried();
-        if (canDepositIntoSlot(slot, cursor)) return cursor;
         ItemStack hotbar = client.player.getInventory().getItem(
                 client.player.getInventory().getSelectedSlot());
         return canDepositIntoSlot(slot, hotbar) ? hotbar : ItemStack.EMPTY;
