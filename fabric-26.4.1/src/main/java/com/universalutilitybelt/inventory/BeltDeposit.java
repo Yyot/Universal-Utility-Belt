@@ -72,22 +72,22 @@ public final class BeltDeposit {
     }
 
     /** Server side of {@code StoreFromSlotPayload}: the cursor holds the belt, the clicked slot holds the item to store. */
-    public static void handleFromSlot(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
+    public static int handleFromSlot(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
         AbstractContainerMenu menu = player.containerMenu;
-        if (menu.containerId != containerId || !menu.stillValid(player)) return;
-        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
+        if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
         Slot slot = menu.slots.get(slotIndex);
-        if (!slot.mayPickup(player)) return;
+        if (!slot.mayPickup(player)) return 0;
 
         // The belt must still be the authoritative cursor stack on the server.
         // Do not trust a client-only visual cursor or let this payload act on a
         // different item if the cursor changed before the packet arrived.
         ItemStack beltOnCursor = menu.getCarried();
         if (beltOnCursor.isEmpty() || !(beltOnCursor.getItem() instanceof UtilityBeltItem)
-                || beltOnCursor.getCount() != 1) return;
+                || beltOnCursor.getCount() != 1) return 0;
 
         ItemStack source = slot.getItem();
-        if (source.isEmpty()) return;
+        if (source.isEmpty()) return 0;
 
         int moved;
         if (takeWholeStack) {
@@ -99,12 +99,13 @@ public final class BeltDeposit {
             moved = deposit(beltOnCursor, () -> {}, one);
             if (moved > 0) source.shrink(moved);
         }
-        if (moved <= 0) return;
+        if (moved <= 0) return 0;
 
         // Explicitly re-assign the mutated cursor stack so the menu synchronizer
         // sends the updated belt component back to the client.
         menu.setCarried(beltOnCursor);
         if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         menu.broadcastChanges();
+        return moved;
     }
 }
