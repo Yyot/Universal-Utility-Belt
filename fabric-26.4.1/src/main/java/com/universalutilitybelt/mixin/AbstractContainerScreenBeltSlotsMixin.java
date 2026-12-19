@@ -1,0 +1,45 @@
+package com.universalutilitybelt.mixin;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Treats the equipped belt column as part of the player inventory's clickable
+ * panel. Without this exception, AbstractContainerScreen classifies clicks in
+ * the negative-x slots as outside clicks and drops the carried stack.
+ */
+@Mixin(AbstractContainerScreen.class)
+public abstract class AbstractContainerScreenBeltSlotsMixin {
+    @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true)
+    private void universalutilitybelt$includeBeltSlotsInPanel(double mouseX, double mouseY,
+            CallbackInfoReturnable<Boolean> cir) {
+        if (!((Object) this instanceof InventoryScreen)) return;
+
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return;
+
+        var screen = (AbstractContainerScreenAccessor) this;
+        int leftPos = screen.universalutilitybelt$leftPos();
+        int topPos = screen.universalutilitybelt$topPos();
+        var slots = player.containerMenu.slots;
+        int firstBeltSlot = slots.size() - 9;
+
+        for (int i = firstBeltSlot; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            if (!slot.isActive()) continue;
+            int left = leftPos + slot.x;
+            int top = topPos + slot.y;
+            if (mouseX >= left && mouseX < left + 16 && mouseY >= top && mouseY < top + 16) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+    }
+}
