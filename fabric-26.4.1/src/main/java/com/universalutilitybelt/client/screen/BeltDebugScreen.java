@@ -1,4 +1,4 @@
-package com.universalutilitybelt.client.screen;
+package com.universalutilitybelt.client.gui.screen();
 
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltItemDepositClient;
@@ -94,7 +94,7 @@ public final class BeltDebugScreen extends Screen {
             return;
         }
 
-        line(g, "Screen: " + (client.screen == null ? "game" : client.screen.getClass().getSimpleName()), x, top + 48, max, 0xFFFFFFFF);
+        line(g, "Screen: " + (client.gui.screen() == null ? "game" : client.gui.screen().getClass().getSimpleName()), x, top + 48, max, 0xFFFFFFFF);
         line(g, "Menu: " + player.containerMenu.getClass().getSimpleName()
                 + "  id=" + player.containerMenu.containerId, x, top + 62, max, 0xFFFFFFFF);
         line(g, "Cursor: " + describe(player.containerMenu.getCarried()), x, top + 76, max, 0xFFFFFFFF);
