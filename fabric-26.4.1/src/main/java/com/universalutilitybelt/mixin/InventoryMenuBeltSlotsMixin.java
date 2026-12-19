@@ -68,16 +68,13 @@ public abstract class InventoryMenuBeltSlotsMixin {
             BeltInventory inventory = currentInventory();
             if (inventory == null) return;
             inventory.setItem(beltIndex, stack);
-            inventory.setChanged();
         }
 
         @Override
         public ItemStack remove(int amount) {
             BeltInventory inventory = currentInventory();
             if (inventory == null || amount <= 0) return ItemStack.EMPTY;
-            ItemStack removed = inventory.removeItem(beltIndex, amount);
-            if (!removed.isEmpty()) inventory.setChanged();
-            return removed;
+            return inventory.removeItem(beltIndex, amount);
         }
 
         @Override
