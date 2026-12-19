@@ -29,11 +29,9 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
         int leftPos = screen.universalutilitybelt$leftPos();
         int topPos = screen.universalutilitybelt$topPos();
         var slots = player.containerMenu.slots;
-        int firstBeltSlot = slots.size() - 9;
 
-        for (int i = firstBeltSlot; i < slots.size(); i++) {
-            Slot slot = slots.get(i);
-            if (!slot.isActive()) continue;
+        for (Slot slot : slots) {
+            if (!(slot instanceof BeltPouchMenuSlot) || !slot.isActive()) continue;
             int left = leftPos + slot.x;
             int top = topPos + slot.y;
             if (mouseX >= left && mouseX < left + 16 && mouseY >= top && mouseY < top + 16) {
