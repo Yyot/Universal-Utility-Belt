@@ -11,6 +11,9 @@ public interface AbstractContainerScreenAccessor {
     @Accessor("leftPos")
     int universalutilitybelt$leftPos();
 
+    @Accessor("leftPos")
+    void universalutilitybelt$setLeftPos(int leftPos);
+
     @Accessor("topPos")
     int universalutilitybelt$topPos();
 
