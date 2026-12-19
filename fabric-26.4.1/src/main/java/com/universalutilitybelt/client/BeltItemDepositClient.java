@@ -1,6 +1,7 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
+import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
@@ -16,6 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import java.time.LocalTime;
+import java.util.ArrayDeque;
+import java.util.List;
 
 /**
  * Click a tool onto a belt item, wherever the belt sits (inventory, chest, equipped slot):
@@ -24,7 +28,37 @@ import net.minecraft.world.item.ItemStack;
  * Creative's inventory is skipped because its slots are client-side only.
  */
 public final class BeltItemDepositClient {
+    private static final ArrayDeque<String> RECENT_DEBUG_EVENTS = new ArrayDeque<>();
+    private static final int DEBUG_EVENT_LIMIT = 8;
+
     private BeltItemDepositClient() {}
+
+    public static List<String> recentDebugEvents() {
+        return List.copyOf(RECENT_DEBUG_EVENTS);
+    }
+
+    private static void recordDebugEvent(String message) {
+        RECENT_DEBUG_EVENTS.addFirst(LocalTime.now().withNano(0) + "  " + message);
+        while (RECENT_DEBUG_EVENTS.size() > DEBUG_EVENT_LIMIT) RECENT_DEBUG_EVENTS.removeLast();
+    }
+
+    private static String describe(ItemStack stack) {
+        return stack.isEmpty() ? "empty" : stack.getHoverName().getString() + " x" + stack.getCount();
+    }
+
+    private static String withdrawalReason(ItemStack carriedBelt, Slot target) {
+        if (carriedBelt.isEmpty() || !(carriedBelt.getItem() instanceof UtilityBeltItem))
+            return "not intercepted: cursor does not hold a belt";
+        if (carriedBelt.getCount() != 1) return "not intercepted: belt stack count must be 1";
+        if (!target.isActive()) return "not intercepted: target slot is inactive";
+        if (target.hasItem()) return "not intercepted: target slot is occupied; right-click an empty slot";
+        BeltInventory belt = new BeltInventory(carriedBelt);
+        int sourceSlot = BeltWithdraw.nextSlot(belt);
+        if (sourceSlot < 0) return "not intercepted: belt is empty";
+        ItemStack next = belt.getItem(sourceSlot);
+        if (!target.mayPlace(next)) return "not intercepted: target slot rejects " + describe(next);
+        return "withdraw request sent from belt slot " + (sourceSlot + 1);
+    }
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -34,30 +68,51 @@ public final class BeltItemDepositClient {
                 boolean left = event.isLeftMouse();
                 boolean right = event.button() == 1;
                 if (!left && !right) return true;
+                String button = left ? "left-click" : "right-click";
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
                 Slot slot = slotAt(container, event.x(), event.y());
-                if (slot == null) return true;
+                if (slot == null) {
+                    recordDebugEvent(button + " menu " + menu.getClass().getSimpleName()
+                            + ": no slot under cursor; vanilla handled it");
+                    return true;
+                }
                 int index = menu.slots.indexOf(slot);
+                ItemStack targetStack = slot.getItem();
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
-                    // Belt on the cursor, like a bundle: left-click an item to store it in the belt,
-                    // right-click an empty slot to take the belt's next tool out for good.
-                    if (left && BeltDeposit.canDeposit(carried, slot.getItem())) {
-                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
-                        return false;
-                    }
-                    if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                        ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
-                        return false;
+                    if (left) {
+                        if (BeltDeposit.canDeposit(carried, targetStack)) {
+                            recordDebugEvent("left-click menu slot " + index + ": stored "
+                                    + describe(targetStack) + " into cursor belt");
+                            ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index));
+                            return false;
+                        }
+                        recordDebugEvent("left-click menu slot " + index + ": not intercepted; "
+                                + "item is rejected or belt has no room");
+                    } else {
+                        String reason = withdrawalReason(carried, slot);
+                        recordDebugEvent("right-click menu slot " + index + ": " + reason);
+                        if (reason.startsWith("withdraw request sent")) {
+                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
+                            return false;
+                        }
                     }
                     return true;
                 }
 
-                // Tool on the cursor, belt in the slot: left-click stores it.
-                if (left && BeltDeposit.canDeposit(slot.getItem(), carried)) {
+                if (left && BeltDeposit.canDeposit(targetStack, carried)) {
+                    recordDebugEvent("left-click belt in menu slot " + index + ": deposited "
+                            + describe(carried) + " into the belt");
                     ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index));
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
+                }
+                if (left && targetStack.getItem() instanceof UtilityBeltItem) {
+                    recordDebugEvent("left-click belt in menu slot " + index
+                            + ": not intercepted; cursor item is rejected or belt is full");
+                } else if (right) {
+                    recordDebugEvent("right-click menu slot " + index + " with cursor "
+                            + describe(carried) + ": no belt withdrawal applies; vanilla handled it");
                 }
                 return true;
             });
