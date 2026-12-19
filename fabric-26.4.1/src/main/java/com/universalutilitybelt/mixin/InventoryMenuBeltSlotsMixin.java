@@ -1,5 +1,7 @@
 package com.universalutilitybelt.mixin;
 
+import com.universalutilitybelt.compat.AccessoryCompat;
+
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.SimpleContainer;
