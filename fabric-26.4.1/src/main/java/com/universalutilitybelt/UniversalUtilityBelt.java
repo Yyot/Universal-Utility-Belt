@@ -359,27 +359,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
 
-        BeltInventory belt = new BeltInventory(location.stack(), location.update());
-        if (!belt.canAccept(carried)) return;
-
-        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
-            ItemStack existing = belt.getItem(slot);
-            if (!existing.isEmpty()) {
-                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
-                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
-                int moved = Math.min(carried.getCount(), limit - existing.getCount());
-                if (moved <= 0) continue;
-                existing.grow(moved);
-                carried.shrink(moved);
-                belt.setChanged();
-            } else if (belt.canPlaceItem(slot, carried)) {
-                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
-                ItemStack inserted = carried.copy();
-                inserted.setCount(moved);
-                belt.setItem(slot, inserted);
-                carried.shrink(moved);
-            }
-        }
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.deposit(
+                location.stack(), location.update(), carried);
+        if (moved <= 0) return;
 
         player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         player.getInventory().setChanged();
