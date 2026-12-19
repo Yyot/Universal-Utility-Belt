@@ -104,6 +104,19 @@ public final class BeltItemDepositClient {
                     return true;
                 }
                 int index = menu.slots.indexOf(slot);
+                boolean clickedTrinketsSlot = isTrinketsSlot(slot);
+                boolean clickedExpanded = !clickedTrinketsSlot || isExpandedTrinketsSlot(container, slot);
+                AbstractContainerScreenAccessor clickPos = (AbstractContainerScreenAccessor) container;
+                recordDebugEvent("slot click context: screen=" + container.getClass().getName()
+                        + " menu=" + menu.getClass().getName()
+                        + " index=" + index + " slotClass=" + slot.getClass().getName()
+                        + " active=" + slot.isActive()
+                        + " trinketsSlot=" + clickedTrinketsSlot
+                        + " expanded=" + clickedExpanded
+                        + " slotXY=" + (clickPos.universalutilitybelt$leftPos() + slot.x)
+                        + "," + (clickPos.universalutilitybelt$topPos() + slot.y)
+                        + " cursor=" + describe(carried)
+                        + " target=" + describe(slot.getItem()));
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     ItemStack target = slot.getItem();
