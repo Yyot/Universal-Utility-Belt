@@ -59,7 +59,11 @@ public final class BeltWithdraw {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu.containerId != containerId || !menu.stillValid(player)) return;
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
-        if (!withdraw(menu.getCarried(), () -> {}, menu.slots.get(slotIndex))) return;
+        ItemStack beltOnCursor = menu.getCarried();
+        if (!withdraw(beltOnCursor, () -> {}, menu.slots.get(slotIndex))) return;
+        // Re-assign the cursor stack so the updated container component is synchronized,
+        // while the belt itself remains held instead of being placed in the clicked slot.
+        menu.setCarried(beltOnCursor);
         menu.broadcastChanges();
     }
 }
