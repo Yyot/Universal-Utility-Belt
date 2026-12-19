@@ -1,6 +1,7 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
+import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -40,6 +41,19 @@ public final class BeltItemDepositClient {
     private static void recordDebugEvent(String message) {
         RECENT_DEBUG_EVENTS.addFirst(LocalTime.now().withNano(0) + "  " + message);
         while (RECENT_DEBUG_EVENTS.size() > DEBUG_EVENT_LIMIT) RECENT_DEBUG_EVENTS.removeLast();
+
+        String lower = message.toLowerCase(java.util.Locale.ROOT);
+        BeltDebugLog.Level level;
+        if (lower.contains("stored ") || lower.contains("deposited ") || lower.contains("withdraw request sent")) {
+            level = BeltDebugLog.Level.SUCCESS;
+        } else if (lower.contains("not intercepted") || lower.contains("reject") || lower.contains("no room")) {
+            level = BeltDebugLog.Level.ERROR;
+        } else if (lower.contains("no slot under cursor") || lower.contains("no belt withdrawal applies")) {
+            level = BeltDebugLog.Level.WARNING;
+        } else {
+            level = BeltDebugLog.Level.INFO;
+        }
+        BeltDebugLog.add(level, "Belt", message);
     }
 
     private static String describe(ItemStack stack) {
