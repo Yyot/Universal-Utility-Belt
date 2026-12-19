@@ -252,8 +252,8 @@ public class RadialMenuScreen extends Screen {
         graphics.text(this.font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
 
         Component hint = carried.isEmpty()
-                ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to return your tool");
+                ? Component.literal("Left-click: take tool · Right-click: borrow tool")
+                : Component.literal("Left-click: store held item · Right-click: borrow tool");
         // The held item sits beside the hint, where the center pouch cannot cover it.
         int iconSpace = carried.isEmpty() ? 0 : 20;
         int width = this.font.width(hint) + iconSpace;
