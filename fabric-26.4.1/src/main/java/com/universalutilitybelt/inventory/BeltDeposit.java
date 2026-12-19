@@ -72,14 +72,25 @@ public final class BeltDeposit {
     }
 
     /** Server side of {@code StoreFromSlotPayload}: the cursor holds the belt, the clicked slot holds the item to store. */
-    public static void handleFromSlot(ServerPlayer player, int containerId, int slotIndex) {
+    public static void handleFromSlot(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu.containerId != containerId || !menu.stillValid(player)) return;
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return;
         Slot slot = menu.slots.get(slotIndex);
         if (!slot.mayPickup(player)) return;
         ItemStack source = slot.getItem();
-        if (deposit(menu.getCarried(), () -> {}, source) <= 0) return;
+        if (source.isEmpty()) return;
+
+        if (takeWholeStack) {
+            if (deposit(menu.getCarried(), () -> {}, source) <= 0) return;
+        } else {
+            // Bundle-style right-click: offer exactly one item to the belt.
+            ItemStack one = source.copy();
+            one.setCount(1);
+            if (deposit(menu.getCarried(), () -> {}, one) <= 0) return;
+            source.shrink(1);
+        }
+
         if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         menu.broadcastChanges();
     }
