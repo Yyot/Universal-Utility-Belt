@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Adds a stable nine-slot belt column to the vanilla inventory menu.
@@ -24,6 +25,39 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(InventoryMenu.class)
 public abstract class InventoryMenuBeltSlotsMixin {
+
+    /**
+     * Vanilla's InventoryMenu quick-move ranges predate the appended belt slots.
+     * Give belt slots the standard shift-click route back into the player's
+     * main inventory/hotbar instead of silently returning an empty stack.
+     */
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    private void universalutilitybelt$quickMoveFromBelt(Player player, int slotIndex,
+            CallbackInfoReturnable<ItemStack> cir) {
+        var slots = ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$getSlots();
+        int firstBeltSlot = slots.size() - UtilityBeltItem.SLOT_COUNT;
+        if (slotIndex < firstBeltSlot || slotIndex >= slots.size()) return;
+
+        Slot sourceSlot = slots.get(slotIndex);
+        if (!sourceSlot.isActive() || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
+            cir.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
+
+        ItemStack source = sourceSlot.getItem();
+        ItemStack original = source.copy();
+        int originalCount = source.getCount();
+        if (!((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeMoveItemStackTo(source, 9, firstBeltSlot, false)
+                || source.getCount() == originalCount) {
+            cir.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
+
+        if (source.isEmpty()) sourceSlot.setByPlayer(ItemStack.EMPTY);
+        else sourceSlot.setChanged();
+        sourceSlot.onTake(player, source);
+        cir.setReturnValue(original);
+    }
     @Inject(method = "<init>", at = @At("TAIL"))
     private void universalutilitybelt$addEquippedBeltSlots(
             Inventory playerInventory, boolean active, Player owner, CallbackInfo ci) {
@@ -54,13 +88,10 @@ public abstract class InventoryMenuBeltSlotsMixin {
                 cachedInventory = !equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem
                         ? UtilityBeltItem.getInventory(equipped) : null;
             }
+            // The persistent inventory menu can outlive changes made through other belt views.
+            // Refresh the cached component snapshot before exposing this slot.
+            if (cachedInventory != null) cachedInventory.refreshFromOwner();
             if (cachedInventory == null || beltIndex >= cachedInventory.getContainerSize()) return null;
-
-            // The inventory menu is persistent. Other server-side paths can update
-            // the same belt stack while this menu remains open, so refresh this
-            // cached view before every slot operation to prevent stale snapshots
-            // from overwriting newer belt contents.
-            cachedInventory.refreshFromOwner();
             return cachedInventory;
         }
 
