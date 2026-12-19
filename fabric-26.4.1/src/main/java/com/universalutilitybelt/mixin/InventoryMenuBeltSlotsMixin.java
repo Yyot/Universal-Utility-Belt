@@ -61,9 +61,80 @@ public abstract class InventoryMenuBeltSlotsMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void universalutilitybelt$addEquippedBeltSlots(
             Inventory playerInventory, boolean active, Player owner, CallbackInfo ci) {
+        // A dedicated, always-visible equipment slot above the offhand slot.
+        // It is a view of Trinkets' legs/belt slot, not a second storage location.
+        ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeAddSlot(
+                new WornBeltEquipmentSlot(owner, 77, 44));
         for (int slotIndex = 0; slotIndex < UtilityBeltItem.SLOT_COUNT; slotIndex++) {
             ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeAddSlot(
                     new EquippedBeltSlot(owner, slotIndex, -18, 18 + slotIndex * 18));
+        }
+    }
+
+    /** Dedicated vanilla-inventory view of the optional worn accessory slot. */
+    private static final class WornBeltEquipmentSlot extends Slot {
+        private final Player owner;
+
+        private WornBeltEquipmentSlot(Player owner, int x, int y) {
+            super(new SimpleContainer(1), 0, x, y, Slot.Section.INVENTORY);
+            this.owner = owner;
+        }
+
+        @Override
+        public boolean isActive() {
+            return AccessoryCompat.hasBeltSlot(owner);
+        }
+
+        @Override
+        public ItemStack getItem() {
+            return AccessoryCompat.getEquippedBelt(owner);
+        }
+
+        @Override
+        public void set(ItemStack stack) {
+            AccessoryCompat.setEquippedBelt(owner, stack);
+        }
+
+        @Override
+        public ItemStack remove(int amount) {
+            ItemStack worn = getItem();
+            if (amount <= 0 || worn.isEmpty()) return ItemStack.EMPTY;
+            ItemStack removed = worn.copy();
+            AccessoryCompat.setEquippedBelt(owner, ItemStack.EMPTY);
+            return removed;
+        }
+
+        @Override
+        public void setByPlayer(ItemStack stack) {
+            set(stack);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            if (!isActive() || stack.isEmpty() || !(stack.getItem() instanceof UtilityBeltItem)
+                    || stack.getCount() != 1) return false;
+            ItemStack worn = getItem();
+            return worn.isEmpty() || ItemStack.isSameItemSameComponents(worn, stack);
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return isActive() && !getItem().isEmpty();
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            // AccessoryCompat writes directly to the backing accessory inventory.
         }
     }
 
