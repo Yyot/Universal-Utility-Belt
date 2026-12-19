@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Takes tools out of a belt that is on the cursor, for good (they are not borrowed), without opening the
- * belt screen. Each click moves one belt slot's contents into the clicked empty slot, working backwards:
+ * belt screen. Each right-click moves exactly one item from the next occupied belt slot into the clicked empty slot, working backwards:
  * the highest-numbered occupied belt slot first. The belt stores no deposit order, so "latest" means
  * highest slot number. The client uses {@link #canWithdrawInto} to decide whether to intercept the click;
  * the server repeats every check in {@link #handle}.
@@ -33,14 +33,14 @@ public final class BeltWithdraw {
         return index >= 0 && target.mayPlace(belt.getItem(index));
     }
 
-    /** Moves the belt's next tool into {@code target}. Returns true if something moved. */
+    /** Moves exactly one item from the belt's next occupied slot into {@code target}. Returns true if it moved. */
     public static boolean withdraw(ItemStack carriedBelt, Runnable changed, Slot target) {
         if (!canWithdrawInto(carriedBelt, target)) return false;
         BeltInventory belt = new BeltInventory(carriedBelt, changed);
         int index = nextSlot(belt);
         ItemStack stack = belt.getItem(index);
-        int moved = Math.min(stack.getCount(), Math.min(target.getMaxStackSize(stack), stack.getMaxStackSize()));
-        if (moved <= 0) return false;
+        int moved = 1;
+        if (stack.isEmpty() || !target.mayPlace(stack) || target.getMaxStackSize(stack) < 1) return false;
 
         ItemStack out = stack.copy();
         out.setCount(moved);
@@ -48,8 +48,13 @@ public final class BeltWithdraw {
         rest.shrink(moved);
 
         target.setByPlayer(out);
-        // Only remove it from the belt once the slot really holds it, so nothing can be lost.
-        if (!target.hasItem()) return false;
+        // Commit the source removal only if the destination accepted exactly the
+        // intended item. Otherwise restore the empty destination and leave the belt intact.
+        ItemStack placed = target.getItem();
+        if (!ItemStack.isSameItemSameComponents(placed, out) || placed.getCount() != moved) {
+            target.setByPlayer(ItemStack.EMPTY);
+            return false;
+        }
         belt.setItem(index, rest.isEmpty() ? ItemStack.EMPTY : rest);
         return true;
     }
