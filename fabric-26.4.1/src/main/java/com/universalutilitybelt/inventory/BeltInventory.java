@@ -39,6 +39,10 @@ public class BeltInventory extends SimpleContainer {
     public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
         if (owner == null || owner.isEmpty()) return false;
         if (AccessoryCompat.isEquipped(player, owner)) return true;
+        // The player may pick the belt up while its menu is open. Keep the menu
+        // attached to that exact stack while it is carried, rather than closing
+        // the menu and letting vanilla restore the belt to its original slot.
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (inventory.getItem(i) == owner) return true;
