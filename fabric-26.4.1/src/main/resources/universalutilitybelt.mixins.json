@@ -6,7 +6,8 @@
   "mixins": [
     "ItemEntityMixin",
     "AbstractContainerMenuAddSlotInvoker",
-    "InventoryMenuBeltSlotsMixin"
+    "InventoryMenuBeltSlotsMixin",
+    "CraftingResultSlotBeltUpgradeMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",
