@@ -71,6 +71,21 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .rarity(Rarity.EPIC), 2)
     );
 
+    /**
+     * Kept registered so worlds created before the item was renamed retain
+     * their existing belt stacks and container data.
+     */
+    private static final Identifier LEGACY_UTILITY_BELT_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+    public static final Item LEGACY_UTILITY_BELT = Registry.register(
+            BuiltInRegistries.ITEM,
+            LEGACY_UTILITY_BELT_ID,
+            new UtilityBeltItem(new Item.Properties()
+                    .setId(ResourceKey.create(Registries.ITEM, LEGACY_UTILITY_BELT_ID))
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC), 2)
+    );
+
     public static final Item REINFORCED_COPPER_BELT = registerTierBelt("reinforced_utility_belt", 3, false);
     public static final Item ADVANCED_IRON_BELT = registerTierBelt("advanced_utility_belt", 4, false);
     public static final Item EXPERT_GOLD_BELT = registerTierBelt("expert_utility_belt", 5, false);
