@@ -315,13 +315,30 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Belt deposit failed: invalid pouch."), true);
+            return;
+        }
         BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return;
+        if (beltLocation == null || beltLocation.stack().isEmpty()) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Belt deposit failed: no belt found."), true);
+            return;
+        }
         BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
-        if (beltSlot >= beltInventory.getContainerSize()) return;
-        ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return;
+        if (beltSlot >= beltInventory.getContainerSize()) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Belt deposit failed: this belt does not have that pouch."), true);
+            return;
+        }
+        int selectedSlot = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selectedSlot);
+        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Belt deposit failed: selected hotbar slot is empty or contains a belt."), true);
+            return;
+        }
 
         // Radial return is deliberately just an entry point into the shared
         // return handler. The clicked empty slot is not the destination.
@@ -329,7 +346,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (borrowed == null) {
             ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
                     .getOrDefault(player.getUUID(), Map.of())
-                    .get(player.getInventory().getSelectedSlot());
+                    .get(selectedSlot);
             if (selected != null && repairTransformedBucketTracking(player, selected, held)) borrowed = selected;
         }
         if (borrowed != null) {
@@ -339,20 +356,25 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
 
-        // Ordinary held tools/items can also be deposited directly into the
-        // selected empty radial pouch. Use the same transaction helper as the
-        // cursor/belt path: commit the destination first, then shrink the source.
-        // This keeps a failed or stale radial request from consuming the held item.
+        // Work on a detached source copy. Commit the belt contents first, then
+        // replace the selected hotbar stack with the exact remainder. This
+        // avoids mutating a live inventory stack before the belt transaction
+        // succeeds and makes the source/destination update atomic from the
+        // server menu's point of view.
+        ItemStack source = held.copy();
         int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
-                beltLocation.stack(), beltSlot, beltLocation.update(), held);
-        if (moved <= 0) return;
+                beltLocation.stack(), beltSlot, beltLocation.update(), source);
+        if (moved <= 0) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Belt deposit failed: pouch is occupied or the selected item is not allowed."), true);
+            return;
+        }
 
-        player.getInventory().setItem(player.getInventory().getSelectedSlot(),
-                held.isEmpty() ? ItemStack.EMPTY : held);
+        player.getInventory().setItem(selectedSlot, source.isEmpty() ? ItemStack.EMPTY : source);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+                "Deposited " + moved + " item(s) into belt slot " + (beltSlot + 1) + "."), true);
     }
 
     /** Deposit the server-authoritative cursor stack into the belt without opening its menu. */
