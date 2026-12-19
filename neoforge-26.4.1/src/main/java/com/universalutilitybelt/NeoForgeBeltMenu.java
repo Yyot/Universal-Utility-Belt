@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -45,7 +46,20 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
                 Component.translatable("container.universalutilitybelt.belt")));
     }
 
-    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
+    @Override public boolean stillValid(Player player) {
+        return player.isAlive() && belt.isOwnerInInventory(player);
+    }
+
+    /**
+     * Re-read the owner's current component before vanilla processes any click.
+     * External deposits, withdrawals, and radial swaps can update the belt while
+     * this menu is idle; never let an older menu snapshot overwrite that state.
+     */
+    @Override public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        if (!stillValid(player)) return;
+        belt.refreshFromOwner();
+        super.clicked(slotId, button, input, player);
+    }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
         belt.refreshFromOwner();
@@ -69,7 +83,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             this.index = index;
         }
         @Override public ItemStack getItem() {
-            ((NeoForgeBeltInventory) container).refreshFromOwner();
+            // Reads must not refresh/replace stacks during vanilla's transfer logic.
             return super.getItem();
         }
         @Override public boolean mayPlace(ItemStack stack) {
