@@ -1,11 +1,11 @@
 {
   "replace": false,
   "values": [
-    "universalutilitybelt:utility_belt",
-    "universalutilitybelt:utility_belt_reinforced_copper",
-    "universalutilitybelt:utility_belt_advanced_iron",
-    "universalutilitybelt:utility_belt_expert_gold",
-    "universalutilitybelt:utility_belt_masterwork_diamond",
-    "universalutilitybelt:utility_belt_netherite"
+    "universalutilitybelt:worn_utility_belt",
+    "universalutilitybelt:reinforced_utility_belt",
+    "universalutilitybelt:advanced_utility_belt",
+    "universalutilitybelt:expert_utility_belt",
+    "universalutilitybelt:masterwork_utility_belt",
+    "universalutilitybelt:specialist_utility_belt"
   ]
 }
