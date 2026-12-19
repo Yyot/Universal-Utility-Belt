@@ -35,8 +35,8 @@ public abstract class InventoryMenuBeltSlotsMixin {
     private void universalutilitybelt$quickMoveFromBelt(Player player, int slotIndex,
             CallbackInfoReturnable<ItemStack> cir) {
         var slots = ((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$getSlots();
-        int firstBeltSlot = slots.size() - UtilityBeltItem.SLOT_COUNT;
-        if (slotIndex < firstBeltSlot || slotIndex >= slots.size()) return;
+        if (slotIndex < 0 || slotIndex >= slots.size()
+                || !(slots.get(slotIndex) instanceof BeltPouchMenuSlot)) return;
 
         Slot sourceSlot = slots.get(slotIndex);
         if (!sourceSlot.isActive() || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
@@ -47,7 +47,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
         ItemStack source = sourceSlot.getItem();
         ItemStack original = source.copy();
         int originalCount = source.getCount();
-        if (!((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeMoveItemStackTo(source, 9, firstBeltSlot, false)
+        if (!((AbstractContainerMenuAddSlotInvoker) this).universalutilitybelt$invokeMoveItemStackTo(source, 9, 46, false)
                 || source.getCount() == originalCount) {
             cir.setReturnValue(ItemStack.EMPTY);
             return;
@@ -139,7 +139,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
     }
 
     /** A menu slot whose backing belt is looked up live on both logical sides. */
-    private static final class EquippedBeltSlot extends Slot {
+    private static final class EquippedBeltSlot extends Slot implements BeltPouchMenuSlot {
         private final Player owner;
         private final int beltIndex;
         private ItemStack cachedOwner = ItemStack.EMPTY;
@@ -150,6 +150,11 @@ public abstract class InventoryMenuBeltSlotsMixin {
                     x, y, Slot.Section.INVENTORY);
             this.owner = owner;
             this.beltIndex = beltIndex;
+        }
+
+        @Override
+        public int universalutilitybelt$getBeltIndex() {
+            return beltIndex;
         }
 
         private BeltInventory currentInventory() {
