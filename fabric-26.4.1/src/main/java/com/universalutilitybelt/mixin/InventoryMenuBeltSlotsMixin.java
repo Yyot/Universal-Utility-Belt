@@ -8,11 +8,15 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Final;
 
 /**
  * Adds a stable nine-slot belt column to the vanilla inventory menu.
@@ -24,6 +28,40 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(InventoryMenu.class)
 public abstract class InventoryMenuBeltSlotsMixin {
+    @Shadow @Final public NonNullList<Slot> slots;
+    @Shadow protected abstract boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverseDirection);
+
+    /**
+     * Vanilla's InventoryMenu quick-move ranges predate the appended belt slots.
+     * Give belt slots the standard shift-click route back into the player's
+     * main inventory/hotbar instead of silently returning an empty stack.
+     */
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    private void universalutilitybelt$quickMoveFromBelt(Player player, int slotIndex,
+            CallbackInfoReturnable<ItemStack> cir) {
+        int firstBeltSlot = this.slots.size() - UtilityBeltItem.SLOT_COUNT;
+        if (slotIndex < firstBeltSlot || slotIndex >= this.slots.size()) return;
+
+        Slot sourceSlot = this.slots.get(slotIndex);
+        if (!sourceSlot.isActive() || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
+            cir.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
+
+        ItemStack source = sourceSlot.getItem();
+        ItemStack original = source.copy();
+        int originalCount = source.getCount();
+        if (!this.moveItemStackTo(source, 9, firstBeltSlot, false)
+                || source.getCount() == originalCount) {
+            cir.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
+
+        if (source.isEmpty()) sourceSlot.setByPlayer(ItemStack.EMPTY);
+        else sourceSlot.setChanged();
+        sourceSlot.onTake(player, source);
+        cir.setReturnValue(original);
+    }
     @Inject(method = "<init>", at = @At("TAIL"))
     private void universalutilitybelt$addEquippedBeltSlots(
             Inventory playerInventory, boolean active, Player owner, CallbackInfo ci) {
