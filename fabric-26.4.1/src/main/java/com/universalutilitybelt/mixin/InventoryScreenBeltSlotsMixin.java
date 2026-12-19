@@ -1,5 +1,6 @@
 package com.universalutilitybelt.mixin;
 
+import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
