@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -44,6 +45,20 @@ public class BeltContainer extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.isAlive() && beltInv.isOwnerInInventory(player);
+    }
+
+    /**
+     * Re-read the belt's authoritative component before vanilla processes any
+     * menu click. Cursor deposits, radial swaps, and other server actions can
+     * mutate the owning ItemStack while this menu's SimpleContainer is idle;
+     * without this refresh, the next ordinary click would persist its stale
+     * snapshot over those newer contents.
+     */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (!stillValid(player)) return;
+        beltInv.refreshFromOwner();
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
