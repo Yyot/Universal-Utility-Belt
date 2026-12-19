@@ -137,8 +137,23 @@ public class RadialMenuScreen extends Screen {
         return false;
     }
 
+    /**
+     * Must match the server's exact-pouch source priority: cursor first when
+     * that cursor stack fits this pouch, otherwise the selected hotbar stack.
+     * A cursor stack that fits some other pouch must not mask a valid hotbar
+     * stack for the pouch currently being clicked.
+     */
+    private ItemStack depositCandidateForSlot(Minecraft client, int slot) {
+        if (client.player == null) return ItemStack.EMPTY;
+        ItemStack cursor = client.player.containerMenu.getCarried();
+        if (canDepositIntoSlot(slot, cursor)) return cursor;
+        ItemStack hotbar = client.player.getInventory().getItem(
+                client.player.getInventory().getSelectedSlot());
+        return canDepositIntoSlot(slot, hotbar) ? hotbar : ItemStack.EMPTY;
+    }
+
     /** Advances pop/glide animation and recomputes every slot's on-screen position. */
-    private void updateLayout(ItemStack carried) {
+    private void updateLayout(Minecraft client, ItemStack carried) {
         // Keep the client snapshot current while the radial remains open.
         inventory.refreshFromOwner();
         long now = System.nanoTime();
@@ -152,7 +167,11 @@ public class RadialMenuScreen extends Screen {
         int dropSlot = -1;
         if (canDeposit(carried)) {
             for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
-                if (inventory.getItem(i).isEmpty()) { dropSlot = i; break; }
+                ItemStack pouchCandidate = depositCandidateForSlot(client, i);
+                if (inventory.getItem(i).isEmpty() && !pouchCandidate.isEmpty()) {
+                    dropSlot = i;
+                    break;
+                }
             }
         }
         boolean[] want = new boolean[8];
@@ -223,7 +242,7 @@ public class RadialMenuScreen extends Screen {
         // Refresh first so cursor-source eligibility uses the latest server snapshot.
         inventory.refreshFromOwner();
         ItemStack carried = depositCandidate(client);
-        updateLayout(carried);
+        updateLayout(client, carried);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
         // Pouches first, buckle hub last so the pouches appear to emerge from underneath it.
@@ -272,13 +291,21 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                ItemStack carried = depositCandidate(Minecraft.getInstance());
-                if (event.button() == 0 && i < 8 && canDepositIntoSlot(i, carried)) {
+                Minecraft client = Minecraft.getInstance();
+                ItemStack carried = depositCandidateForSlot(client, i);
+                if (event.button() == 0 && i < 8 && !carried.isEmpty()
+                        && canDepositIntoSlot(i, carried)) {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
-                        Minecraft client = Minecraft.getInstance();
                         pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
+                        String source = client.player != null
+                                && carried == client.player.containerMenu.getCarried() ? "cursor" : "selected hotbar";
+                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Belt",
+                                "Radial deposit request: source=" + source + ", item="
+                                        + carried.getHoverName().getString() + " x" + carried.getCount()
+                                        + ", pouch=" + (i + 1) + ", menu="
+                                        + pendingDepositContainerId);
                         ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     }
                     return true;
