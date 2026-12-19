@@ -232,7 +232,10 @@ public class RadialMenuScreen extends Screen {
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 ItemStack carried = Minecraft.getInstance().player == null ? ItemStack.EMPTY
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
-                if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
+                // The center buckle (index 8) is a control, not a pouch. Only
+                // real, tier-unlocked pouch slots may receive radial deposits.
+                if (i < inventory.getContainerSize() && i < 8
+                        && inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
