@@ -44,12 +44,18 @@ public class UtilityBeltItem extends Item {
     @Override
     public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
-            AccessoryCompat.tryEquipBelt(serverPlayer, hand,
+            boolean equipped = AccessoryCompat.tryEquipBelt(serverPlayer, hand,
                     stack -> stack.getItem() instanceof UtilityBeltItem);
+            if (!equipped) {
+                String reason = AccessoryCompat.hasBeltSlot(serverPlayer)
+                        ? "The belt slot is unavailable. Check that another accessory isn't occupying it."
+                        : "Equipping a belt requires the Trinkets accessory slot.";
+                serverPlayer.sendSystemMessage(Component.literal(reason), true);
+                return InteractionResult.FAIL;
+            }
         }
-        // A missing/blocked accessory slot is a safe no-op. Opening the contents
-        // screen here used to target a different belt stack and could duplicate
-        // the visible inventory when equip validation failed.
+        // A missing/blocked accessory slot is reported as a failed equip rather
+        // than pretending the belt was equipped successfully.
         return InteractionResult.SUCCESS;
     }
 
