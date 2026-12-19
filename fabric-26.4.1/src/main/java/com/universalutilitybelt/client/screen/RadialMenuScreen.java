@@ -323,8 +323,8 @@ public class RadialMenuScreen extends Screen {
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     activeSlot = i;
                     activeStack = ItemStack.EMPTY;
-                    Minecraft client = Minecraft.getInstance();
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                    Minecraft gameClient = Minecraft.getInstance();
+                    activeHotbarSlot = gameClient.player == null ? -1 : gameClient.player.getInventory().getSelectedSlot();
                     this.onClose();
                     return true;
                 }
