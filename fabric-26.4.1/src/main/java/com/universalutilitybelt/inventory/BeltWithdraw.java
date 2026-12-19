@@ -48,7 +48,13 @@ public final class BeltWithdraw {
 
         ItemStack accepted = target.getItem();
         if (accepted.isEmpty() || !ItemStack.isSameItemSameComponents(accepted, output)
-                || accepted.getCount() < moved) return 0;
+                || accepted.getCount() != moved) {
+            // A custom Slot may reject or partially accept setByPlayer(). Restore
+            // its original (empty) state before leaving the belt untouched.
+            target.set(ItemStack.EMPTY);
+            target.setChanged();
+            return 0;
+        }
 
         ItemStack remainder = stored.copy();
         remainder.shrink(moved);
