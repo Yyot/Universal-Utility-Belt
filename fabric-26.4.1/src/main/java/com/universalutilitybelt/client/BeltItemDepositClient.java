@@ -70,7 +70,7 @@ public final class BeltItemDepositClient {
 
             ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
                 boolean left = event.isLeftMouse();
-                boolean right = event.button() == 1;
+                boolean right = event.isRightMouse();
                 if (!left && !right) return true;
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
