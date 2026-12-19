@@ -1,11 +1,11 @@
 package com.universalutilitybelt.mixin;
 
+import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,8 +13,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Extends the vanilla player-inventory panel just far enough to frame the
- * equipped belt's live pouch slots. The slot widgets themselves remain vanilla.
+ * Gives the live pouch column beside the vanilla inventory a narrow leather
+ * frame that matches the belt menu. The actual slots remain vanilla slots:
+ * item rendering, click handling, drag/drop and shift-click are not replaced.
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
@@ -47,16 +48,34 @@ public abstract class InventoryScreenBeltSlotsMixin {
         }
         if (activeSlots == 0) return;
 
-        // The pouch slots are positioned at x=-18 and y=18,36,... relative
-        // to the vanilla panel. Draw a narrow framed extension behind them.
         var screen = (AbstractContainerScreenAccessor) this;
-        int left = screen.universalutilitybelt$leftPos() - 22;
-        int right = screen.universalutilitybelt$leftPos();
-        int top = screen.universalutilitybelt$topPos() + 13;
-        int bottom = screen.universalutilitybelt$topPos() + 18 + (activeSlots - 1) * 18 + 19;
+        int leftPos = screen.universalutilitybelt$leftPos();
+        int topPos = screen.universalutilitybelt$topPos();
 
-        graphics.fill(left, top, right, bottom, 0xFF373737);
-        graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF8B8B8B);
-        graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF555555);
+        // Slot widgets occupy x=-18..-2. This 22px strap is centered on them,
+        // with a 3px leather lip on either side and a 4px breathing margin.
+        int left = leftPos - 21;
+        int right = leftPos + 1;
+        int top = topPos + 14;
+        int bottom = topPos + 18 + (activeSlots - 1) * 18 + 20;
+
+        // Dark edge, warm leather face, and inset edge highlights.
+        graphics.fill(left, top, right, bottom, 0xFF21100B);
+        graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF6B3B25);
+        graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF815034);
+        graphics.fill(left + 2, top + 2, left + 3, bottom - 2, 0xFFB87943);
+        graphics.fill(right - 3, top + 2, right - 2, bottom - 2, 0xFF4A281A);
+
+        // Fine gold stitching follows the outside of the leather strap.
+        for (int y = top + 5; y < bottom - 4; y += 6) {
+            graphics.fill(left + 4, y, left + 5, y + 2, 0xFFE0A45A);
+            graphics.fill(right - 5, y, right - 4, y + 2, 0xFFE0A45A);
+        }
+
+        // Small brass rivets at the top and bottom visually anchor the strap.
+        graphics.fill(left + 9, top + 3, left + 13, top + 7, 0xFF3B1E12);
+        graphics.fill(left + 10, top + 4, left + 12, top + 6, 0xFFFFC45E);
+        graphics.fill(left + 9, bottom - 7, left + 13, bottom - 3, 0xFF3B1E12);
+        graphics.fill(left + 10, bottom - 6, left + 12, bottom - 4, 0xFFFFC45E);
     }
 }
