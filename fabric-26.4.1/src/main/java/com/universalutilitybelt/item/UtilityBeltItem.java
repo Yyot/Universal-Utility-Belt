@@ -9,6 +9,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -45,6 +48,46 @@ public class UtilityBeltItem extends Item {
         // screen here used to target a different belt stack and could duplicate
         // the visible inventory when equip validation failed.
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Vanilla bundle-style extraction: secondary-clicking an empty menu slot
+     * while this belt is carried moves one item from the newest occupied pouch
+     * directly into that slot. The carried belt remains on the cursor.
+     *
+     * This hook is invoked by the normal container click transaction on both
+     * logical sides, so the server validates and synchronizes the same operation
+     * through vanilla menu state rather than a second, racing custom packet.
+     */
+    @Override
+    public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
+        if (action != ClickAction.SECONDARY || !slot.isActive() || !slot.getItem().isEmpty()) {
+            return false;
+        }
+
+        BeltInventory inventory = getInventory(self);
+        int pouchIndex = -1;
+        for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
+            if (!inventory.getItem(i).isEmpty()) {
+                pouchIndex = i;
+                break;
+            }
+        }
+        if (pouchIndex < 0) return false;
+
+        ItemStack stored = inventory.getItem(pouchIndex);
+        ItemStack extracted = stored.copyWithCount(1);
+        if (!slot.mayPlace(extracted)) return false;
+
+        // Ask the target slot to accept exactly one item before changing the
+        // belt component. A rejected slot leaves the belt completely untouched.
+        ItemStack remainder = slot.safeInsert(extracted, 1);
+        if (!remainder.isEmpty()) return false;
+
+        ItemStack remainingInPouch = stored.copy();
+        remainingInPouch.shrink(1);
+        inventory.setItem(pouchIndex, remainingInPouch.isEmpty() ? ItemStack.EMPTY : remainingInPouch);
+        return true;
     }
 
     @Override
