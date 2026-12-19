@@ -42,11 +42,22 @@ public final class BeltItemDepositClient {
         RECENT_DEBUG_EVENTS.addFirst(LocalTime.now().withNano(0) + "  " + message);
         while (RECENT_DEBUG_EVENTS.size() > DEBUG_EVENT_LIMIT) RECENT_DEBUG_EVENTS.removeLast();
         String lower = message.toLowerCase(java.util.Locale.ROOT);
-        BeltDebugLog.Level level = lower.contains("request sent")
+        BeltDebugLog.Level level = lower.contains("server confirmed")
                 ? BeltDebugLog.Level.SUCCESS
-                : lower.contains("rejected") || lower.contains("not intercepted")
+                : lower.contains("server rejected") || lower.contains("not intercepted")
                     ? BeltDebugLog.Level.WARNING : BeltDebugLog.Level.INFO;
         BeltDebugLog.add(level, "Belt", message);
+    }
+
+    /** Records the authoritative result returned by the server for a cursor-held belt deposit. */
+    public static void recordServerDepositResult(int slotIndex, int movedCount) {
+        if (movedCount > 0) {
+            recordDebugEvent("server confirmed cursor belt deposit from menu slot " + slotIndex
+                    + ": moved " + movedCount + " item(s)");
+        } else {
+            recordDebugEvent("server rejected cursor belt deposit from menu slot " + slotIndex
+                    + ": moved 0 items (cursor, slot, eligibility, or capacity check failed)");
+        }
     }
 
     private static String describe(ItemStack stack) {
@@ -95,7 +106,7 @@ public final class BeltItemDepositClient {
                     ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index));
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
-                if (left && slot.getItem().getItem() instanceof UtilityBeltItem) {
+                if (left && !carried.isEmpty() && slot.getItem().getItem() instanceof UtilityBeltItem) {
                     recordDebugEvent("left-click belt in menu slot " + index
                             + ": not intercepted; cursor item rejected or belt has no room");
                 }
