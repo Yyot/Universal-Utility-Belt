@@ -351,3 +351,72 @@ jobs:
           path: release-neoforge-26.4.1/*
           if-no-files-found: error
           compression-level: 0
+
+
+  publish-review-release:
+    name: Publish Chrome-friendly GitHub Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/review-belt-tier-upgrades'
+    needs:
+      - build
+      - build-fabric-26-3
+      - build-fabric-26-4-1
+      - build-neoforge-26-3
+      - build-neoforge-26-4
+      - build-neoforge-26-4-1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all verified build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: UniversalUtilityBelt-*
+          path: artifacts
+
+      - name: Prepare direct-download release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          shopt -s nullglob
+          artifact_dirs=(artifacts/UniversalUtilityBelt-*)
+          if [ "${#artifact_dirs[@]}" -ne 6 ]; then
+            echo "Expected six platform/version artifacts, found ${#artifact_dirs[@]}."
+            printf '%s\\n' "${artifact_dirs[@]}"
+            exit 1
+          fi
+
+          for artifact_dir in "${artifact_dirs[@]}"; do
+            artifact_name="$(basename "$artifact_dir")"
+            for jar in "$artifact_dir"/*.jar; do
+              cp "$jar" "release-assets/${artifact_name}__$(basename "$jar")"
+            done
+          done
+
+          jars=(release-assets/*.jar)
+          if [ "${#jars[@]}" -ne 6 ]; then
+            echo "Expected six runtime JARs for the release, found ${#jars[@]}."
+            printf '%s\\n' "${jars[@]}"
+            exit 1
+          fi
+
+          # Replace per-job checksum files with one portable manifest whose
+          # paths are valid when downloaded directly from the GitHub Release.
+          (cd release-assets && sha256sum *.jar > SHA256SUMS)
+          (cd release-assets && sha256sum --check SHA256SUMS)
+          ls -lh release-assets/
+
+      - name: Publish prerelease with direct JAR downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_tag="review-${GITHUB_RUN_NUMBER}"
+          gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --title "Universal Utility Belt review build ${GITHUB_RUN_NUMBER}" \\
+            --notes "Automated review build from commit ${GITHUB_SHA}. This is a prerelease, not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS." \\
+            --prerelease \\
+            --target "$GITHUB_SHA"
