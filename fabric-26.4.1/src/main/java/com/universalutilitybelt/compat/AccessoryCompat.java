@@ -2,9 +2,12 @@ package com.universalutilitybelt.compat;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Predicate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,6 +19,8 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 public final class AccessoryCompat {
     private static final String API_CLASS = "eu.pb4.trinkets.api.TrinketsApi";
     private static final String SLOT_ID = "legs/belt";
+    private static final Logger LOGGER = LoggerFactory.getLogger("universalutilitybelt");
+    private static final Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
     private static volatile boolean apiLookupAttempted;
     private static volatile Method getAttachmentMethod;
     private static final ConcurrentMap<MethodKey, Method> METHOD_CACHE = new ConcurrentHashMap<>();
@@ -31,7 +36,8 @@ public final class AccessoryCompat {
             if (intValue(invoke(slot, "getContainerSize")) <= 0) return ItemStack.EMPTY;
             Object stack = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
             return stack instanceof ItemStack itemStack ? itemStack : ItemStack.EMPTY;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            reportFailure("read equipped belt", failure);
             return ItemStack.EMPTY;
         }
     }
@@ -67,7 +73,8 @@ public final class AccessoryCompat {
             return stored instanceof ItemStack actual
                     && (replacement.isEmpty() ? actual.isEmpty()
                     : ItemStack.isSameItemSameComponents(actual, replacement));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            reportFailure("write equipped belt", failure);
             return false;
         }
     }
@@ -122,7 +129,8 @@ public final class AccessoryCompat {
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
             return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            reportFailure("equip belt", failure);
             return false;
         }
     }
@@ -134,7 +142,8 @@ public final class AccessoryCompat {
             Object attachment = method.invoke(null, player);
             return attachment == null ? null
                     : invoke(attachment, "getInventory", new Class<?>[]{String.class}, SLOT_ID);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            reportFailure("resolve belt slot", failure);
             return null;
         }
     }
@@ -152,7 +161,11 @@ public final class AccessoryCompat {
                                 break;
                             }
                         }
-                    } catch (ClassNotFoundException | LinkageError ignored) {
+                    } catch (ClassNotFoundException ignored) {
+                        // Trinkets is an optional dependency; absence is normal.
+                        getAttachmentMethod = null;
+                    } catch (LinkageError failure) {
+                        reportFailure("load Trinkets API", failure);
                         getAttachmentMethod = null;
                     } finally {
                         apiLookupAttempted = true;
@@ -179,6 +192,13 @@ public final class AccessoryCompat {
         }
         if (!method.canAccess(target)) method.setAccessible(true);
         return method.invoke(target, args);
+    }
+
+    private static void reportFailure(String operation, Throwable failure) {
+        String key = operation + ":" + failure.getClass().getName();
+        if (REPORTED_FAILURES.add(key)) {
+            LOGGER.warn("Optional Trinkets integration failed during {}: {}", operation, failure.toString());
+        }
     }
 
     private static int intValue(Object value) {
