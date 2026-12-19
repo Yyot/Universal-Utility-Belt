@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
 import com.universalutilitybelt.client.screen.BeltSettingsScreen;
+import com.universalutilitybelt.client.screen.BeltDebugScreen;
 import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
@@ -75,7 +76,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS, DEBUG_WINDOW;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -205,6 +206,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
+        DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
 
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
@@ -234,6 +236,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     // while attack remains held on the same block (the NeoForge behavior).
                     onHotbarFocusChanged(client);
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
+                }
+            }
+            while (DEBUG_WINDOW.consumeClick()) {
+                if (client.gui.screen() instanceof BeltDebugScreen debug) {
+                    client.gui.setScreen(debug.parent());
+                } else if (client.player != null) {
+                    client.gui.setScreen(new BeltDebugScreen(client.gui.screen()));
                 }
             }
             while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
