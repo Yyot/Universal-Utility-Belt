@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_transmute",
   "category": "misc",
-  "input": "universalutilitybelt:utility_belt_advanced_iron",
+  "input": "universalutilitybelt:advanced_utility_belt",
   "material": "minecraft:gold_ingot",
   "result": {
-    "id": "universalutilitybelt:utility_belt_expert_gold"
+    "id": "universalutilitybelt:expert_utility_belt"
   }
 }
