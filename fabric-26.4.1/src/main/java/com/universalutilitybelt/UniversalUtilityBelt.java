@@ -300,6 +300,11 @@ public class UniversalUtilityBelt implements ModInitializer {
 
         // Copy both sides first, then assign, so neither stack can be duplicated or lost.
         ItemStack toHand = beltStack.copy();
+        // A permanent withdrawal must never inherit an old borrowed-tool identity.
+        // This keeps Auto Return from treating the withdrawn item as an outstanding loan.
+        if (isBorrowedStack(toHand)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, toHand, tag -> tag.remove(BORROWED_TRACKING_KEY));
+        }
         ItemStack toBelt = held.copy();
         beltInventory.setItem(beltSlot, toBelt);
         inventory.setItem(selected, toHand);
