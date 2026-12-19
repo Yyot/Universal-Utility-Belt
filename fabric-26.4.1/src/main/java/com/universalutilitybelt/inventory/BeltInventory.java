@@ -40,8 +40,8 @@ public class BeltInventory extends SimpleContainer {
         if (owner != null && !owner.isEmpty() && !stack.isEmpty()
                 && owner.getItem() instanceof UtilityBeltItem) {
             final int insertedSlot = slot;
-            owner.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                    net.minecraft.world.item.component.CustomData.EMPTY,
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
                     tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, insertedSlot));
         }
     }

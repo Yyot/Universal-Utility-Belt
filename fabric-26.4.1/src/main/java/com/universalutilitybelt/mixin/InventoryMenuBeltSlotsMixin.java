@@ -30,7 +30,7 @@ public abstract class InventoryMenuBeltSlotsMixin {
         for (int slotIndex = 0; slotIndex < beltInventory.getContainerSize(); slotIndex++) {
             final int beltSlot = slotIndex;
             ((InventoryMenu) (Object) this).addSlot(new Slot(beltInventory, beltSlot,
-                    -18, 18 + beltSlot * 18) {
+                    -18, 18 + beltSlot * 18, Slot.Section.INVENTORY) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return beltInventory.canPlaceItem(beltSlot, stack);
