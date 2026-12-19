@@ -293,14 +293,15 @@ public class RadialMenuScreen extends Screen {
                     "HOVER slot=" + (hovered < 0 ? "none" : hovered + 1)
                             + " mouse=" + (int) pointerX + "," + (int) pointerY
                             + (hovered < 0 ? "" : " item=" + describeStack(inventory.getItem(hovered))
+                            + " bounds=" + drawX[hovered] + "," + drawY[hovered] + ".."
+                            + (drawX[hovered] + BOX) + "," + (drawY[hovered] + BOX)
                             + " clickable=true"));
         }
 
         StringBuilder signature = new StringBuilder();
         for (int i = 0; i < 9; i++) {
             if (i < 8 && prog[i] <= 0f) continue;
-            signature.append(i + 1).append('@').append(drawX[i]).append(',').append(drawY[i])
-                    .append(':').append(clickable[i] ? 'C' : 'N')
+            signature.append(i + 1).append(':').append(clickable[i] ? 'C' : 'N')
                     .append(':').append(describeStack(i < inventory.getContainerSize()
                             ? inventory.getItem(i) : ItemStack.EMPTY)).append(';');
         }
@@ -398,8 +399,6 @@ public class RadialMenuScreen extends Screen {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
                         pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
-                        String source = client.player != null
-                                && carried == client.player.containerMenu.getCarried() ? "cursor" : "selected hotbar";
                         BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
                                 "ACTION=deposit request source=selected_hotbar item="
                                         + describeStack(carried) + " pouch=" + (i + 1)
