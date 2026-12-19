@@ -62,16 +62,19 @@ public class UtilityBeltItem extends Item {
      * logical sides, so the server validates and synchronizes the same operation
      * through vanilla menu state rather than a second, racing custom packet.
      */
+    private static boolean isOwnBeltMenuSlot(ItemStack self, Slot slot, Player player) {
+        if (!(player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu)
+                || self != beltMenu.getBeltInventory().getOwnerStack()) return false;
+        int menuSlot = player.containerMenu.slots.indexOf(slot);
+        return menuSlot >= 0 && menuSlot < beltMenu.getBeltInventory().getContainerSize();
+    }
+
     @Override
     public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
         if (!slot.isActive()) return false;
 
         // Prevent a second view from mutating the carried belt's own pouch component.
-        if (player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu
-                && self == beltMenu.getBeltInventory().getOwnerStack()
-                && player.containerMenu.slots.indexOf(slot) < beltMenu.getBeltInventory().getContainerSize()) {
-            return true;
-        }
+        if (isOwnBeltMenuSlot(self, slot, player)) return true;
 
         ItemStack source = slot.getItem();
         if (source.isEmpty()) {
@@ -119,11 +122,7 @@ public class UtilityBeltItem extends Item {
 
         // A belt's own pouch slots are views of the same component. Do not
         // deposit a pouch into its owning belt while that belt is carried.
-        if (player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu
-                && self == beltMenu.getBeltInventory().getOwnerStack()
-                && player.containerMenu.slots.indexOf(slot) < beltMenu.getBeltInventory().getContainerSize()) {
-            return true;
-        }
+        if (isOwnBeltMenuSlot(self, slot, player)) return true;
         if (!slot.mayPickup(player)) return true;
 
         int moved;
