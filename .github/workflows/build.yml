@@ -353,6 +353,7 @@ jobs:
           compression-level: 0
 
 
+  # Publish a public prerelease only after every platform build and smoke test passes.
   publish-review-release:
     name: Publish Chrome-friendly GitHub Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/review-belt-tier-upgrades'
