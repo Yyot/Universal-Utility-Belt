@@ -6,7 +6,6 @@
   "mixins": [
     "ItemEntityMixin",
     "AbstractContainerMenuAddSlotInvoker",
-    "AbstractContainerMenuCreativeBeltClickMixin",
     "InventoryMenuBeltSlotsMixin",
     "CraftingResultSlotBeltUpgradeMixin"
   ],
@@ -17,8 +16,7 @@
     "SlotPositionAccessor",
     "AbstractRecipeBookScreenAccessor",
     "InventoryScreenBeltSlotsMixin",
-    "AbstractContainerScreenBeltSlotsMixin",
-    "CreativeModeInventoryScreenBeltClickMixin"
+    "AbstractContainerScreenBeltSlotsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
