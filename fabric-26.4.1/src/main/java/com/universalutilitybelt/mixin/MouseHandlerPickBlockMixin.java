@@ -20,7 +20,7 @@ abstract class MouseHandlerPickBlockMixin {
     private void universalutilitybelt$restoreCacheBeforePickBlock(
             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (!buttonInfo.isMiddleMouse() || action != 1 || client.player == null || client.screen != null) return;
+        if (!buttonInfo.isMiddleMouse() || action != 1 || client.player == null || client.gui.screen() != null) return;
         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
         ci.cancel();
     }
