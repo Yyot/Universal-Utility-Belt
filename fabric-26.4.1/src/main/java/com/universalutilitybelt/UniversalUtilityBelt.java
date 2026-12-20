@@ -566,10 +566,15 @@ public class UniversalUtilityBelt implements ModInitializer {
      * location are all checked again on the server before restoring the loan.
      */
     public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        return tryReturnBorrowedTool(player, targetBelt, borrowedStack, "unspecified");
+    }
+
+    /** Same authoritative validation with the originating click path attached to diagnostics. */
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack, String returnPath) {
         if (player == null || targetBelt == null || targetBelt.isEmpty()
                 || !(targetBelt.getItem() instanceof UtilityBeltItem)
                 || borrowedStack == null || borrowedStack.isEmpty()) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=invalid_arguments");
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=invalid_arguments", returnPath);
             return false;
         }
 
@@ -592,37 +597,37 @@ public class UniversalUtilityBelt implements ModInitializer {
         String trackedLocations = describeTrackedStackLocations(player, trackingId);
         boolean trackedAccessible = hasTracking && hasAccessibleTrackedStack(player, trackingId);
 
-        LOGGER.info("[Belt/ReturnDiag] CHECK trackingId={} active={} pending={} targetUuid={} originalUuid={} " +
+        LOGGER.info("[Belt/ReturnDiag] CHECK path={} trackingId={} active={} pending={} targetUuid={} originalUuid={} " +
                         "loanFound={} targetHasUuid={} uuidMatches={} beltCarried={} trackedAccessible={} beltLocations=[{}] trackedLocations=[{}]",
-                shortDiagnosticId(trackingId), activeLoan, pendingLoan, shortDiagnosticId(targetIdentity),
+                returnPath, shortDiagnosticId(trackingId), activeLoan, pendingLoan, shortDiagnosticId(targetIdentity),
                 shortDiagnosticId(originalIdentity), loanFound, targetHasIdentity, identityMatches,
                 beltCarried, trackedAccessible, beltLocations, trackedLocations);
 
         if (!loanFound) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=no_active_or_pending_loan trackingId={}", shortDiagnosticId(trackingId));
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=no_active_or_pending_loan trackingId={}", returnPath, shortDiagnosticId(trackingId));
             return false;
         }
         if (!targetHasIdentity) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=clicked_belt_missing_uuid");
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=clicked_belt_missing_uuid", returnPath);
             return false;
         }
         if (!identityMatches) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=belt_uuid_mismatch targetUuid={} originalUuid={}",
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=belt_uuid_mismatch targetUuid={} originalUuid={}", returnPath,
                     shortDiagnosticId(targetIdentity), shortDiagnosticId(originalIdentity));
             return false;
         }
         if (!beltCarried) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=original_belt_not_uniquely_found locations=[{}]", beltLocations);
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=original_belt_not_uniquely_found locations=[{}]", returnPath, beltLocations);
             return false;
         }
         if (!trackedAccessible) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT reason=borrowed_tracking_id_not_accessible trackingId={} locations=[{}]",
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=borrowed_tracking_id_not_accessible trackingId={} locations=[{}]", returnPath,
                     shortDiagnosticId(trackingId), trackedLocations);
             return false;
         }
 
         deactivateBeltItem(player, active);
-        LOGGER.info("[Belt/ReturnDiag] SUCCESS trackingId={} beltUuid={}",
+        LOGGER.info("[Belt/ReturnDiag] SUCCESS path={} trackingId={} beltUuid={}", returnPath,
                 shortDiagnosticId(trackingId), shortDiagnosticId(targetIdentity));
         return true;
     }
