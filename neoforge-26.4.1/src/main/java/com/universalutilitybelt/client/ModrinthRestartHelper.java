@@ -1,0 +1,140 @@
+package com.universalutilitybelt.client;
+
+import net.minecraft.client.Minecraft;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Hands a verified updater download to a detached Windows process. The helper
+ * waits for Minecraft to exit, replaces the JAR, then asks Modrinth to launch
+ * the exact profile that owns the active game directory.
+ */
+public final class ModrinthRestartHelper {
+    private static final String POWERSHELL = """
+            param(
+                [long]$MinecraftPid,
+                [string]$Stage,
+                [string]$Target,
+                [string]$Profile,
+                [string]$ModsDir
+            )
+            $ErrorActionPreference = 'Stop'
+            try {
+                Wait-Process -Id $MinecraftPid -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 750
+
+                if (-not (Test-Path -LiteralPath $Stage -PathType Leaf)) {
+                    throw "Verified update file is missing: $Stage"
+                }
+                if (-not (Test-Path -LiteralPath $Target -PathType Leaf)) {
+                    throw "Installed mod JAR is missing: $Target"
+                }
+
+                $backup = "$Target.previous"
+                if (Test-Path -LiteralPath $backup) {
+                    $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+                }
+                Move-Item -LiteralPath $Target -Destination $backup
+                try {
+                    Move-Item -LiteralPath $Stage -Destination $Target
+                } catch {
+                    if (-not (Test-Path -LiteralPath $Target) -and (Test-Path -LiteralPath $backup)) {
+                        Move-Item -LiteralPath $backup -Destination $Target
+                    }
+                    throw
+                }
+
+                $launcher = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -match '^Modrinth App(\.exe)?$' -and $_.ExecutablePath } |
+                    Select-Object -First 1 -ExpandProperty ExecutablePath
+
+                if (-not $launcher) {
+                    $candidate = Join-Path $env:LOCALAPPDATA 'Programs\Modrinth App\Modrinth App.exe'
+                    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                        $launcher = $candidate
+                    }
+                }
+
+                if (-not $launcher) {
+                    $uninstallRoots = @(
+                        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+                    )
+                    foreach ($root in $uninstallRoots) {
+                        $entry = Get-ItemProperty $root -ErrorAction SilentlyContinue |
+                            Where-Object { $_.DisplayName -like '*Modrinth*' } |
+                            Select-Object -First 1
+                        if ($entry -and $entry.DisplayIcon) {
+                            $candidate = ([string]$entry.DisplayIcon -replace ',\d+$','').Trim('"')
+                            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                                $launcher = $candidate
+                                break
+                            }
+                        }
+                    }
+                }
+
+                if (-not $launcher) {
+                    Start-Process explorer.exe -ArgumentList @($ModsDir)
+                    throw 'The update was installed, but Modrinth App could not be located. Open the profile in Modrinth manually.'
+                }
+
+                Start-Process -FilePath $launcher -ArgumentList @('--launch', $Profile)
+            } catch {
+                $log = Join-Path $env:TEMP 'UniversalUtilityBelt-updater.log'
+                Add-Content -LiteralPath $log -Value ("[{0}] {1}" -f (Get-Date), $_)
+                if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                    Start-Process explorer.exe -ArgumentList @($ModsDir)
+                }
+            }
+            """;
+
+    private ModrinthRestartHelper() {}
+
+    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
+        if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
+        }
+
+        Path profileDir = gameDir.toAbsolutePath().normalize();
+        Path profilesDir = profileDir.getParent();
+        Path appDir = profilesDir == null ? null : profilesDir.getParent();
+        if (profilesDir == null || appDir == null
+                || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+            throw new IOException("This game directory is not inside the detected ModrinthApp\\profiles folder: " + profileDir);
+        }
+
+        Path stage = stagedJar.toAbsolutePath().normalize();
+        Path target = installedJar.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+        if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+
+        String profileName = profileDir.getFileName().toString();
+        Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+        Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+
+        Path log = Path.of(System.getProperty("java.io.tmpdir"), "UniversalUtilityBelt-restart-helper.log");
+        Process helper = new ProcessBuilder(
+                "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                "-WindowStyle", "Hidden", "-File", script.toString(),
+                "-MinecraftPid", Long.toString(ProcessHandle.current().pid()),
+                "-Stage", stage.toString(),
+                "-Target", target.toString(),
+                "-Profile", profileName,
+                "-ModsDir", target.getParent().toString())
+                .redirectErrorStream(true)
+                .redirectOutput(log.toFile())
+                .start();
+
+        if (!helper.isAlive()) {
+            throw new IOException("The Modrinth update helper could not be started.");
+        }
+
+        Minecraft.getInstance().stop();
+    }
+}
