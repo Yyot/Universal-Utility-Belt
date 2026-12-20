@@ -40,7 +40,7 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
         return Component.literal("⏻").withStyle(style ->
                 style.withColor(NeoForgeClientConfig.beltEnabled() ? ON_TEXT : OFF_TEXT));
     }
-    private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", NeoForgeClientConfig.beltToolUse()); }
+    private Component toolUseLabel() { return stateLabel("Right-Click Tools", NeoForgeClientConfig.beltToolUse()); }
     private Component spyglassLabel() { return stateLabel("Spyglass", NeoForgeClientConfig.spyglass()); }
     private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", NeoForgeClientConfig.protectGrowingCrops()); }
     private Component permanentToolLabel() { return stateLabel("Permanent Tool", NeoForgeClientConfig.permanentToolSlotEnabled()); }
