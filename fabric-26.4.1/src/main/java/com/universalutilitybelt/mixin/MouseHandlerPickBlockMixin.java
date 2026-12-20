@@ -4,6 +4,7 @@ import com.universalutilitybelt.network.RecoverCachedForPickPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerPickBlockMixin {
-    @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void universalutilitybelt$restoreCacheBeforePickBlock(
-            long window, int button, int action, int modifiers, CallbackInfo ci) {
+            long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (button != 2 || action != 1 || client.player == null || client.screen != null) return;
+        if (!buttonInfo.isMiddleMouse() || action != 1 || client.player == null || client.screen != null) return;
         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
         ci.cancel();
     }
