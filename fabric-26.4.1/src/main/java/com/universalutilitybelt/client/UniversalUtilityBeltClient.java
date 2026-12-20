@@ -77,7 +77,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -162,8 +162,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
-        RETURN_BORROWED_TOOL = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
         DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
         VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
@@ -180,6 +178,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     if (context.client().gui.screen() instanceof RadialMenuScreen radial) {
                         radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
                     }
+                }));
+
+        ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().player != null && context.client().screen == null)
+                        context.client().options.keyPickItem.click();
                 }));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -222,9 +226,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             }
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
-            // Middle-click returns an automatically borrowed tool immediately,
-            // restoring the displaced hotbar stack without changing hotbar focus.
-            while (RETURN_BORROWED_TOOL.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (VISUAL_DEBUG.consumeClick()) {
                 boolean tracking = !BeltClientConfig.visualScreenTracking();
