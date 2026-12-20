@@ -490,18 +490,49 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (changed) saveSelections(player);
     }
 
-    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
-        if (belt.isEmpty()) return false;
-        // A belt can be temporarily carried on the menu cursor while being
-        // unequipped or moved between inventory slots.
-        if (player.containerMenu != null && player.containerMenu.getCarried() == belt) return true;
-        BeltLocation equippedOrFirst = findBelt(player);
-        if (equippedOrFirst != null && equippedOrFirst.stack() == belt) return true;
+    private static final String BELT_IDENTITY_KEY = "universalutilitybelt_belt_id";
+
+    /** A persistent identity survives ItemStack wrapper replacement during transfers. */
+    private static String beltIdentity(ItemStack belt) {
+        if (belt == null || belt.isEmpty() || !(belt.getItem() instanceof UtilityBeltItem)) return "";
+        CustomData data = belt.get(DataComponents.CUSTOM_DATA);
+        return data == null ? "" : data.copyTag().getString(BELT_IDENTITY_KEY).orElse("");
+    }
+
+    private static String ensureBeltIdentity(ItemStack belt) {
+        String identity = beltIdentity(belt);
+        if (!identity.isEmpty()) return identity;
+        identity = UUID.randomUUID().toString();
+        final String assigned = identity;
+        CustomData.update(DataComponents.CUSTOM_DATA, belt, tag -> tag.putString(BELT_IDENTITY_KEY, assigned));
+        return identity;
+    }
+
+    /** Resolve the same belt after a Trinkets/cursor/inventory transfer. */
+    private static BeltLocation findCarriedBelt(ServerPlayer player, String identity) {
+        if (identity == null || identity.isEmpty()) return null;
+        BeltLocation found = null;
+        ItemStack cursor = player.containerMenu == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
+        if (beltIdentity(cursor).equals(identity)) found = new BeltLocation(cursor, player.containerMenu::broadcastChanges);
+
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (beltIdentity(equipped).equals(identity)) {
+            if (found != null && found.stack() != equipped) return null;
+            found = new BeltLocation(equipped, () -> {});
+        }
+
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i) == belt) return true;
+            ItemStack candidate = inventory.getItem(i);
+            if (!beltIdentity(candidate).equals(identity)) continue;
+            if (found != null && found.stack() != candidate) return null;
+            found = new BeltLocation(candidate, inventory::setChanged);
         }
-        return false;
+        return found;
+    }
+
+    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
+        return findCarriedBelt(player, beltIdentity(belt)) != null;
     }
 
     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
@@ -532,8 +563,10 @@ public class UniversalUtilityBelt implements ModInitializer {
                 || !(targetBelt.getItem() instanceof UtilityBeltItem)
                 || borrowedStack == null || borrowedStack.isEmpty()) return false;
         ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
-        if (active == null || active.beltStack() != targetBelt
-                || !isStillCarried(player, targetBelt)
+        String targetIdentity = beltIdentity(targetBelt);
+        if (active == null || targetIdentity.isEmpty()
+                || !targetIdentity.equals(beltIdentity(active.beltStack()))
+                || findCarriedBelt(player, targetIdentity) == null
                 || !hasAccessibleTrackedStack(player, active.trackingId())) return false;
 
         deactivateBeltItem(player, active);
@@ -665,11 +698,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         // silently put the returned tool into a different belt (or an internal
         // replacement cache). If the original belt is no longer carried, the
         // player keeps the tool rather than corrupting another belt's contents.
-        if (!isStillCarried(player, active.beltStack())) {
+        String beltId = beltIdentity(active.beltStack());
+        BeltLocation location = findCarriedBelt(player, beltId);
+        if (location == null) {
             giveOrDrop(player, activeStack);
             return;
         }
-        BeltLocation location = new BeltLocation(active.beltStack(), player.getInventory()::setChanged);
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
         if (!beltInventory.canPlaceItem(active.beltSlot(), activeStack)) {
             giveOrDrop(player, activeStack);
@@ -990,6 +1024,9 @@ public class UniversalUtilityBelt implements ModInitializer {
             heldUtility = utility.copy();
             beltInventory.setItem(slot, ItemStack.EMPTY);
         }
+        // Assign before recording the loan; ordinary belt transfers preserve
+        // this custom-data identity even when the Java ItemStack wrapper changes.
+        ensureBeltIdentity(location.stack());
         String trackingId = UUID.randomUUID().toString();
         markBorrowed(heldUtility, trackingId);
         player.getInventory().setItem(targetSlot, heldUtility);
