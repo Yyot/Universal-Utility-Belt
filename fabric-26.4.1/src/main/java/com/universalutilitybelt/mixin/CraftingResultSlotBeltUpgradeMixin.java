@@ -1,6 +1,8 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.item.UtilityBeltItem;
+import com.universalutilitybelt.UniversalUtilityBelt;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -41,6 +43,13 @@ public abstract class CraftingResultSlotBeltUpgradeMixin {
             CustomData metadata = ingredient.get(DataComponents.CUSTOM_DATA);
             if (metadata == null) craftedStack.remove(DataComponents.CUSTOM_DATA);
             else craftedStack.set(DataComponents.CUSTOM_DATA, metadata);
+
+            // Move any outstanding loan association along with the copied
+            // container data. This prevents an upgrade from returning borrowed
+            // tools to a stale pre-upgrade stack or another equipped belt.
+            if (player instanceof ServerPlayer serverPlayer) {
+                UniversalUtilityBelt.onBeltUpgradeCrafted(serverPlayer, ingredient, craftedStack);
+            }
             return;
         }
     }
