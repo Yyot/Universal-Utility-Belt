@@ -216,18 +216,17 @@ public final class BeltUpdater {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return updateReady && stagedJar != null && Files.isRegularFile(stagedJar);
+        return stagedJar != null && installedJar != null
+                && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
 
-    /** Opens the active instance's mods folder; install the verified staged JAR after closing Minecraft. */
+    /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
     public static void restartThroughModrinth() throws IOException {
         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
-        Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
-        if (!java.awt.Desktop.isDesktopSupported())
-            throw new IOException("This environment cannot open the mods folder automatically.");
-        java.awt.Desktop.getDesktop().open(modsDir.toFile());
-        status = "Update staged";
-        detail = "Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+        ModrinthRestartHelper.installAndRestart(
+                FabricLoader.getInstance().getGameDir(), stagedJar, installedJar);
+        status = "Restarting";
+        detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
     }
 
     private static String safeMessage(Exception e) {
