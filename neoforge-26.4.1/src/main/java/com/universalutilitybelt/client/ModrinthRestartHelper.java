@@ -48,11 +48,11 @@ public final class ModrinthRestartHelper {
                 }
 
                 $launcher = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-                    Where-Object { $_.Name -match '^Modrinth App(\.exe)?$' -and $_.ExecutablePath } |
+                    Where-Object { $_.Name -match '^Modrinth App([.]exe)?$' -and $_.ExecutablePath } |
                     Select-Object -First 1 -ExpandProperty ExecutablePath
 
                 if (-not $launcher) {
-                    $candidate = Join-Path $env:LOCALAPPDATA 'Programs\Modrinth App\Modrinth App.exe'
+                    $candidate = Join-Path $env:LOCALAPPDATA 'Programs/Modrinth App/Modrinth App.exe'
                     if (Test-Path -LiteralPath $candidate -PathType Leaf) {
                         $launcher = $candidate
                     }
@@ -60,9 +60,9 @@ public final class ModrinthRestartHelper {
 
                 if (-not $launcher) {
                     $uninstallRoots = @(
-                        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
-                        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
-                        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+                        'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*',
+                        'HKLM:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*',
+                        'HKLM:/Software/WOW6432Node/Microsoft/Windows/CurrentVersion/Uninstall/*'
                     )
                     foreach ($root in $uninstallRoots) {
                         $entry = Get-ItemProperty $root -ErrorAction SilentlyContinue |
@@ -106,7 +106,7 @@ public final class ModrinthRestartHelper {
         if (profilesDir == null || appDir == null
                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
-            throw new IOException("This game directory is not inside the detected ModrinthApp\\profiles folder: " + profileDir);
+            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
         }
 
         Path stage = stagedJar.toAbsolutePath().normalize();
