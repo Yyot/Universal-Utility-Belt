@@ -32,7 +32,19 @@ public class BeltInventory extends SimpleContainer {
 
     @Override public int getContainerSize() { return slotCount; }
     public ItemStack getOwnerStack() { return owner; }
-    @Override public void setItem(int slot, ItemStack stack) { if (slot < 0 || slot >= slotCount) return; super.setItem(slot, stack); }
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        // Keep recency correct for every menu/utility path that inserts through
+        // BeltInventory, not only the cursor and radial deposit helpers.
+        if (owner != null && !owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof UtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
+    }
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */

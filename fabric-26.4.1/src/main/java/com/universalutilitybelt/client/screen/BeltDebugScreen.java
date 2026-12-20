@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.client.BeltClientConfig;
+import com.universalutilitybelt.client.BeltDebugHud;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
 import com.universalutilitybelt.client.InventoryDebugTracker;
@@ -23,10 +24,12 @@ import java.util.List;
 /** Non-pausing developer diagnostics for belt state, live events, and client performance. */
 public final class BeltDebugScreen extends Screen {
     private final Screen parent;
-    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT, INVENTORY }
+    private enum Filter { ALL, ERRORS, WARNINGS, SUCCESS, BELT, INVENTORY, RADIAL }
     private Filter filter = Filter.ALL;
     private boolean paused;
     private boolean inventoryView;
+    private boolean trackingView;
+    private int trackingScrollOffset;
     private int scrollOffset;
     private int inventoryScrollOffset;
     private int lastEntryCount;
@@ -100,6 +103,7 @@ public final class BeltDebugScreen extends Screen {
                 case SUCCESS -> entry.level() == BeltDebugLog.Level.SUCCESS;
                 case BELT -> entry.system().equalsIgnoreCase("Belt");
                 case INVENTORY -> entry.system().equalsIgnoreCase("Inventory");
+                case RADIAL -> entry.system().equalsIgnoreCase("Radial");
                 case ALL -> true;
             };
             if (include) selected.add(entry);
@@ -125,7 +129,7 @@ public final class BeltDebugScreen extends Screen {
 
         int pad = 12, x = left + pad, max = panelW - pad * 2;
         line(g, "UTILITY BELT — DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  I: inventory view  •  P pause  Ctrl+C copy  X clear  ←/→ filter",
+        line(g, "F8 / Esc: close  •  I: inventory  •  T: slot tracking  •  S: live HUD  •  P pause  Ctrl+C copy  X clear",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int buttonY = top + 44;
@@ -143,6 +147,10 @@ public final class BeltDebugScreen extends Screen {
         line(g, "Performance: " + client.getFps() + " FPS  •  Java memory " + usedMb + " / " + maxMb + " MB",
                 x, top + 69, max, 0xFF9DD7FF);
 
+        if (trackingView) {
+            renderTrackingView(g, x, top, max, panelH);
+            return;
+        }
         if (inventoryView) {
             renderInventoryView(g, client, x, top, max, panelH);
             return;
@@ -200,6 +208,36 @@ public final class BeltDebugScreen extends Screen {
         lastEntryCount = count;
         line(g, "Recent click detail: " + (BeltItemDepositClient.recentDebugEvents().isEmpty()
                 ? "none" : BeltItemDepositClient.recentDebugEvents().get(0)), x, top + panelH - 16, max, 0xFFBBBBBB);
+    }
+
+    private void renderTrackingView(GuiGraphicsExtractor g, int x, int top, int max, int panelH) {
+        int headingY = top + 88;
+        line(g, "TRINKETS SLOT / PLUS-INDICATOR TRACKING  •  LIVE", x, headingY, max, 0xFFFFC46B);
+        line(g, "The yellow + is eligible only when the corresponding Trinkets group/type popup is visible.",
+                x, headingY + 16, max, 0xFFCCCCCC);
+        List<String> rows = BeltItemDepositClient.debugRenderSnapshot(parent);
+        int listY = headingY + 38;
+        int rowHeight = 13;
+        int visible = Math.max(1, (top + panelH - 24 - listY) / rowHeight);
+        int maxOffset = Math.max(0, rows.size() - visible);
+        trackingScrollOffset = Math.min(trackingScrollOffset, maxOffset);
+        int start = trackingScrollOffset;
+        int end = Math.min(rows.size(), start + visible);
+        if (rows.isEmpty()) {
+            line(g, "No container slot state is available. Open inventory before opening this screen.",
+                    x, listY, max, 0xFFAAAAAA);
+            return;
+        }
+        for (int i = start; i < end; i++) {
+            String row = rows.get(i);
+            int color = row.contains("DRAW_PLUS=true") ? 0xFF8DFF9B
+                    : row.contains("plusCandidate=true") && row.contains("expanded=false") ? 0xFFFFD45E
+                    : row.contains("trinketsSlot=true") ? 0xFF9DD7FF : 0xFFE0E0E0;
+            line(g, row, x, listY + (i - start) * rowHeight, max, color);
+        }
+        line(g, "Rows " + (rows.isEmpty() ? 0 : start + 1) + "-" + end + " / " + rows.size()
+                + "  •  Scroll to inspect more slots  •  T returns to event log",
+                x, top + panelH - 16, max, 0xFFBBBBBB);
     }
 
     private void renderInventoryView(GuiGraphicsExtractor g, Minecraft client, int x, int top, int max, int panelH) {
@@ -277,6 +315,7 @@ public final class BeltDebugScreen extends Screen {
             case SUCCESS -> "SUCCESS";
             case BELT -> "SYSTEM: BELT";
             case INVENTORY -> "SYSTEM: INVENTORY";
+            case RADIAL -> "SYSTEM: RADIAL";
         };
     }
 
@@ -332,7 +371,12 @@ public final class BeltDebugScreen extends Screen {
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (verticalAmount != 0) {
-            if (inventoryView) {
+            if (trackingView) {
+                int size = BeltItemDepositClient.debugRenderSnapshot(parent).size();
+                int visible = Math.max(1, (panelHeight() - 145) / 13);
+                trackingScrollOffset = Math.max(0, Math.min(Math.max(0, size - visible),
+                        trackingScrollOffset + (verticalAmount < 0 ? 1 : -1) * 3));
+            } else if (inventoryView) {
                 int size = InventoryDebugTracker.snapshot().size();
                 inventoryScrollOffset = Math.max(0, Math.min(Math.max(0, size - 1),
                         inventoryScrollOffset + (verticalAmount < 0 ? 1 : -1) * 3));
@@ -347,9 +391,25 @@ public final class BeltDebugScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_S) {
+            boolean enabled = BeltDebugHud.toggle();
+            Minecraft client = Minecraft.getInstance();
+            client.gui.setScreen(null);
+            BeltDebugLog.add(BeltDebugLog.Level.SUCCESS, "Debug",
+                    enabled ? "Live HUD enabled; press F8 to reopen logs, then S to hide."
+                            : "Live HUD disabled.");
+            return true;
+        }
         if (event.key() == InputConstants.KEY_I) {
             inventoryView = !inventoryView;
+            trackingView = false;
             inventoryScrollOffset = 0;
+            return true;
+        }
+        if (event.key() == InputConstants.KEY_T) {
+            trackingView = !trackingView;
+            inventoryView = false;
+            trackingScrollOffset = 0;
             return true;
         }
         if (event.key() == InputConstants.KEY_P) { togglePause(); return true; }

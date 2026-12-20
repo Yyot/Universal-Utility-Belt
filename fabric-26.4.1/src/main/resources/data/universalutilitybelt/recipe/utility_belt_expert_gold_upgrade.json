@@ -1,9 +1,17 @@
 {
-  "type": "minecraft:crafting_transmute",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "input": "universalutilitybelt:advanced_utility_belt",
-  "material": "minecraft:gold_ingot",
+  "pattern": [
+    "   ",
+    "GBG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "universalutilitybelt:advanced_utility_belt"
+  },
   "result": {
-    "id": "universalutilitybelt:expert_utility_belt"
+    "id": "universalutilitybelt:expert_utility_belt",
+    "count": 1
   }
 }

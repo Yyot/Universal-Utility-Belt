@@ -4,10 +4,21 @@
   "package": "com.universalutilitybelt.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ItemEntityMixin"
+    "ItemEntityMixin",
+    "AbstractContainerMenuAddSlotInvoker",
+    "AbstractContainerMenuCreativeBeltClickMixin",
+    "InventoryMenuBeltSlotsMixin",
+    "CraftingResultSlotBeltUpgradeMixin"
   ],
   "client": [
-    "AbstractContainerScreenAccessor"
+    "GuiGraphicsExtractorScreenTraceMixin",
+    "AbstractContainerScreenAccessor",
+    "InventoryScreenVisualDebugMixin",
+    "SlotPositionAccessor",
+    "AbstractRecipeBookScreenAccessor",
+    "InventoryScreenBeltSlotsMixin",
+    "AbstractContainerScreenBeltSlotsMixin",
+    "CreativeModeInventoryScreenBeltClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

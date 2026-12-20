@@ -51,9 +51,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Re-read the owner's current component before vanilla processes any click.
-     * External deposits, withdrawals, and radial swaps can update the belt while
-     * this menu is idle; never let an older menu snapshot overwrite that state.
+     * Refresh the exact owner stack before vanilla processes any click so an
+     * idle menu cannot overwrite newer belt contents from another view.
      */
     @Override public void clicked(int slotId, int button, ContainerInput input, Player player) {
         if (!stillValid(player)) return;
@@ -62,6 +61,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        if (!stillValid(player)) return ItemStack.EMPTY;
         belt.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);

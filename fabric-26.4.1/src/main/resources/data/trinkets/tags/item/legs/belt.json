@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "universalutilitybelt:utility_belt",
     "universalutilitybelt:worn_utility_belt",
     "universalutilitybelt:reinforced_utility_belt",
     "universalutilitybelt:advanced_utility_belt",

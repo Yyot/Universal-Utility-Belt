@@ -1,17 +1,15 @@
 package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
-import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.inventory.BeltWithdraw;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
 import com.universalutilitybelt.network.DepositOntoBeltPayload;
 import com.universalutilitybelt.network.StoreFromSlotPayload;
-import com.universalutilitybelt.network.WithdrawFromBeltPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -31,7 +29,8 @@ import java.util.List;
  */
 public final class BeltItemDepositClient {
     private static final ArrayDeque<String> RECENT_DEBUG_EVENTS = new ArrayDeque<>();
-    private static final int DEBUG_EVENT_LIMIT = 8;
+    private static final int DEBUG_EVENT_LIMIT = 12;
+    private static String lastOverlaySignature = "";
 
     private BeltItemDepositClient() {}
 
@@ -102,50 +101,55 @@ public final class BeltItemDepositClient {
                     return true;
                 }
                 int index = menu.slots.indexOf(slot);
+                boolean clickedTrinketsSlot = isTrinketsSlot(slot);
+                boolean clickedExpanded = !clickedTrinketsSlot || isExpandedTrinketsSlot(container, slot);
+                AbstractContainerScreenAccessor clickPos = (AbstractContainerScreenAccessor) container;
+                recordDebugEvent("slot click context: screen=" + container.getClass().getName()
+                        + " menu=" + menu.getClass().getName()
+                        + " index=" + index + " slotClass=" + slot.getClass().getName()
+                        + " active=" + slot.isActive()
+                        + " trinketsSlot=" + clickedTrinketsSlot
+                        + " expanded=" + clickedExpanded
+                        + " slotXY=" + (clickPos.universalutilitybelt$leftPos() + slot.x)
+                        + "," + (clickPos.universalutilitybelt$topPos() + slot.y)
+                        + " cursor=" + describe(carried)
+                        + " target=" + describe(slot.getItem()));
+
+                // Trinkets keeps collapsed base slots in the menu's slot list.
+                // Do not treat a hidden worn slot as a clickable belt target.
+                if (clickedTrinketsSlot && !clickedExpanded) {
+                    recordDebugEvent("ignored click on collapsed Trinkets slot " + index);
+                    return true;
+                }
 
                 if (carried.getItem() instanceof UtilityBeltItem) {
                     ItemStack target = slot.getItem();
 
+                    if (right) {
+                        // Let AbstractContainerMenu invoke UtilityBeltItem's native
+                        // item-click behavior on both logical sides. A separate packet
+                        // races vanilla cursor/slot synchronization.
+                        recordDebugEvent("right-click menu slot " + index
+                                + ": cursor belt click delegated to vanilla item behavior");
+                        return true;
+                    }
+
                     if (target.isEmpty()) {
-                        if (left) {
-                            // Left-click an empty slot places the belt as a normal carried item.
-                            recordDebugEvent("left-click empty menu slot " + index
-                                    + ": vanilla places cursor belt into the slot");
-                            return true;
-                        }
-
-                        if (right && BeltWithdraw.canWithdrawInto(carried, slot)) {
-                            // With contents, right-click pulls one pouch stack into the slot and
-                            // keeps the belt on the cursor.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": cursor belt withdrawal request sent");
-                            ClientPlayNetworking.send(new WithdrawFromBeltPayload(menu.containerId, index));
-                            return false;
-                        }
-
-                        BeltInventory carriedInventory = new BeltInventory(carried);
-                        if (right && BeltWithdraw.nextSlot(carriedInventory) < 0 && slot.mayPlace(carried)) {
-                            // An empty belt has nothing to withdraw, so right-click places it.
-                            recordDebugEvent("right-click empty menu slot " + index
-                                    + ": empty cursor belt placed into the slot");
-                            return true;
-                        }
-
-                        recordDebugEvent((left ? "left" : "right") + "-click empty menu slot " + index
-                                + ": cursor belt stays held (slot cannot accept the belt or its contents)");
-                        return false;
+                        // Left-click an empty slot places the belt as a normal carried item.
+                        recordDebugEvent("left-click empty menu slot " + index
+                                + ": vanilla places cursor belt into the slot");
+                        return true;
                     }
 
                     // On occupied slots, left-click deposits as much as fits and right-click
                     // deposits one item, leaving the belt on the cursor.
                     if ((left || right) && BeltDeposit.canDeposit(carried, target)) {
                         recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
-                                + ": cursor belt deposit request sent for " + describe(target));
-                        ClientPlayNetworking.send(new StoreFromSlotPayload(menu.containerId, index, left));
-                        return false;
+                                + ": passed to native belt deposit hook for " + describe(target));
+                        return true;
                     }
 
-                    recordDebugEvent((left ? "left" : "right") + "-click menu slot " + index
+                    recordDebugEvent("left-click menu slot " + index
                             + ": ignored; cursor belt stays held (item rejected or no capacity)");
                     return false;
                 }
@@ -159,8 +163,13 @@ public final class BeltItemDepositClient {
                     return false; // handled: do not run vanilla's pick-up/swap on the belt item
                 }
                 if ((left || right) && !carried.isEmpty() && slot.getItem().getItem() instanceof UtilityBeltItem) {
+                    // A non-depositable cursor stack (for example, a vanilla bundle)
+                    // must not fall through to vanilla's ordinary slot pickup/swap.
+                    // Swapping the worn belt can make its container contents appear to
+                    // vanish during client prediction and rollback.
                     recordDebugEvent((left ? "left" : "right") + "-click belt in menu slot " + index
-                            + ": not intercepted; cursor item rejected or belt has no room");
+                            + ": blocked; cursor item is not depositable or belt has no room");
+                    return false;
                 }
                 return true;
             });
@@ -168,17 +177,167 @@ public final class BeltItemDepositClient {
             ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
-                if (carried.isEmpty()) return;
                 AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;
+                StringBuilder renderState = new StringBuilder(container.getClass().getName())
+                        .append(" cursor=").append(describe(carried));
+                int slotIndex = 0;
                 for (Slot slot : menu.slots) {
-                    if (!slot.isActive() || !BeltDeposit.canDeposit(slot.getItem(), carried)) continue;
+                    ItemStack target = slot.getItem();
+                    boolean trinketsSlot = isTrinketsSlot(slot);
+                    boolean candidate = !carried.isEmpty() && slot.isActive()
+                            && BeltDeposit.canDeposit(target, carried);
+                    boolean expanded = !trinketsSlot || isExpandedTrinketsSlot(container, slot);
+                    boolean drawPlus = candidate && expanded;
                     int x = pos.universalutilitybelt$leftPos() + slot.x;
                     int y = pos.universalutilitybelt$topPos() + slot.y;
-                    // Small, slightly translucent, tucked into the item's top-right corner.
-                    graphics.text(client.font, Component.literal("+"), x + 10, y - 1, 0xDDFFE066, true);
+
+                    if (candidate || (trinketsSlot && target.getItem() instanceof UtilityBeltItem)) {
+                        renderState.append(" | #").append(slotIndex)
+                                .append(" ").append(slot.getClass().getName())
+                                .append(" item=").append(describe(target))
+                                .append(" active=").append(slot.isActive())
+                                .append(" trinkets=").append(trinketsSlot)
+                                .append(" expanded=").append(expanded)
+                                .append(" plusCandidate=").append(candidate)
+                                .append(" draw=").append(drawPlus)
+                                .append(" xy=").append(x).append(",").append(y);
+                    }
+
+                    if (drawPlus) {
+                        // The indicator is only drawn for a Trinkets slot when its
+                        // actual expanded group/type widget is visible. Normal inventory
+                        // belt slots retain their existing bundle-like indicator.
+                        graphics.text(client.font, Component.literal("+"), x + 10, y - 1, 0xDDFFE066, true);
+                    }
+                    slotIndex++;
+                }
+
+                String signature = renderState.toString();
+                if (!signature.equals(lastOverlaySignature)) {
+                    lastOverlaySignature = signature;
+                    recordDebugEvent("plus-render state changed: " + signature);
                 }
             });
         });
+    }
+
+    /**
+     * Snapshot the parent container's slot/render state for the developer screen.
+     * The parent remains available while the debug screen is open.
+     */
+    public static List<String> debugRenderSnapshot(Screen parent) {
+        if (!(parent instanceof AbstractContainerScreen<?> container)) {
+            return List.of("Parent is not a container screen: "
+                    + (parent == null ? "null" : parent.getClass().getName()),
+                    "Open the player inventory (E), then press F8 and choose T.");
+        }
+
+        AbstractContainerMenu menu = container.getMenu();
+        ItemStack carried = menu.getCarried();
+        AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;
+        List<String> result = new java.util.ArrayList<>();
+        result.add("Screen: " + container.getClass().getName());
+        result.add("Menu: " + menu.getClass().getName() + " id=" + menu.containerId);
+        result.add("Cursor: " + describe(carried));
+        result.add("Legend: expanded=true means a visible Trinkets group/type popup owns this slot.");
+        int index = 0;
+        for (Slot slot : menu.slots) {
+            ItemStack target = slot.getItem();
+            boolean trinketsSlot = isTrinketsSlot(slot);
+            boolean candidate = !carried.isEmpty() && slot.isActive()
+                    && BeltDeposit.canDeposit(target, carried);
+            boolean expanded = !trinketsSlot || isExpandedTrinketsSlot(container, slot);
+            boolean drawPlus = candidate && expanded;
+            int x = pos.universalutilitybelt$leftPos() + slot.x;
+            int y = pos.universalutilitybelt$topPos() + slot.y;
+            if (trinketsSlot || target.getItem() instanceof UtilityBeltItem || candidate) {
+                result.add("#" + index + " " + slot.getClass().getName()
+                        + " | " + describe(target)
+                        + " | active=" + slot.isActive()
+                        + " | trinketsSlot=" + trinketsSlot
+                        + " | expanded=" + expanded
+                        + " | plusCandidate=" + candidate
+                        + " | DRAW_PLUS=" + drawPlus
+                        + " | xy=" + x + "," + y);
+            }
+            index++;
+        }
+        if (result.size() == 4) result.add("No Trinkets slots, belt slots, or plus candidates found in this menu.");
+        return result;
+    }
+
+    private static boolean isTrinketsSlot(Slot slot) {
+        return hasTypeName(slot.getClass(), "TrinketSlot");
+    }
+
+    /**
+     * Trinkets versions differ in whether TrinketSlot is exposed as a concrete
+     * superclass or an interface. Check the entire class/interface hierarchy;
+     * checking interfaces only misclassified the concrete worn slot as an
+     * ordinary inventory slot and drew the yellow plus while its popup was closed.
+     */
+    private static boolean hasTypeName(Class<?> type, String simpleName) {
+        if (type == null) return false;
+        String binaryName = type.getName();
+        int separator = Math.max(binaryName.lastIndexOf('.'), binaryName.lastIndexOf('$'));
+        String binarySimpleName = binaryName.substring(separator + 1);
+        if (binarySimpleName.equals(simpleName)) return true;
+        for (Class<?> iface : type.getInterfaces()) {
+            if (hasTypeName(iface, simpleName)) return true;
+        }
+        return hasTypeName(type.getSuperclass(), simpleName);
+    }
+
+    /**
+     * Trinkets keeps its underlying menu slots active even when the corresponding
+     * popup is collapsed. The visible GroupHoverSlotWidget / TypeHoverSlotWidget
+     * is the authoritative UI state: it must be visible and either own this slot
+     * as a child or have it as its hidden base slot.
+     */
+    private static boolean isExpandedTrinketsSlot(AbstractContainerScreen<?> screen, Slot target) {
+        try {
+            Object children = screen.getClass().getMethod("children").invoke(screen);
+            if (!(children instanceof Iterable<?> iterable)) return false;
+            for (Object widget : iterable) {
+                if (isExpandedWidgetForSlot(widget, target)) return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean isExpandedWidgetForSlot(Object widget, Slot target) {
+        if (widget == null) return false;
+        String name = widget.getClass().getName();
+        if (name.contains("GroupHoverSlotWidget") || name.contains("TypeHoverSlotWidget")) {
+            try {
+                Object visible = widget.getClass().getMethod("isVisible").invoke(widget);
+                if (Boolean.TRUE.equals(visible)) {
+                    try {
+                        var field = widget.getClass().getField("hiddenBehind");
+                        Object hidden = field.get(widget);
+                        if (hidden != null && slotOf(hidden) == target) return true;
+                    } catch (ReflectiveOperationException ignored) {}
+                    Object nested = widget.getClass().getMethod("children").invoke(widget);
+                    if (nested instanceof Iterable<?> slots) {
+                        for (Object child : slots) if (slotOf(child) == target) return true;
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                // Optional Trinkets UI is absent or this widget does not expose the expected API.
+            }
+        }
+        return false;
+    }
+
+    private static Object slotOf(Object widget) {
+        if (widget == null) return null;
+        try {
+            return widget.getClass().getMethod("slot").invoke(widget);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return null;
+        }
     }
 
     private static Slot slotAt(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {

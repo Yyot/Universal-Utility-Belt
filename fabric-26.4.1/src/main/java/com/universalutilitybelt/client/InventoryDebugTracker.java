@@ -62,11 +62,13 @@ public final class InventoryDebugTracker {
 
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.getItem() instanceof UtilityBeltItem)
-                addBeltContents(next, totals, "Belt at " + inventorySlotName(i), stack);
+            if (stack.getItem() instanceof UtilityBeltItem && stack != equipped) {
+                addBeltContents(next, totals, "Unequipped belt at " + inventorySlotName(i), stack);
+            }
         }
-        if (cursor.getItem() instanceof UtilityBeltItem)
-            addBeltContents(next, totals, "Belt on cursor", cursor);
+        if (cursor.getItem() instanceof UtilityBeltItem && cursor != equipped) {
+            addBeltContents(next, totals, "Unequipped belt on cursor", cursor);
+        }
 
         if (initialized) {
             for (Map.Entry<String, Snapshot> entry : next.entrySet()) {
