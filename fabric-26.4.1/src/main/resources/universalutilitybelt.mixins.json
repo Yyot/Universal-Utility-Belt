@@ -6,6 +6,7 @@
   "mixins": [
     "ItemEntityMixin",
     "AbstractContainerMenuAddSlotInvoker",
+    "AbstractContainerMenuCreativeBeltClickMixin",
     "InventoryMenuBeltSlotsMixin",
     "CraftingResultSlotBeltUpgradeMixin"
   ],
