@@ -1,7 +1,8 @@
 package com.universalutilitybelt;
 
 import com.mojang.serialization.Codec;
-import com.universalutilitybelt.compat.AccessoryCompat;
+import eu.pb4.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -605,10 +606,16 @@ public final class NeoForgeBorrowedToolManager {
         ItemStack found = ItemStack.EMPTY;
         ItemStack cursor = player.containerMenu == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
         if (beltIdentity(cursor).equals(identity)) found = cursor;
-        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
-        if (beltIdentity(equipped).equals(identity)) {
-            if (!found.isEmpty() && found != equipped) return ItemStack.EMPTY;
-            found = equipped;
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            TrinketInventory slot = attachment.getInventory("legs/belt");
+            if (slot != null && slot.getContainerSize() > 0) {
+                ItemStack equipped = slot.getItem(0);
+                if (beltIdentity(equipped).equals(identity)) {
+                    if (!found.isEmpty() && found != equipped) return ItemStack.EMPTY;
+                    found = equipped;
+                }
+            }
         }
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
