@@ -53,7 +53,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
-        int desiredSlotX = recipeBookOpen ? 176 : -20;
+        int desiredSlotX = recipeBookOpen ? 181 : -20;
         boolean slotLayoutChanged = false;
         for (Slot slot : menu.slots) {
             if (!(slot instanceof BeltPouchMenuSlot beltPouch)) continue;
@@ -89,7 +89,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
         boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
                 .universalutilitybelt$recipeBookComponent().isVisible();
 
-        int left = recipeBookOpen ? leftPos + 173 : leftPos - 23;
+        int left = recipeBookOpen ? leftPos + 177 : leftPos - 23;
         int right = left + 22;
         int top = topPos - 1;
         int bottom = topPos + 3 + (activeSlots - 1) * 18 + 20;
