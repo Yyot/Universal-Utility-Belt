@@ -393,7 +393,7 @@ public class RadialMenuScreen extends Screen {
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 Minecraft client = Minecraft.getInstance();
                 ItemStack carried = depositCandidateForSlot(client, i);
-                if (event.button() == 0 && i < 8 && !carried.isEmpty()
+                if (event.button() == 1 && i < 8 && !carried.isEmpty()
                         && canDepositIntoSlot(i, carried)) {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
@@ -411,7 +411,7 @@ public class RadialMenuScreen extends Screen {
                 }
                 // Left-click permanently takes the tool out by swapping it with
                 // the selected hotbar stack. It is not a borrowed selection.
-                if (event.button() == 0 && !inventory.getItem(i).isEmpty()) {
+                if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
                     BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
                             "ACTION=permanent_swap pouch=" + (i + 1)
                                     + " beltItem=" + describeStack(inventory.getItem(i))
@@ -423,7 +423,7 @@ public class RadialMenuScreen extends Screen {
                 }
                 // Right-click is the only manual radial action that creates a
                 // borrowed selection. Existing Auto Return behavior applies.
-                if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
+                if (event.button() == 3 && !inventory.getItem(i).isEmpty()) {
                     BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
                             "ACTION=borrow pouch=" + (i + 1)
                                     + " beltItem=" + describeStack(inventory.getItem(i))
