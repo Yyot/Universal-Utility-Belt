@@ -27,6 +27,8 @@ public class RadialMenuScreen extends Screen {
     private int lastHoveredSlot = -2;
     private String lastLayoutSignature = "";
     private boolean closeLogged;
+    private boolean closing;
+    private String closeReason = "action";
     private int pendingDepositSlot = -1;
     private int pendingDepositContainerId = -1;
     private static final int RADIUS = 82;
@@ -87,8 +89,17 @@ public class RadialMenuScreen extends Screen {
     }
 
     @Override public void onClose() {
-        logClose("screen_closed");
+        logClose(closing ? closeReason : "screen_closed");
         super.onClose();
+    }
+
+    /** Begin the coordinated collapse animation; the screen closes after all outer pouches reach the buckle. */
+    private void beginClosing(String reason) {
+        if (closing) return;
+        closing = true;
+        closeReason = reason;
+        lastHoveredSlot = -2;
+        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "CLOSE_ANIMATION start reason=" + reason);
     }
 
     /** Called only after the server has accepted or rejected a radial deposit. */
@@ -106,7 +117,7 @@ public class RadialMenuScreen extends Screen {
                         : client.player.getInventory().getSelectedItem())
                         + " belt=" + describePouches(inventory));
         if (moved > 0) {
-            client.gui.setScreen(null);
+            beginClosing("deposit_success");
         } else {
             BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
                     "Radial deposit was rejected by the server; check pouch capacity and item restrictions.");
@@ -119,8 +130,7 @@ public class RadialMenuScreen extends Screen {
         if (UniversalUtilityBeltClient.RADIAL_MENU != null
                 && UniversalUtilityBeltClient.RADIAL_MENU.matches(event)) {
             BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "KEY_RELEASE matched radial binding; closing wheel");
-            logClose("radial_key_released");
-            Minecraft.getInstance().gui.setScreen(null);
+            beginClosing("radial_key_released");
             return true;
         }
         return super.keyReleased(event);
@@ -205,7 +215,7 @@ public class RadialMenuScreen extends Screen {
         // extra pouch (the first empty slot) is also shown as the drop target, so the wheel grows
         // by one pouch instead of revealing every empty slot.
         int dropSlot = -1;
-        if (canDeposit(carried)) {
+        if (!closing && canDeposit(carried)) {
             for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
                 ItemStack pouchCandidate = depositCandidateForSlot(client, i);
                 if (inventory.getItem(i).isEmpty() && !pouchCandidate.isEmpty()) {
@@ -218,7 +228,7 @@ public class RadialMenuScreen extends Screen {
         int[] rank = new int[8];
         int count = 0;
         for (int i = 0; i < 8; i++) {
-            want[i] = i < inventory.getContainerSize() && (!inventory.getItem(i).isEmpty() || i == dropSlot);
+            want[i] = !closing && i < inventory.getContainerSize() && (!inventory.getItem(i).isEmpty() || i == dropSlot);
             rank[i] = want[i] ? count++ : -1;
         }
 
@@ -323,6 +333,16 @@ public class RadialMenuScreen extends Screen {
         inventory.refreshFromOwner();
         ItemStack carried = depositCandidate(client);
         updateLayout(client, carried);
+        if (closing) {
+            boolean collapsed = true;
+            for (int i = 0; i < 8; i++) {
+                if (prog[i] > 0.001f) { collapsed = false; break; }
+            }
+            if (collapsed) {
+                client.gui.setScreen(null);
+                return;
+            }
+        }
         logHoverAndLayout(client);
 
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
@@ -368,6 +388,7 @@ public class RadialMenuScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (closing) return true;
         int mx = (int) event.x(), my = (int) event.y();
         int hitSlot = -1;
         for (int i = 0; i < 9; i++) {
@@ -418,7 +439,7 @@ public class RadialMenuScreen extends Screen {
                                     + " selectedHotbar=" + client.player.getInventory().getSelectedSlot()
                                     + " displaced=" + describeStack(client.player.getInventory().getSelectedItem()));
                     ClientPlayNetworking.send(new SwapBeltSlotPayload(i));
-                    this.onClose();
+                    beginClosing("permanent_swap");
                     return true;
                 }
                 // Right-click is the only manual radial action that creates a
@@ -436,7 +457,7 @@ public class RadialMenuScreen extends Screen {
                     activeStack = ItemStack.EMPTY;
                     Minecraft gameClient = Minecraft.getInstance();
                     activeHotbarSlot = gameClient.player == null ? -1 : gameClient.player.getInventory().getSelectedSlot();
-                    this.onClose();
+                    beginClosing("borrow");
                     return true;
                 }
                 if (i == activeSlot) {
@@ -448,7 +469,7 @@ public class RadialMenuScreen extends Screen {
                     activeHotbarSlot = -1;
                     activeStack = ItemStack.EMPTY;
                 }
-                this.onClose();
+                beginClosing("pouch_click");
                 return true;
             }
         }
