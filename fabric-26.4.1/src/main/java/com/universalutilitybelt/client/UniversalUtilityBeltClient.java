@@ -183,7 +183,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().player != null && context.client().gui.screen() == null)
-                        KeyMapping.click(context.client().options.keyPickItem.getKey());
+                        KeyMapping.click(InputConstants.Type.MOUSE.getOrCreate(2));
                 }));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
