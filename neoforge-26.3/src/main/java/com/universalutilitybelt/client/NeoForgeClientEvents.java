@@ -3,13 +3,15 @@ package com.universalutilitybelt.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.NeoForgeBeltMenu;
+import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
+import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -19,22 +21,25 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
     private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS;
     private static boolean powerEnabled = true;
+    private static final DependentDeferredRegister.MenuScreen SCREENS =
+            DependentDeferredRegister.createMenuScreens("universalutilitybelt");
 
     private NeoForgeClientEvents() {}
 
     public static void register(IEventBus modBus) {
-        modBus.addListener(NeoForgeClientEvents::registerScreens);
+        SCREENS.registerScreen(NeoForgeContent.BELT_MENU, NeoForgeBeltScreen::new);
+        SCREENS.register(modBus);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
@@ -50,10 +55,6 @@ public final class NeoForgeClientEvents {
         });
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(NeoForgeContent.BELT_MENU.get(), NeoForgeBeltScreen::new);
-    }
-
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
     public static boolean depositHeldKeyDown() { return DEPOSIT_HELD != null && DEPOSIT_HELD.consumeClick(); }
     public static boolean radialMenuKeyDown() { return RADIAL_MENU != null && RADIAL_MENU.consumeClick(); }
@@ -67,6 +68,14 @@ public final class NeoForgeClientEvents {
     public static void togglePower() { setPowerEnabled(!powerEnabled()); }
 
 
+    private static boolean canDepositCursorItem() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return false;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(client.player);
+        if (beltStack.isEmpty()) return false;
+        return new NeoForgeBeltInventory(beltStack).canAccept(client.player.containerMenu.getCarried());
+    }
+
     private static int beltButtonX(int screenWidth) { return (screenWidth - 176) / 2 + 77; }
     private static int beltButtonY(int screenHeight) { return (screenHeight - 166) / 2 + 42; }
 
@@ -76,7 +85,10 @@ public final class NeoForgeClientEvents {
         if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
         int x = beltButtonX(screen.width);
         int y = beltButtonY(screen.height);
-        event.addListener(Button.builder(Component.empty(), button -> NeoForgeClientNetwork.openBelt())
+        event.addListener(Button.builder(Component.empty(), button -> {
+                    if (canDepositCursorItem()) NeoForgeClientNetwork.depositCursorItem();
+                    else NeoForgeClientNetwork.openBelt();
+                })
                 .bounds(x, y, 18, 18)
                 .tooltip(Tooltip.create(Component.literal("Belt")))
                 .build());
@@ -87,8 +99,12 @@ public final class NeoForgeClientEvents {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
         Identifier sprite = Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/item/utility_belt_sprite.png");
-        event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, sprite, beltButtonX(screen.width) + 1,
+        event.getGuiGraphics().blit(GuiPipeline.TEXTURED, sprite, beltButtonX(screen.width) + 1,
                 beltButtonY(screen.height) + 1, 0, 0, 16, 16, 16, 16, 16, 16);
+        if (canDepositCursorItem()) {
+            event.getGuiGraphics().text(client.font, Component.literal("+"),
+                    beltButtonX(screen.width) + 12, beltButtonY(screen.height) + 1, 0xFFFF55, true);
+        }
     }
 
     private static void onAttackInput(InputEvent.InteractionKeyMappingTriggered event) {

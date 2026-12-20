@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 abstract class ItemEntityMixin {
     @Redirect(
             method = "playerTouch",
+            remap = false,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/player/Inventory;add(Lnet/minecraft/world/item/ItemStack;)Z"

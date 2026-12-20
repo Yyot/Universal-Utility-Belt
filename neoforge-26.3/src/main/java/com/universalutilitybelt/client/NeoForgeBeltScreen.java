@@ -2,7 +2,7 @@ package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -24,10 +24,10 @@ public final class NeoForgeBeltScreen extends AbstractContainerScreen<NeoForgeBe
         inventoryLabelY = 40;
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0,
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0,
                 imageWidth, 132, imageWidth, 132, 176, 132);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         graphics.text(font, title, leftPos + titleLabelX, topPos + titleLabelY, 0xFFFFFFFF, true);
         graphics.text(font, Component.translatable("container.inventory"),
                 leftPos + inventoryLabelX, topPos + inventoryLabelY, 0xFFFFFFFF, true);

@@ -240,8 +240,8 @@ public class BeltSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         Component title = Component.translatable("screen.universalutilitybelt.settings")
                 .withStyle(style -> style.withColor(HEADER_TEXT));
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);

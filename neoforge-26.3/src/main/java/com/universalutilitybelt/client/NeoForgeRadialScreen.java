@@ -5,7 +5,7 @@ import com.universalutilitybelt.NeoForgeContent;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.ChatFormatting;
@@ -60,7 +60,7 @@ public final class NeoForgeRadialScreen extends Screen {
         return Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/gui/" + name + ".png");
     }
     private static void draw(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, size, size, size, size, size, size);
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, size, size, size, size, size, size);
     }
     private static void tag(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
         graphics.fill(left, top, right, bottom, 0xB0301810);
@@ -128,8 +128,8 @@ public final class NeoForgeRadialScreen extends Screen {
         pointerY = mouseY;
     }
 
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         Minecraft client = Minecraft.getInstance();
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());

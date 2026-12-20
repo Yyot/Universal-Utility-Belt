@@ -29,14 +29,14 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "~26.3",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
     "java": ">=25",
-    "fabric-api": ">=0.169.4",
-    "trinkets_updated": ">=4.2.1"
+    "fabric-api": ">=0.169.5"
   },
   "suggests": {
     "cloth-config": "*",
-    "modmenu": "*"
+    "modmenu": "*",
+    "trinkets_updated": "*"
   }
 }
