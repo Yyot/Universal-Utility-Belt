@@ -13,7 +13,7 @@
       "centered": true
     }
   ],
-  "targets": [
+  "target": [
     "universalutilitybelt:utility_belt"
   ]
 }
