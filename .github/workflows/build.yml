@@ -356,7 +356,7 @@ jobs:
   # Publish a public prerelease only after every platform build and smoke test passes.
   publish-review-release:
     name: Publish Chrome-friendly GitHub Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/review-candidate/2026-12-19-baseline'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/stable-belt-identity-for-borrow-return'
     needs:
       - build
       - build-fabric-26-3
