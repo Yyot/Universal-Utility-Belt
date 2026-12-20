@@ -54,6 +54,10 @@ public final class NeoForgeClientEvents {
             if (Minecraft.getInstance().player != null && payload.slot() >= 0 && payload.slot() < 9)
                 Minecraft.getInstance().player.getInventory().setSelectedSlot(payload.slot());
         });
+        event.register(com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload.TYPE, (payload, context) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player != null && client.screen == null) client.options.keyPickItem.click();
+        });
     }
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
