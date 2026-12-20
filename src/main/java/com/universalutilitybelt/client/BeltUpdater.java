@@ -93,7 +93,7 @@ public final class BeltUpdater {
                     JsonObject release = releaseElement.getAsJsonObject();
                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
+                            .startsWith("review-")) continue;
                     if (!release.has("assets")) continue;
                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
                         JsonObject asset = assetElement.getAsJsonObject();
@@ -147,7 +147,7 @@ public final class BeltUpdater {
     }
 
     public static void downloadUpdate() {
-        if (downloading || checking || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
+        if (!updateReady || downloading || checking || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
         downloading = true;
         status = "Downloading";
         detail = "Downloading " + assetName;
