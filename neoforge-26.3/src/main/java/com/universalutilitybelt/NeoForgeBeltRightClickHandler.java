@@ -1,6 +1,7 @@
 package com.universalutilitybelt;
 
-import com.universalutilitybelt.compat.AccessoryCompat;
+import eu.pb4.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -97,9 +98,13 @@ public final class NeoForgeBeltRightClickHandler {
     }
 
     private static NeoForgeBeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
-        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
-        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-            return new NeoForgeBeltInventory(equipped);
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            TrinketInventory slot = attachment.getInventory("legs/belt");
+            if (slot != null && slot.getContainerSize() > 0
+                    && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+                return new NeoForgeBeltInventory(slot.getItem(0));
+        }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
