@@ -11,6 +11,28 @@ The six supported artifacts are built independently:
 | NeoForge | 26.4 | Inventory belt button | Yes | F9 |
 | NeoForge | 26.4.1 | Inventory belt button | Yes | Developer debug screen |
 
+## Borrowed-tool click protection
+
+The server-side `BorrowedToolBeltClickGuardMixin` is intentionally present in the
+Fabric 26.4 and 26.4.1 artifacts (the root and `fabric-26.4.1` source sets).
+Those targets include the `DepositOntoBeltPayload` cursor-to-belt interaction:
+when a tracked borrowed tool is carried over any belt slot, the guard cancels
+vanilla's independent menu-click transaction. This includes the issuing belt.
+The custom return request remains responsible for a successful return to the
+issuing belt; vanilla must not perform a second, independent deposit.
+
+This mixin is not copied into Fabric 26.3 or the NeoForge targets. Those targets
+use different deposit/return implementations rather than the modern Fabric
+cursor-to-belt menu interaction. NeoForge routes borrowed-tool returns through
+`NeoForgeBorrowedToolManager`, which validates the loan record before restoring
+the original belt slot and displaced hotbar stack. Applying the Fabric mixin
+to those targets without an equivalent menu-click path would be incorrect.
+
+The Fabric packaging smoke test requires the guard to be both registered and
+packaged whenever `DepositOntoBeltPayload` is present. NeoForge smoke tests
+also require its borrowed-tool manager class to be packaged. These checks
+verify packaging/configuration, not runtime click behavior.
+
 ## Updater behavior
 
 The updater checks the matching review-channel release and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
