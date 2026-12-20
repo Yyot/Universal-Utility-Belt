@@ -1,7 +1,6 @@
 package com.universalutilitybelt;
 
-import eu.pb4.trinkets.api.TrinketInventory;
-import eu.pb4.trinkets.api.TrinketsApi;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,13 +97,9 @@ public final class NeoForgeBeltRightClickHandler {
     }
 
     private static NeoForgeBeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0
-                    && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return new NeoForgeBeltInventory(slot.getItem(0));
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+            return new NeoForgeBeltInventory(equipped);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
@@ -149,20 +144,10 @@ public final class NeoForgeBeltRightClickHandler {
                 || state.is(Blocks.MYCELIUM));
     }
 
+    /** A held BlockItem owns right-click priority over automatic belt tools. */
     private static boolean shouldPreserveHeldBlockItem(ServerPlayer player, Level level,
                                                         BlockHitResult hit, ItemStack held) {
-        return held.getItem() instanceof BlockItem && canHeldBlockItemPlace(player, level, hit, held);
-    }
-
-    private static boolean canHeldBlockItemPlace(ServerPlayer player, Level level,
-                                                  BlockHitResult hit, ItemStack held) {
-        if (!(held.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(new UseOnContext(level, player, InteractionHand.MAIN_HAND, held, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos() : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
+        return held.getItem() instanceof BlockItem;
     }
 
     private static boolean isShearableTarget(Entity entity) {
