@@ -131,7 +131,8 @@ public final class BeltDeposit {
         if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
             ItemStack target = slot.getItem();
             if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) return 0;
-            return UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried) ? 1 : 0;
+            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried)) return 1;
+            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, carried)) return 0;
         }
 
         if (!slot.mayPickup(player)) return 0;
@@ -173,6 +174,10 @@ public final class BeltDeposit {
 
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return 0;
+        if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
+            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source, "store_from_slot")) return 1;
+            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, source)) return 0;
+        }
         int moved;
         if (takeWholeStack) {
             moved = deposit(beltOnCursor, () -> {}, source);
