@@ -117,11 +117,22 @@ public final class BeltDeposit {
     /** Server side of DepositOntoBeltPayload. */
     public static int handle(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
         AbstractContainerMenu menu = player.containerMenu;
-        if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
-        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
+        if (menu.containerId != containerId || !menu.stillValid(player)) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=menu_invalid requestedContainer={} actualContainer={} stillValid={}",
+                    containerId, menu.containerId, menu.stillValid(player));
+            return 0;
+        }
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=slot_index_out_of_range slot={} slotCount={}",
+                    slotIndex, menu.slots.size());
+            return 0;
+        }
         Slot slot = menu.slots.get(slotIndex);
         ItemStack carried = menu.getCarried();
-        if (carried.isEmpty()) return 0;
+        if (carried.isEmpty()) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=empty_cursor slot={}", slotIndex);
+            return 0;
+        }
 
         // Returning a tracked loan does not remove or take the clicked belt
         // from its slot. Handle this before mayPickup: accessory/equipment
@@ -131,6 +142,8 @@ public final class BeltDeposit {
         if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
             ItemStack target = slot.getItem();
             if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) {
+                UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=target_not_belt slot={} targetItem={} cursorItem={}",
+                        slotIndex, target.isEmpty() ? "empty" : target.getItem(), carried.getItem());
                 menu.broadcastChanges();
                 return 0;
             }
@@ -138,6 +151,10 @@ public final class BeltDeposit {
             // A failed loan return is not an ordinary deposit or vanilla swap.
             // Resend the authoritative cursor/slot state so client prediction
             // cannot leave the belt and borrowed tool exchanged.
+            UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] deposit_path result={} slot={} targetUuid={} cursorTrackingPresent={}",
+                    returned ? "SUCCESS" : "REJECTED", slotIndex,
+                    target.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA),
+                    UniversalUtilityBelt.isBorrowedToolStack(carried));
             if (!returned) menu.broadcastChanges();
             return returned ? 1 : 0;
         }
