@@ -130,8 +130,16 @@ public final class BeltDeposit {
         // active loan ID, and that the borrowed stack is still accessible.
         if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
             ItemStack target = slot.getItem();
-            if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) return 0;
-            return UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried) ? 1 : 0;
+            if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) {
+                menu.broadcastChanges();
+                return 0;
+            }
+            boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried);
+            // A failed loan return is not an ordinary deposit or vanilla swap.
+            // Resend the authoritative cursor/slot state so client prediction
+            // cannot leave the belt and borrowed tool exchanged.
+            if (!returned) menu.broadcastChanges();
+            return returned ? 1 : 0;
         }
 
         if (!slot.mayPickup(player)) return 0;
