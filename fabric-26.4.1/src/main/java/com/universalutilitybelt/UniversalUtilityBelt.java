@@ -522,6 +522,24 @@ public class UniversalUtilityBelt implements ModInitializer {
         return isBorrowedStack(stack);
     }
 
+    /**
+     * Return a borrowed tool only through the exact belt stack that issued it.
+     * The tracking ID, active loan record, belt identity, and player-accessible
+     * location are all checked again on the server before restoring the loan.
+     */
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        if (player == null || targetBelt == null || targetBelt.isEmpty()
+                || !(targetBelt.getItem() instanceof UtilityBeltItem)
+                || borrowedStack == null || borrowedStack.isEmpty()) return false;
+        ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
+        if (active == null || active.beltStack() != targetBelt
+                || !isStillCarried(player, targetBelt)
+                || !hasAccessibleTrackedStack(player, active.trackingId())) return false;
+
+        deactivateBeltItem(player, active);
+        return true;
+    }
+
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
         if (stack.isEmpty() || trackingId == null || trackingId.isEmpty()) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
