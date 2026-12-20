@@ -101,6 +101,18 @@ def main() -> None:
                 class_path = f"{mixin_package.replace('.', '/')}/{mixin_name}.class"
                 require(class_path in entries, f"Fabric mixin class {mixin_name} is packaged")
 
+            # The modern Fabric cursor-to-belt click path uses a server-side
+            # guard to cancel vanilla's competing menu transaction. Older
+            # targets use different deposit/return paths and do not ship this
+            # payload, so require the guard only when that interaction exists.
+            if "com/universalutilitybelt/network/DepositOntoBeltPayload.class" in entries:
+                guard_name = "BorrowedToolBeltClickGuardMixin"
+                guard_path = f"{mixin_package.replace('.', '/')}/{guard_name}.class"
+                require(guard_name in mixins.get("mixins", []),
+                        "Fabric cursor-to-belt interaction registers the borrowed-tool click guard")
+                require(guard_path in entries,
+                        "Fabric borrowed-tool click guard class is packaged")
+
             require(
                 "com/universalutilitybelt/client/screen/BeltScreen.class" in entries,
                 "Fabric belt inventory screen class is packaged",
