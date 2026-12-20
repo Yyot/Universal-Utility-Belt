@@ -424,7 +424,7 @@ jobs:
               checksum_files = list(folder.glob("*.sha256")) + list(folder.glob("SHA256SUMS"))
               if not checksum_files:
                   raise SystemExit(f"{artifact_name}: missing checksum file")
-              checksum_text = "\\n".join(p.read_text() for p in checksum_files)
+              checksum_text = "\n".join(p.read_text() for p in checksum_files)
               if digest not in checksum_text:
                   raise SystemExit(f"{artifact_name}: checksum mismatch")
               destination = target / jar.name
@@ -445,8 +445,8 @@ jobs:
               "builtAt": os.environ.get("BUILD_TIME") or "",
               "artifacts": entries
           }
-          (target / "latest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
-          (target / "SHA256SUMS").write_text("".join(f"{e['sha256']}  {e['fileName']}\\n" for e in entries))
+          (target / "latest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          (target / "SHA256SUMS").write_text("".join(f"{e['sha256']}  {e['fileName']}\n" for e in entries))
           print(json.dumps(manifest, indent=2))
           PY
 
