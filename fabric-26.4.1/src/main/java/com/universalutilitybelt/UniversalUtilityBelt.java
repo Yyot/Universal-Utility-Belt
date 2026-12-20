@@ -562,6 +562,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         return isBorrowedStack(stack);
     }
 
+    /** True when this tracked stack still belongs to a live or pending loan. */
+    public static boolean hasActiveBorrowedLoan(ServerPlayer player, ItemStack stack) {
+        return player != null && stack != null && !stack.isEmpty()
+                && findActiveSelection(player, stack) != null;
+    }
+
     /**
      * Remove stale borrow metadata only when the server has no active or
      * pending loan record for that exact tracking ID. A valid loan is never
