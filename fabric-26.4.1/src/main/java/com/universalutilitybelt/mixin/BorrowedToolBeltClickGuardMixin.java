@@ -36,7 +36,7 @@ public abstract class BorrowedToolBeltClickGuardMixin {
         UniversalUtilityBelt.LOGGER.warn(
                 "[Belt/ReturnDiag] BLOCKED vanilla_menu_click reason=active_borrowed_tool_on_wrong_transaction slot={} trackingPresent={} targetBelt={}",
                 slotId, UniversalUtilityBelt.isBorrowedToolStack(carried),
-                UniversalUtilityBelt.describeBeltIdentityForDiagnostics(menu.slots.get(slotId).getItem()));
+                menu.slots.get(slotId).getItem().getItem());
         ci.cancel();
     }
 }
