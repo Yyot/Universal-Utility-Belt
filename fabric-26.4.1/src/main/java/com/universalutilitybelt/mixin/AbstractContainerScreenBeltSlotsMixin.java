@@ -2,14 +2,11 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import com.universalutilitybelt.client.BeltScreenInputGuard;
-import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.ClickType;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.inventory.ClickType;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Mixin;
