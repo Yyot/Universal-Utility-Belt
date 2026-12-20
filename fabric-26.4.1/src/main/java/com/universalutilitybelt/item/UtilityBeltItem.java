@@ -132,9 +132,11 @@ public class UtilityBeltItem extends Item {
             // consumes the click; the server validates the original belt and
             // completes the existing loan-return transaction.
             if (player instanceof ServerPlayer serverPlayer) {
-                boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source);
-                UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] native_handler result={} target={} source={}",
-                        returned ? "SUCCESS" : "REJECTED", self.getItem(), source.getItem());
+                boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source, "native_item_handler");
+                UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] native_handler result={} target={} targetUuid={} source={} trackingPresent={}",
+                        returned ? "SUCCESS" : "REJECTED", self.getItem(),
+                        UniversalUtilityBelt.describeBeltIdentityForDiagnostics(self), source.getItem(),
+                        UniversalUtilityBelt.isBorrowedToolStack(source));
             }
             return true;
         }
