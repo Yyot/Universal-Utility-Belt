@@ -175,7 +175,7 @@ public final class BeltDeposit {
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return 0;
         if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
-            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source, "store_from_slot")) return 1;
+            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source)) return 1;
             if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, source)) return 0;
         }
         int moved;
