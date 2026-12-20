@@ -419,10 +419,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          release_tag="review-feature-in-game-mod-updater-current-${GITHUB_RUN_NUMBER}"
+          release_tag="${GITHUB_REF_NAME//\//-}-${GITHUB_RUN_NUMBER}"
           gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Universal Utility Belt feature/in-game-mod-updater-current review build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated review build from branch feature/in-game-mod-updater-current, commit ${GITHUB_SHA}. This is a prerelease, not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS." \
+            --title "Universal Utility Belt ${GITHUB_REF_NAME} build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated prerelease from branch ${GITHUB_REF_NAME}, commit ${GITHUB_SHA}. This is not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS. Only releases tagged from the review branch are eligible for the in-game review updater." \
             --prerelease \
             --target "$GITHUB_SHA"
