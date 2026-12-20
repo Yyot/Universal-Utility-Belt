@@ -4,16 +4,15 @@ import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -25,9 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AbstractContainerScreenBeltSlotsMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
-            SlotWidget slotWidget, int slotId, int button, ContainerInput clickType, CallbackInfo ci) {
+            Slot slot, int button, int slotAction, @Coerce Object clickType, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
-        Slot slot = slotWidget == null ? null : slotWidget.slot();
         if (player != null && player.isCreative()) {
             boolean beltOnCursor = !player.containerMenu.getCarried().isEmpty()
                     && player.containerMenu.getCarried().getItem() instanceof UtilityBeltItem;
