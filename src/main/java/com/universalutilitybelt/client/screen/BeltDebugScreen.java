@@ -5,6 +5,7 @@ import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltDebugHud;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
+import com.universalutilitybelt.client.screen.BeltUpdaterScreen;
 import com.universalutilitybelt.client.InventoryDebugTracker;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltInventory;
@@ -134,11 +135,12 @@ public final class BeltDebugScreen extends Screen {
 
         int buttonY = top + 44;
         int gap = 5;
-        int buttonW = (max - gap * 3) / 4;
+        int buttonW = (max - gap * 4) / 5;
         drawButton(g, x, buttonY, buttonW, "Filter: " + filterLabel(), 0xFF51514B);
         drawButton(g, x + buttonW + gap, buttonY, buttonW, paused ? "Resume" : "Pause", paused ? 0xFF725A2A : 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Logs", 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear Logs", 0xFF613B38);
+        drawButton(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Updater", 0xFF315B42);
 
         Minecraft client = Minecraft.getInstance();
         Runtime runtime = Runtime.getRuntime();
@@ -357,12 +359,14 @@ public final class BeltDebugScreen extends Screen {
         if (event.isLeftMouse() && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
             int x = panelLeft() + 12;
             int max = panelWidth() - 24;
-            int gap = 5, buttonW = (max - gap * 3) / 4;
+            int gap = 5, buttonW = (max - gap * 4) / 5;
             int relativeX = (int) event.x() - x;
             if (relativeX >= 0 && relativeX < buttonW) cycleFilter(1);
             else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) togglePause();
             else if (relativeX >= (buttonW + gap) * 2 && relativeX < (buttonW + gap) * 3) copyLogs();
-            else if (relativeX >= (buttonW + gap) * 3 && relativeX <= max) clearLogs();
+            else if (relativeX >= (buttonW + gap) * 3 && relativeX < (buttonW + gap) * 4) clearLogs();
+            else if (relativeX >= (buttonW + gap) * 4 && relativeX <= max)
+                Minecraft.getInstance().gui.setScreen(new BeltUpdaterScreen(this));
             else return super.mouseClicked(event, doubleClick);
             return true;
         }
