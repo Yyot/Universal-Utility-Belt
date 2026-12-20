@@ -834,7 +834,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(targetSlot));
         player.getInventory().setChanged();
         ensureBeltIdentity(location.stack());
-        active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
+        active.put(targetSlot, new ActiveBeltSelection(location.stack().copy(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
         saveSelections(player);
         player.containerMenu.broadcastChanges();
     }
