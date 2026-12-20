@@ -46,7 +46,7 @@ public class BeltSettingsScreen extends Screen {
         return Component.literal("⏻").withStyle(style ->
                 style.withColor(BeltClientConfig.beltEnabled() ? ON_TEXT : OFF_TEXT));
     }
-    private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", BeltClientConfig.beltToolUse()); }
+    private Component toolUseLabel() { return stateLabel("Right-Click Tools", BeltClientConfig.beltToolUse()); }
     private Component spyglassLabel() { return stateLabel("Spyglass", BeltClientConfig.spyglass()); }
     private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", BeltClientConfig.protectGrowingCrops()); }
     private Component permanentToolLabel() { return stateLabel("Permanent Tool", BeltClientConfig.permanentToolSlotEnabled()); }
