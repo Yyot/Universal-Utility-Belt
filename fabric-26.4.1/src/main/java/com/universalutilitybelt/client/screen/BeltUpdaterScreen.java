@@ -98,7 +98,7 @@ public final class BeltUpdaterScreen extends Screen {
             }
         } catch (Exception e) {
             // Keep the updater screen open so the user can read the failure state.
-            BeltUpdaterFailure.set(e.getMessage());
+            BeltUpdater.reportError(e.getMessage());
         }
         return true;
     }
@@ -111,15 +111,4 @@ public final class BeltUpdaterScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    /** Holds restart errors without hiding the updater screen. */
-    private static final class BeltUpdaterFailure {
-        private static void set(String message) {
-            BeltUpdaterError.set(message == null ? "Restart failed." : message);
-        }
-    }
-
-    private static final class BeltUpdaterError {
-        private static volatile String message = "";
-        private static void set(String value) { message = value; }
-    }
 }
