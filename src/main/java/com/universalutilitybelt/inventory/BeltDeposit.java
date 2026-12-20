@@ -121,15 +121,20 @@ public final class BeltDeposit {
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
         Slot slot = menu.slots.get(slotIndex);
         ItemStack carried = menu.getCarried();
-        if (carried.isEmpty() || !slot.mayPickup(player)) return 0;
+        if (carried.isEmpty()) return 0;
 
-        // A tracked borrowed cursor stack is returned through its active loan
-        // record, never through ordinary pouch insertion. The helper verifies
-        // that this slot contains the exact belt that issued the loan.
+        // Returning a tracked loan does not remove or take the clicked belt
+        // from its slot. Handle this before mayPickup: accessory/equipment
+        // slots can reject pickup even though they are valid return targets.
+        // The server helper independently verifies the original belt identity,
+        // active loan ID, and that the borrowed stack is still accessible.
         if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
-            if (!(slot.getItem().getItem() instanceof UtilityBeltItem)) return 0;
-            return UniversalUtilityBelt.tryReturnBorrowedTool(player, slot.getItem(), carried) ? 1 : 0;
+            ItemStack target = slot.getItem();
+            if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) return 0;
+            return UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried) ? 1 : 0;
         }
+
+        if (!slot.mayPickup(player)) return 0;
 
         int moved;
         if (takeWholeStack) {
