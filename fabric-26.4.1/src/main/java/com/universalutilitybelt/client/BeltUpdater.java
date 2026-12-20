@@ -115,12 +115,24 @@ public final class BeltUpdater {
                 assetDigest = selectedAsset.has("digest") && !selectedAsset.get("digest").isJsonNull()
                         ? selectedAsset.get("digest").getAsString() : "";
                 availableVersion = selectedTag;
-                updateReady = true;
-                status = "Update available";
-                detail = assetName + (assetDigest.isBlank()
-                        ? " • no release digest published; download will be refused."
-                        : " • SHA-256 digest available.");
-                if (assetDigest.isBlank()) updateReady = false;
+                if (assetDigest.isBlank()) {
+                    updateReady = false;
+                    status = "Cannot verify update";
+                    detail = assetName + " has no published SHA-256 digest; download is disabled.";
+                } else {
+                    Path currentJar = locateInstalledJar(FabricLoader.getInstance().getGameDir().resolve("mods"));
+                    String expectedDigest = assetDigest.substring(assetDigest.indexOf(':') + 1)
+                            .toLowerCase(Locale.ROOT);
+                    if (currentJar != null && sha256(Files.readAllBytes(currentJar)).equals(expectedDigest)) {
+                        updateReady = false;
+                        status = "Up to date";
+                        detail = "The installed JAR already matches " + selectedTag + ".";
+                    } else {
+                        updateReady = true;
+                        status = "Update available";
+                        detail = assetName + " • SHA-256 digest available.";
+                    }
+                }
             } catch (Exception e) {
                 status = "Check failed";
                 detail = safeMessage(e);
@@ -153,7 +165,7 @@ public final class BeltUpdater {
 
                 byte[] bytes = response.body();
                 String expected = assetDigest.substring(assetDigest.indexOf(':') + 1).toLowerCase(Locale.ROOT);
-                String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+                String actual = sha256(bytes);
                 if (!actual.equals(expected)) throw new IOException("SHA-256 verification failed. The downloaded file was discarded.");
 
                 Path stage = modsDir.resolve("universalutilitybelt.update.jar");
@@ -172,6 +184,15 @@ public final class BeltUpdater {
                 downloading = false;
             }
         });
+    }
+
+    public static void reportError(String message) {
+        status = "Action failed";
+        detail = message == null || message.isBlank() ? "Unknown error." : message;
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
 
     private static Path locateInstalledJar(Path modsDir) throws IOException {
