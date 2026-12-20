@@ -14,6 +14,7 @@ import com.universalutilitybelt.NeoForgeSelectBeltSlotPayload;
 import com.universalutilitybelt.NeoForgeSwapInventoryToolPayload;
 import com.universalutilitybelt.NeoForgeSwapHotbarToolPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedItemPayload;
+import com.universalutilitybelt.NeoForgeRecoverCachedForPickPayload;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Client-only outbound packet sender; kept separate from common server handlers. */
