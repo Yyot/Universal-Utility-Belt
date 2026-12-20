@@ -123,6 +123,14 @@ public final class BeltDeposit {
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty() || !slot.mayPickup(player)) return 0;
 
+        // A tracked borrowed cursor stack is returned through its active loan
+        // record, never through ordinary pouch insertion. The helper verifies
+        // that this slot contains the exact belt that issued the loan.
+        if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
+            if (!(slot.getItem().getItem() instanceof UtilityBeltItem)) return 0;
+            return UniversalUtilityBelt.tryReturnBorrowedTool(player, slot.getItem(), carried) ? 1 : 0;
+        }
+
         int moved;
         if (takeWholeStack) {
             moved = deposit(slot.getItem(), slot::setChanged, carried);
