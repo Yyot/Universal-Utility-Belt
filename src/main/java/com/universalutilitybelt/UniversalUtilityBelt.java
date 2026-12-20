@@ -273,6 +273,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
             if (trackingId.equals(candidate.trackingId())) return candidate;
         }
+        // A loan remains valid while its issuing belt is temporarily outside
+        // the player's inventory. Pending loans must still identify the item
+        // so another belt cannot accept it as an ordinary tool.
+        for (ActiveBeltSelection candidate : PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
         return null;
     }
 
@@ -823,6 +829,30 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static void deactivateBeltItem(ServerPlayer player, ActiveBeltSelection active) {
         var inventory = player.getInventory();
+        // If the issuing belt is no longer carried, do not finish the loan by
+        // stripping the marker and turning the borrowed tool into an ordinary
+        // item. Keep its tracking ID in the pending map so every other belt
+        // continues to reject it until the original belt is recovered.
+        if (findCarriedBelt(player, beltIdentity(active.beltStack())) == null) {
+            Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+            if (selections != null && selections.get(active.hotbarSlot()) != null
+                    && selections.get(active.hotbarSlot()).trackingId().equals(active.trackingId())) {
+                selections.remove(active.hotbarSlot());
+                if (selections.isEmpty()) ACTIVE_BELT_SELECTIONS.remove(player.getUUID());
+            }
+            restoreCachedStack(player, active.hotbarSlot(), active.previousStack().copy());
+            ActiveBeltSelection pendingReturn = new ActiveBeltSelection(
+                    active.beltStack(), active.beltSlot(), active.hotbarSlot(),
+                    active.borrowedItem(), ItemStack.EMPTY,
+                    active.automaticToolSelection(), active.trackingId());
+            PENDING_BORROWED_RETURNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>())
+                    .put(active.trackingId(), pendingReturn);
+            saveSelections(player);
+            LOGGER.warn("[Belt/ReturnDiag] PRESERVED pending loan trackingId={} reason=issuing_belt_not_carried",
+                    active.trackingId());
+            return;
+        }
+
         // Locate the borrowed stack by its unique identity, not its former hotbar
         // index. If it is in a chest or another inaccessible container, preserve
         // the complete loan record instead of discarding its cached displaced item.

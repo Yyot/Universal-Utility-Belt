@@ -23,9 +23,8 @@ import java.net.http.HttpResponse;
 
 /** Checks and stages SHA-256 verified NeoForge builds without replacing a live JAR. */
 public final class NeoForgeBeltUpdater {
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
-    private static final String ASSET_PREFIX = "UniversalUtilityBelt-NeoForge-";
+    private static final String MANIFEST_URL =
+            "https://raw.githubusercontent.com/Yyot/Universal-Utility-Belt/review-downloads/latest.json";
     private static final Path MODRINTH_EXECUTABLE = Path.of(
             "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App\\Modrinth App.exe");
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
@@ -63,60 +62,58 @@ public final class NeoForgeBeltUpdater {
         if (checking || downloading) return;
         checking = true;
         status = "Checking";
-        detail = "Looking for a NeoForge " + SharedConstants.getCurrentVersion().name() + " release.";
+        detail = "Looking for the newest verified NeoForge build on the review download channel.";
         WORKER.execute(() -> {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
                 installedJar = locateInstalledJar(modsDir);
                 installedVersion = installedJar == null ? "not found" : installedJar.getFileName().toString();
-                String expectedPrefix = ASSET_PREFIX + mcVersion + "__";
 
-                HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_API))
-                        .header("Accept", "application/vnd.github+json")
+                HttpRequest request = HttpRequest.newBuilder(URI.create(MANIFEST_URL))
                         .header("User-Agent", "UniversalUtilityBelt-NeoForge-Updater")
                         .GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200)
-                    throw new IOException("GitHub returned HTTP " + response.statusCode());
+                    throw new IOException("Review manifest returned HTTP " + response.statusCode());
 
-                JsonArray releases = JsonParser.parseString(response.body()).getAsJsonArray();
-                JsonObject selectedAsset = null;
-                String selectedTag = null;
-                for (JsonElement releaseElement : releases) {
-                    JsonObject release = releaseElement.getAsJsonObject();
-                    if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
-                    if (!release.has("assets")) continue;
-                    for (JsonElement assetElement : release.getAsJsonArray("assets")) {
-                        JsonObject asset = assetElement.getAsJsonObject();
-                        String name = asset.get("name").getAsString();
-                        if (name.startsWith(expectedPrefix) && name.endsWith(".jar")) {
-                            selectedAsset = asset;
-                            selectedTag = release.get("tag_name").getAsString();
-                            break;
-                        }
+                JsonObject manifest = JsonParser.parseString(response.body()).getAsJsonObject();
+                if (!manifest.has("schemaVersion") || manifest.get("schemaVersion").getAsInt() != 1)
+                    throw new IOException("The review download manifest has an unsupported schema.");
+                if (!manifest.has("channel") || !"review".equals(manifest.get("channel").getAsString()))
+                    throw new IOException("The download manifest is not the review channel.");
+
+                JsonArray artifacts = manifest.getAsJsonArray("artifacts");
+                JsonObject selected = null;
+                for (JsonElement element : artifacts) {
+                    JsonObject candidate = element.getAsJsonObject();
+                    if ("neoforge".equals(candidate.get("loader").getAsString())
+                            && mcVersion.equals(candidate.get("minecraftVersion").getAsString())) {
+                        selected = candidate;
+                        break;
                     }
-                    if (selectedAsset != null) break;
                 }
-                if (selectedAsset == null) {
+                if (selected == null) {
                     availableVersion = "none";
                     updateReady = false;
                     status = "No compatible build";
-                    detail = "No NeoForge " + mcVersion + " JAR was found in the latest 30 releases.";
+                    detail = "No NeoForge " + mcVersion + " JAR is listed in the latest review build.";
                     return;
                 }
 
-                assetName = selectedAsset.get("name").getAsString();
-                assetUrl = selectedAsset.get("browser_download_url").getAsString();
-                assetDigest = selectedAsset.has("digest") && !selectedAsset.get("digest").isJsonNull()
-                        ? selectedAsset.get("digest").getAsString() : "";
-                availableVersion = selectedTag;
-                if (assetDigest.isBlank()) {
-                    updateReady = false;
-                    status = "Cannot verify update";
-                    detail = assetName + " has no published SHA-256 digest; download is disabled.";
-                    return;
-                }
+                String fileName = selected.get("fileName").getAsString();
+                String relativePath = selected.get("path").getAsString();
+                String digest = selected.get("sha256").getAsString().toLowerCase(Locale.ROOT);
+                if (!fileName.matches("[A-Za-z0-9._-]+")
+                        || !relativePath.equals(fileName)
+                        || !digest.matches("[0-9a-f]{64}"))
+                    throw new IOException("The review manifest contains an invalid artifact entry.");
+
+                assetName = fileName;
+                assetUrl = "https://raw.githubusercontent.com/Yyot/Universal-Utility-Belt/review-downloads/"
+                        + relativePath;
+                assetDigest = "sha256:" + digest;
+                availableVersion = "review-" + manifest.get("buildNumber").getAsString();
 
                 if (installedJar == null) {
                     updateReady = false;
@@ -124,15 +121,14 @@ public final class NeoForgeBeltUpdater {
                     detail = "Could not identify the NeoForge mod JAR in this profile's mods folder.";
                     return;
                 }
-                String expected = digestValue(assetDigest);
-                if (sha256(Files.readAllBytes(installedJar)).equals(expected)) {
+                if (sha256(Files.readAllBytes(installedJar)).equals(digest)) {
                     updateReady = false;
                     status = "Up to date";
-                    detail = "The installed JAR already matches " + selectedTag + ".";
+                    detail = "The installed JAR already matches review build " + manifest.get("buildNumber").getAsString() + ".";
                 } else {
                     updateReady = true;
                     status = "Update available";
-                    detail = assetName + " • published SHA-256 digest available.";
+                    detail = assetName + " • SHA-256 verified against the rolling review manifest.";
                 }
             } catch (Exception e) {
                 status = "Check failed";
