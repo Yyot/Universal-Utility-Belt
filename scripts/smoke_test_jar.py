@@ -109,6 +109,40 @@ def main() -> None:
                 "com/universalutilitybelt/client/screen/RadialMenuScreen.class" in entries,
                 "Fabric radial screen class is packaged",
             )
+            require(
+                "com/universalutilitybelt/network/DepositCursorItemPayload.class" in entries,
+                "Fabric cursor-stack deposit payload is packaged",
+            )
+            require(
+                "com/universalutilitybelt/network/RecoverCachedForPickPayload.class" in entries,
+                "Fabric Pick Block recovery request is packaged",
+            )
+            require(
+                "com/universalutilitybelt/network/RecoverCachedForPickResultPayload.class" in entries,
+                "Fabric Pick Block recovery response is packaged",
+            )
+            require(
+                "com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.class" in entries,
+                "Fabric cache-safe middle-click mixin is packaged",
+            )
+            require(
+                "MouseHandlerPickBlockMixin" in mixins.get("client", []),
+                "Fabric Pick Block mixin is client-only",
+            )
+            require(
+                "com/universalutilitybelt/client/BeltUpdater.class" in entries,
+                "Fabric in-game updater is packaged",
+            )
+            require(
+                "com/universalutilitybelt/client/screen/BeltUpdaterScreen.class" in entries,
+                "Fabric updater screen is packaged",
+            )
+            updater_bytes = archive.read("com/universalutilitybelt/client/BeltUpdater.class")
+            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
+                    "Fabric updater is scoped to the review build channel")
+            require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
+                    "Fabric updater contains no machine-specific Modrinth path or profile ID")
+
         else:
             metadata_path = "META-INF/neoforge.mods.toml"
             require(metadata_path in entries, "contains NeoForge mod metadata")
@@ -130,6 +164,24 @@ def main() -> None:
             ]
             for path in neo_classes:
                 require(path in entries, f"packages {path}")
+            neo_features = [
+                "com/universalutilitybelt/NeoForgeDepositCursorItemPayload.class",
+                "com/universalutilitybelt/NeoForgeRecoverCachedForPickPayload.class",
+                "com/universalutilitybelt/NeoForgeRecoverCachedForPickResultPayload.class",
+                "com/universalutilitybelt/client/NeoForgeBeltUpdater.class",
+                "com/universalutilitybelt/client/NeoForgeBeltUpdaterScreen.class",
+                "com/universalutilitybelt/client/NeoForgeClientEvents.class",
+                "com/universalutilitybelt/client/NeoForgeClientNetwork.class",
+                "com/universalutilitybelt/NeoForgeNetwork.class",
+            ]
+            for path in neo_features:
+                require(path in entries, f"packages feature parity class {path}")
+            updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
+            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
+                    "NeoForge updater is scoped to the review build channel")
+            require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
+                    "NeoForge updater contains no machine-specific Modrinth path or profile ID")
+
 
     print(f"SMOKE TEST PASSED: {jar_path.name}")
 
