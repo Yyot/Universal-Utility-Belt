@@ -1,5 +1,10 @@
 name: Build Universal Utility Belt
 
+# Keep only the newest build for each branch; branches remain independent.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
   pull_request:
