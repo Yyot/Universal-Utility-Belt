@@ -1,0 +1,178 @@
+From 36ab169eade5e3b2b4c0a968db456132717becb0 Mon Sep 17 00:00:00 2001
+From: claude <claude@example.invalid>
+Date: Sun, 20 Dec 2026 23:55:32 +0000
+Subject: [PATCH] Fix Pick Block mixin syntax and unify review updater channel
+ across all targets
+
+---
+ FEATURE_PARITY.md                                             | 2 +-
+ .../java/com/universalutilitybelt/client/BeltUpdater.java     | 2 +-
+ .../mixin/MouseHandlerPickBlockMixin.java                     | 3 ++-
+ .../java/com/universalutilitybelt/client/BeltUpdater.java     | 2 +-
+ .../mixin/MouseHandlerPickBlockMixin.java                     | 3 ++-
+ .../com/universalutilitybelt/client/NeoForgeBeltUpdater.java  | 2 +-
+ .../com/universalutilitybelt/client/NeoForgeBeltUpdater.java  | 2 +-
+ .../com/universalutilitybelt/client/NeoForgeBeltUpdater.java  | 2 +-
+ scripts/smoke_test_jar.py                                     | 4 ++--
+ .../java/com/universalutilitybelt/client/BeltUpdater.java     | 2 +-
+ .../mixin/MouseHandlerPickBlockMixin.java                     | 3 ++-
+ 11 files changed, 15 insertions(+), 12 deletions(-)
+
+diff --git a/FEATURE_PARITY.md b/FEATURE_PARITY.md
+index 89d746e..ef682c7 100644
+--- a/FEATURE_PARITY.md
++++ b/FEATURE_PARITY.md
+@@ -35,7 +35,7 @@ verify packaging/configuration, not runtime click behavior.
+ 
+ ## Updater behavior
+ 
+-The updater checks the matching review-channel release and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
++The updater checks the matching review-channel release (tags of the form `review-<run number>`, published only from the `review` branch; other branches publish under `<branch>-<run number>` and are ignored) and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
+ 
+ The **Open Mods Folder** action is deliberately launcher-neutral. It does not assume a particular Modrinth installation, profile ID, or Windows username. Close Minecraft, then rename the staged `universalutilitybelt.update` file to a `.jar` filename (or use it to replace the existing mod JAR) before relaunching. The staged file deliberately has no `.jar` extension, so Fabric and NeoForge cannot discover it as a second mod while the game is running. The running JAR is never overwritten.
+ 
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index dd50faf..70a8484 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -93,7 +93,7 @@ public final class BeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index e136aca..686c346 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -21,7 +21,8 @@ abstract class MouseHandlerPickBlockMixin {
+     private void universalutilitybelt$restoreCacheBeforePickBlock(
+             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
+         Minecraft client = Minecraft.getInstance();
+-        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null\n                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
++                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index dd50faf..70a8484 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -93,7 +93,7 @@ public final class BeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index e136aca..686c346 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -21,7 +21,8 @@ abstract class MouseHandlerPickBlockMixin {
+     private void universalutilitybelt$restoreCacheBeforePickBlock(
+             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
+         Minecraft client = Minecraft.getInstance();
+-        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null\n                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
++                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index f1adc66..0f018c6 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -88,7 +88,7 @@ public final class NeoForgeBeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index 12e2b88..2259a2c 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -88,7 +88,7 @@ public final class NeoForgeBeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index 4e719ea..48dee5f 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -88,7 +88,7 @@ public final class NeoForgeBeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/scripts/smoke_test_jar.py b/scripts/smoke_test_jar.py
+index d470ca8..9217fe3 100644
+--- a/scripts/smoke_test_jar.py
++++ b/scripts/smoke_test_jar.py
+@@ -150,7 +150,7 @@ def main() -> None:
+                 "Fabric updater screen is packaged",
+             )
+             updater_bytes = archive.read("com/universalutilitybelt/client/BeltUpdater.class")
+-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
++            require(b"review-[0-9]+" in updater_bytes,
+                     "Fabric updater is scoped to the review build channel")
+             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
+                     "Fabric updater stages outside the loader-scanned .jar extension")
+@@ -194,7 +194,7 @@ def main() -> None:
+             for path in neo_features:
+                 require(path in entries, f"packages feature parity class {path}")
+             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
+-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
++            require(b"review-[0-9]+" in updater_bytes,
+                     "NeoForge updater is scoped to the review build channel")
+             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
+                     "NeoForge updater stages outside the loader-scanned .jar extension")
+diff --git a/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index 3b98fee..681e111 100644
+--- a/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -93,7 +93,7 @@ public final class BeltUpdater {
+                     JsonObject release = releaseElement.getAsJsonObject();
+                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
+-                            .startsWith("review-")) continue;
++                            .matches("review-[0-9]+")) continue;
+                     if (!release.has("assets")) continue;
+                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                         JsonObject asset = assetElement.getAsJsonObject();
+diff --git a/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index e136aca..686c346 100644
+--- a/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -21,7 +21,8 @@ abstract class MouseHandlerPickBlockMixin {
+     private void universalutilitybelt$restoreCacheBeforePickBlock(
+             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
+         Minecraft client = Minecraft.getInstance();
+-        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null\n                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
++                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+-- 
+2.43.0
+
