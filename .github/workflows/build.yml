@@ -407,6 +407,8 @@ jobs:
           if len(found) != 6 or set(found) != set(expected):
               raise SystemExit(f"Expected exactly six known build artifacts; found: {found}")
           for child in target.iterdir():
+              if child.name == ".git":
+                  continue
               if child.is_dir(): shutil.rmtree(child)
               else: child.unlink()
           entries = []
