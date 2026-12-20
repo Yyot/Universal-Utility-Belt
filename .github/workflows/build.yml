@@ -421,3 +421,117 @@ jobs:
             --notes "Automated review build from commit ${GITHUB_SHA}. This is a prerelease, not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS." \
             --prerelease \
             --target "$GITHUB_SHA"
+
+
+  # Publish rolling, public review downloads only after all six build jobs pass.
+  # This intentionally updates a dedicated branch instead of creating GitHub Releases.
+  publish-review-download-branch:
+    name: Publish rolling review downloads
+    if: github.event_name == 'push' && github.ref == 'refs/heads/review'
+    needs:
+      - build
+      - build-fabric-26-3
+      - build-fabric-26-4-1
+      - build-neoforge-26-3
+      - build-neoforge-26-4
+      - build-neoforge-26-4-1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download all verified build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: UniversalUtilityBelt-*
+          path: artifacts
+
+      - name: Check out rolling download branch
+        uses: actions/checkout@v5
+        with:
+          ref: review-downloads
+          path: download-branch
+          persist-credentials: true
+
+      - name: Prepare JARs and latest manifest
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_SHA: ${{ github.sha }}
+          BUILD_TIME: ${{ github.event.head_commit.timestamp }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, sys
+          artifacts = pathlib.Path("artifacts")
+          target = pathlib.Path("download-branch")
+          expected = {
+              "UniversalUtilityBelt-Fabric-26.4": ("fabric", "26.4"),
+              "UniversalUtilityBelt-Fabric-26.3": ("fabric", "26.3"),
+              "UniversalUtilityBelt-Fabric-26.4.1": ("fabric", "26.4.1"),
+              "UniversalUtilityBelt-NeoForge-26.3": ("neoforge", "26.3"),
+              "UniversalUtilityBelt-NeoForge-26.4": ("neoforge", "26.4"),
+              "UniversalUtilityBelt-NeoForge-26.4.1": ("neoforge", "26.4.1"),
+          }
+          found = sorted(p.name for p in artifacts.glob("UniversalUtilityBelt-*") if p.is_dir())
+          if len(found) != 6 or set(found) != set(expected):
+              raise SystemExit(f"Expected exactly six known build artifacts; found: {found}")
+          for child in target.iterdir():
+              if child.is_dir(): shutil.rmtree(child)
+              else: child.unlink()
+          entries = []
+          for artifact_name, (loader, mc_version) in expected.items():
+              folder = artifacts / artifact_name
+              jars = [p for p in folder.glob("*.jar") if not p.name.endswith(("-sources.jar", "-javadoc.jar"))]
+              if len(jars) != 1:
+                  raise SystemExit(f"{artifact_name}: expected one runtime JAR, found {len(jars)}")
+              jar = jars[0]
+              data = jar.read_bytes()
+              digest = hashlib.sha256(data).hexdigest()
+              # Verify the artifact's own checksum before publishing it.
+              checksum_files = list(folder.glob("*.sha256")) + list(folder.glob("SHA256SUMS"))
+              if not checksum_files:
+                  raise SystemExit(f"{artifact_name}: missing checksum file")
+              checksum_text = "\\n".join(p.read_text() for p in checksum_files)
+              if digest not in checksum_text:
+                  raise SystemExit(f"{artifact_name}: checksum mismatch")
+              destination = target / jar.name
+              destination.write_bytes(data)
+              entries.append({
+                  "loader": loader,
+                  "minecraftVersion": mc_version,
+                  "fileName": jar.name,
+                  "path": jar.name,
+                  "sha256": digest,
+                  "size": len(data)
+              })
+          manifest = {
+              "schemaVersion": 1,
+              "channel": "review",
+              "buildNumber": int(os.environ["BUILD_NUMBER"]),
+              "commit": os.environ["BUILD_SHA"],
+              "builtAt": os.environ.get("BUILD_TIME") or "",
+              "artifacts": entries
+          }
+          (target / "latest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+          (target / "SHA256SUMS").write_text("".join(f"{e['sha256']}  {e['fileName']}\\n" for e in entries))
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Commit rolling download update
+        working-directory: download-branch
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Rolling download branch already contains this build."
+            exit 0
+          fi
+          git commit -m "Publish review build ${BUILD_NUMBER} (${BUILD_SHA:0:7})"
+          git push origin HEAD:review-downloads
