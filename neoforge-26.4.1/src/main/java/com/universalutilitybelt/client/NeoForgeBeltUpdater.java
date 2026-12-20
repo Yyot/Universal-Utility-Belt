@@ -193,18 +193,16 @@ public final class NeoForgeBeltUpdater {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return stagedJar != null && Files.isRegularFile(stagedJar);
+        return stagedJar != null && installedJar != null
+                && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
 
-    /** Opens this instance's mods folder; install the verified staged JAR after closing Minecraft. */
+    /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
     public static void restartThroughModrinth() throws IOException {
         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
-        Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
-        if (!java.awt.Desktop.isDesktopSupported())
-            throw new IOException("This environment cannot open the mods folder automatically.");
-        java.awt.Desktop.getDesktop().open(modsDir.toFile());
-        status = "Update staged";
-        detail = "Close Minecraft, replace the old NeoForge mod JAR with universalutilitybelt.update, then relaunch.";
+        ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar);
+        status = "Restarting";
+        detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
     }
 
     public static void reportError(String message) {
