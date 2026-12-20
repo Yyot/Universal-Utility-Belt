@@ -632,6 +632,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         return true;
     }
 
+    /** Short belt UUID for correlated client/server return diagnostics. */
+    public static String describeBeltIdentityForDiagnostics(ItemStack belt) {
+        return shortDiagnosticId(beltIdentity(belt));
+    }
+
     private static String shortDiagnosticId(String value) {
         if (value == null || value.isEmpty()) return "<missing>";
         return value.length() <= 8 ? value : value.substring(0, 8);
