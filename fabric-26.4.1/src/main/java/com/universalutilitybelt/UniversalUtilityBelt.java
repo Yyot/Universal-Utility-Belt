@@ -273,6 +273,13 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
             if (trackingId.equals(candidate.trackingId())) return candidate;
         }
+        // Unequipping or moving the issuing belt can transition a loan into the
+        // pending map while its borrowed stack remains accessible. A manual
+        // return must resolve that same loan instead of treating its tracking
+        // marker as an orphan and allowing a normal inventory swap.
+        for (ActiveBeltSelection candidate : PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
         return null;
     }
 
