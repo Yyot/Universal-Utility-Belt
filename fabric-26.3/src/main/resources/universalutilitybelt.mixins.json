@@ -6,7 +6,9 @@
   "mixins": [
     "ItemEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "MouseHandlerPickBlockMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
