@@ -7,6 +7,7 @@
     "ItemEntityMixin",
     "AbstractContainerMenuAddSlotInvoker",
     "AbstractContainerMenuCreativeBeltClickMixin",
+    "BorrowedToolBeltClickGuardMixin",
     "InventoryMenuBeltSlotsMixin",
     "CraftingResultSlotBeltUpgradeMixin"
   ],
