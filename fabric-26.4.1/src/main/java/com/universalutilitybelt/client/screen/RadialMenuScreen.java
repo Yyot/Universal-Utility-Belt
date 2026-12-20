@@ -216,12 +216,20 @@ public class RadialMenuScreen extends Screen {
         // by one pouch instead of revealing every empty slot.
         int dropSlot = -1;
         if (!closing && canDeposit(carried)) {
+            // Fill the eight outer pouches first. The ninth pouch is the buckle
+            // hub and becomes the deposit target only after every outer pouch
+            // is occupied (or otherwise unavailable for this stack).
             for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
                 ItemStack pouchCandidate = depositCandidateForSlot(client, i);
                 if (inventory.getItem(i).isEmpty() && !pouchCandidate.isEmpty()) {
                     dropSlot = i;
                     break;
                 }
+            }
+            if (dropSlot < 0 && inventory.getContainerSize() > 8
+                    && inventory.getItem(8).isEmpty()
+                    && !depositCandidateForSlot(client, 8).isEmpty()) {
+                dropSlot = 8;
             }
         }
         boolean[] want = new boolean[8];
@@ -414,8 +422,8 @@ public class RadialMenuScreen extends Screen {
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 Minecraft client = Minecraft.getInstance();
                 ItemStack carried = depositCandidateForSlot(client, i);
-                if (event.button() == 1 && i < 8 && !carried.isEmpty()
-                        && canDepositIntoSlot(i, carried)) {
+                if (event.button() == 1 && !carried.isEmpty()
+                        && inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
