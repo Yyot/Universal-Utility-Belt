@@ -189,6 +189,7 @@ def main() -> None:
                 "com/universalutilitybelt/client/NeoForgeClientEvents.class",
                 "com/universalutilitybelt/client/NeoForgeClientNetwork.class",
                 "com/universalutilitybelt/NeoForgeNetwork.class",
+                "com/universalutilitybelt/NeoForgeBorrowedToolManager.class",
             ]
             for path in neo_features:
                 require(path in entries, f"packages feature parity class {path}")
