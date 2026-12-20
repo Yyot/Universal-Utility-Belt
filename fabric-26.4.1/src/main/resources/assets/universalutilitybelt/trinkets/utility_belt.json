@@ -14,7 +14,6 @@
     }
   ],
   "targets": [
-    "universalutilitybelt:utility_belt",
     "universalutilitybelt:worn_utility_belt"
   ]
 }
