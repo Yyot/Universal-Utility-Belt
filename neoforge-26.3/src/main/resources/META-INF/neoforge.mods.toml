@@ -4,27 +4,27 @@ license="MIT"
 
 [[mods]]
 modId="universalutilitybelt"
-version="0.1.0-alpha-neoforge.26.4.1"
+version="0.1.0-alpha-neoforge.26.3"
 displayName="Universal Utility Belt (Alpha)"
 description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.'''
 
 [[dependencies.universalutilitybelt]]
 modId="neoforge"
 type="required"
-versionRange="[26.4.1.0-beta,)"
+versionRange="[26.3.0.119,)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.universalutilitybelt]]
 modId="minecraft"
 type="required"
-versionRange="[26.4.1,26.4.2)"
+versionRange="[26.3,26.4)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.universalutilitybelt]]
 modId="trinkets_updated"
 type="optional"
-versionRange="[4.3.1,)"
+versionRange="[4.2.1,)"
 ordering="AFTER"
 side="BOTH"
