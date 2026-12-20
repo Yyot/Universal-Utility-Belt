@@ -147,7 +147,12 @@ public final class BeltDeposit {
                 menu.broadcastChanges();
                 return 0;
             }
-            boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried);
+            String path = "deposit_payload slot=" + slotIndex + " slotClass=" + slot.getClass().getName();
+            UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] deposit_attempt slot={} slotClass={} targetItem={} targetUuid={} cursorItem={} trackingPresent={}",
+                    slotIndex, slot.getClass().getName(), target.getItem(),
+                    UniversalUtilityBelt.describeBeltIdentityForDiagnostics(target), carried.getItem(),
+                    UniversalUtilityBelt.isBorrowedToolStack(carried));
+            boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried, path);
             // A failed loan return is not an ordinary deposit or vanilla swap.
             // Resend the authoritative cursor/slot state so client prediction
             // cannot leave the belt and borrowed tool exchanged.
