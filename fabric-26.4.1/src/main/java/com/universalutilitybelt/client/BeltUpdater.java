@@ -251,9 +251,9 @@ public final class BeltUpdater {
         Path launcher = FabricLoader.getInstance().getGameDir()
                 .resolve("universalutilitybelt-update-restart.vbs");
         String escapedHelper = helper.toAbsolutePath().toString().replace("\"", "\"\"");
-        String vbs = "Set shell = CreateObject(\"WScript.Shell\")\\r\\n"
+        String vbs = "Set shell = CreateObject(\"WScript.Shell\")\r\n"
                 + "shell.Run \"cmd.exe /d /c \" & Chr(34) & Chr(34) & \""
-                + escapedHelper + "\" & Chr(34) & Chr(34), 0, False\\r\\n";
+                + escapedHelper + "\" & Chr(34) & Chr(34), 0, False\r\n";
         Files.writeString(launcher, vbs);
         new ProcessBuilder("wscript.exe", "//B", "//NoLogo", launcher.toAbsolutePath().toString())
                 .directory(FabricLoader.getInstance().getGameDir().toFile())
