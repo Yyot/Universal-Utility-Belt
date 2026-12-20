@@ -28,6 +28,7 @@ public final class NeoForgeClientNetwork {
     public static void swapInventoryTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapInventoryToolPayload(slot)); }
     public static void swapHotbarTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapHotbarToolPayload(slot)); }
     public static void recoverCached() { ClientPacketDistributor.sendToServer(new NeoForgeRecoverCachedItemPayload()); }
+    public static void recoverCachedBeforePickBlock() { ClientPacketDistributor.sendToServer(new NeoForgeRecoverCachedForPickPayload()); }
     public static void toggleBeltSlot(int slot, boolean wholeStack) { toggleBeltSlot(slot, wholeStack, false); }
     public static void toggleBeltSlot(int slot, boolean wholeStack, boolean automatic) {
         ClientPacketDistributor.sendToServer(new NeoForgeToggleBeltSlotPayload(slot, wholeStack, automatic));
