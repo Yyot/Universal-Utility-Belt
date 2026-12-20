@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="universalutilitybelt"
-version="0.1.0-alpha-neoforge.26.4.1"
+version="0.1.0-alpha-neoforge.26.4"
 displayName="Universal Utility Belt (Alpha)"
 description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.'''
 
