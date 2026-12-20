@@ -11,7 +11,7 @@ import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -99,7 +99,7 @@ public final class NeoForgeClientEvents {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
         Identifier sprite = Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/item/utility_belt_sprite.png");
-        event.getGuiGraphics().blit(GuiPipeline.TEXTURED, sprite, beltButtonX(screen.width) + 1,
+        event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, sprite, beltButtonX(screen.width) + 1,
                 beltButtonY(screen.height) + 1, 0, 0, 16, 16, 16, 16, 16, 16);
         if (canDepositCursorItem()) {
             event.getGuiGraphics().text(client.font, Component.literal("+"),
