@@ -476,8 +476,8 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (active != null) {
             for (Map.Entry<Integer, ActiveBeltSelection> entry : new java.util.ArrayList<>(active.entrySet())) {
                 ActiveBeltSelection selection = entry.getValue();
-                if (selection.beltStack() != oldBelt) continue;
-                active.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt, selection.beltSlot(),
+                if (!beltIdentity(selection.beltStack()).equals(beltIdentity(oldBelt))) continue;
+                active.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt.copy(), selection.beltSlot(),
                         selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
                         selection.automaticToolSelection(), selection.trackingId()));
                 changed = true;
@@ -487,8 +487,8 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (pending != null) {
             for (Map.Entry<String, ActiveBeltSelection> entry : new java.util.ArrayList<>(pending.entrySet())) {
                 ActiveBeltSelection selection = entry.getValue();
-                if (selection.beltStack() != oldBelt) continue;
-                pending.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt, selection.beltSlot(),
+                if (!beltIdentity(selection.beltStack()).equals(beltIdentity(oldBelt))) continue;
+                pending.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt.copy(), selection.beltSlot(),
                         selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
                         selection.automaticToolSelection(), selection.trackingId()));
                 changed = true;
@@ -1129,7 +1129,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.getInventory().setSelectedSlot(targetSlot);
         ServerPlayNetworking.send(player, new com.universalutilitybelt.network.SelectHotbarSlotPayload(targetSlot));
         player.getInventory().setChanged();
-        active.put(targetSlot, new ActiveBeltSelection(location.stack(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
+        active.put(targetSlot, new ActiveBeltSelection(location.stack().copy(), slot, targetSlot, heldUtility.getItem(), previous, automaticToolSelection, trackingId));
         saveSelections(player);
         player.containerMenu.broadcastChanges();
     }
