@@ -11,14 +11,14 @@ description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt.
 [[dependencies.universalutilitybelt]]
 modId="neoforge"
 type="required"
-versionRange="[26.4.1.0-beta,)"
+versionRange="[26.4.0.34-beta,)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.universalutilitybelt]]
 modId="minecraft"
 type="required"
-versionRange="[26.4.1,26.4.2)"
+versionRange="[26.4,26.5)"
 ordering="NONE"
 side="BOTH"
 
