@@ -2,7 +2,7 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.client.ScreenVisualDebugTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -23,9 +23,9 @@ public abstract class GuiGraphicsExtractorScreenTraceMixin {
                 "fill", x0, y0, x1 - x0, y1 - y0, "color=#" + Integer.toHexString(color));
     }
 
-    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
+    @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
             at = @At("HEAD"), remap = false)
-    private void universalutilitybelt$traceSprite(GuiPipeline pipeline, Identifier texture,
+    private void universalutilitybelt$traceSprite(RenderPipeline pipeline, Identifier texture,
                                                     int x, int y, int width, int height, CallbackInfo ci) {
         ScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
                 "sprite", x, y, width, height, texture.toString());
