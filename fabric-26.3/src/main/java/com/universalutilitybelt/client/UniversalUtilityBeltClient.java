@@ -32,14 +32,14 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -138,7 +138,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         Registry.register(
-                BuiltInClientRegistries.MENU_SCREEN,
+                net.minecraft.core.registries.BuiltInRegistries.MENU,
                 Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"),
                 (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
         );
