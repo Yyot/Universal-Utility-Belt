@@ -5,7 +5,6 @@ import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.BeltDebugHud;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
-import com.universalutilitybelt.client.BeltLogExporter;
 import com.universalutilitybelt.client.InventoryDebugTracker;
 import com.universalutilitybelt.client.screen.BeltUpdaterScreen;
 import com.universalutilitybelt.compat.AccessoryCompat;
@@ -136,14 +135,13 @@ public final class BeltDebugScreen extends Screen {
 
         int buttonY = top + 44;
         int gap = 5;
-        int buttonW = (max - gap * 6) / 7;
+        int buttonW = (max - gap * 5) / 6;
         drawButton(g, x, buttonY, buttonW, "Filter: " + filterLabel(), 0xFF51514B);
         drawButton(g, x + buttonW + gap, buttonY, buttonW, paused ? "Resume" : "Pause", paused ? 0xFF725A2A : 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Logs", 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear Logs", 0xFF613B38);
-        drawButton(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Export Logs", 0xFF315B42);
-        drawButton(g, x + (buttonW + gap) * 5, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
-        drawButton(g, x + (buttonW + gap) * 6, buttonY, buttonW, "Updater", 0xFF315B42);
+        drawButton(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
+        drawButton(g, x + (buttonW + gap) * 5, buttonY, buttonW, "Updater", 0xFF315B42);
 
         Minecraft client = Minecraft.getInstance();
         Runtime runtime = Runtime.getRuntime();
@@ -367,19 +365,6 @@ public final class BeltDebugScreen extends Screen {
         }
     }
 
-    private void exportLogs() {
-        try {
-            java.nio.file.Path archive = BeltLogExporter.export();
-            Minecraft.getInstance().keyboardHandler.setClipboard(archive.toString());
-            new ProcessBuilder("explorer.exe", "/select,", archive.toString()).start();
-            BeltDebugLog.add(BeltDebugLog.Level.SUCCESS, "Debug",
-                    "Diagnostic ZIP created locally; its path was copied to the clipboard.");
-        } catch (Exception e) {
-            BeltDebugLog.add(BeltDebugLog.Level.ERROR, "Debug",
-                    "Could not export diagnostic logs: " + e.getMessage());
-        }
-    }
-
     private void clearLogs() {
         BeltDebugLog.clear();
         pausedEntries = List.of();
@@ -392,17 +377,15 @@ public final class BeltDebugScreen extends Screen {
         if (event.isLeftMouse() && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
             int x = panelLeft() + 12;
             int max = panelWidth() - 24;
-            int gap = 5, buttonW = (max - gap * 6) / 7;
+            int gap = 5, buttonW = (max - gap * 5) / 6;
             int relativeX = (int) event.x() - x;
             if (relativeX >= 0 && relativeX < buttonW) cycleFilter(1);
             else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) togglePause();
             else if (relativeX >= (buttonW + gap) * 2 && relativeX < (buttonW + gap) * 3) copyLogs();
             else if (relativeX >= (buttonW + gap) * 3 && relativeX < (buttonW + gap) * 4) clearLogs();
             else if (relativeX >= (buttonW + gap) * 4 && relativeX < (buttonW + gap) * 5)
-                exportLogs();
-            else if (relativeX >= (buttonW + gap) * 5 && relativeX < (buttonW + gap) * 6)
                 copyServerLog();
-            else if (relativeX >= (buttonW + gap) * 6 && relativeX <= max)
+            else if (relativeX >= (buttonW + gap) * 5 && relativeX <= max)
                 Minecraft.getInstance().gui.setScreen(new BeltUpdaterScreen(this));
             else return super.mouseClicked(event, doubleClick);
             return true;
