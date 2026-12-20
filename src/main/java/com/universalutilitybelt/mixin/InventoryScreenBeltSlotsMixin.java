@@ -89,7 +89,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
         boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
                 .universalutilitybelt$recipeBookComponent().isVisible();
 
-        int left = recipeBookOpen ? leftPos + 178 : leftPos - 23;
+        int left = recipeBookOpen ? leftPos + 177 : leftPos - 23;
         int right = left + 22;
         int top = topPos - 1;
         int bottom = topPos + 3 + (activeSlots - 1) * 18 + 20;
