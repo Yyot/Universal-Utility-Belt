@@ -19,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
@@ -36,6 +37,7 @@ public final class BeltUpdater {
         return thread;
     });
     private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
@@ -51,10 +53,6 @@ public final class BeltUpdater {
     private static volatile String assetName;
     private static volatile String assetUrl;
     private static volatile String assetDigest;
-    private static final Path MODRINTH_EXECUTABLE = Path.of(
-            "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App\\Modrinth App.exe");
-    private static final String MODRINTH_INSTANCE_URI =
-            "modrinth://launch/instance/local:184cab6d-e997-4c7b-9f37-9bbbe1c80d7d";
 
     private BeltUpdater() {}
 
@@ -82,6 +80,7 @@ public final class BeltUpdater {
                 HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_API))
                         .header("Accept", "application/vnd.github+json")
                         .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .timeout(Duration.ofSeconds(30))
                         .GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200)
@@ -162,6 +161,7 @@ public final class BeltUpdater {
 
                 HttpRequest request = HttpRequest.newBuilder(URI.create(assetUrl))
                         .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .timeout(Duration.ofSeconds(30))
                         .GET().build();
                 HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 if (response.statusCode() != 200)
@@ -172,14 +172,13 @@ public final class BeltUpdater {
                 String actual = sha256(bytes);
                 if (!actual.equals(expected)) throw new IOException("SHA-256 verification failed. The downloaded file was discarded.");
 
-                Path stage = modsDir.resolve("universalutilitybelt.update.jar");
+                Path stage = modsDir.resolve("universalutilitybelt.update");
                 Files.write(stage, bytes);
                 installedJar = current;
                 stagedJar = stage;
                 updateReady = true;
                 status = "Downloaded and verified";
                 detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
-                detectModrinthLaunch(gameDir);
             } catch (Exception e) {
                 status = "Download failed";
                 detail = safeMessage(e);
@@ -216,55 +215,19 @@ public final class BeltUpdater {
         }
     }
 
-    private static void detectModrinthLaunch(Path gameDir) {
-        // Exact launcher executable and instance URI are configured above.
-    }
-
     public static boolean canRestartThroughModrinth() {
-        return updateReady && stagedJar != null && installedJar != null
-                && Files.isRegularFile(MODRINTH_EXECUTABLE);
+        return updateReady && stagedJar != null && Files.isRegularFile(stagedJar);
     }
 
-    /**
-     * Starts a detached Windows helper. It waits for Minecraft to exit, backs up
-     * the current JAR, installs the verified staged JAR, then asks Modrinth to
-     * launch the same profile again.
-     */
+    /** Opens the active instance's mods folder; install the verified staged JAR after closing Minecraft. */
     public static void restartThroughModrinth() throws IOException {
-        if (!canRestartThroughModrinth()) throw new IOException(
-                "The configured Modrinth App.exe was not found. The update remains staged.");
-        long pid = ProcessHandle.current().pid();
-        Path helper = FabricLoader.getInstance().getGameDir().resolve("universalutilitybelt-update-restart.cmd");
-        Path backup = installedJar.resolveSibling(installedJar.getFileName() + ".bak");
-        String script = "@echo off\r\n"
-                + ":wait_for_game\r\n"
-                + "tasklist /FI \"PID eq " + pid + "\" /NH | findstr /C:\"" + pid + "\" >nul\r\n"
-                + "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_game)\r\n"
-                + "copy /Y \"" + installedJar + "\" \"" + backup + "\" >nul\r\n"
-                + "move /Y \"" + stagedJar + "\" \"" + installedJar + "\" >nul\r\n"
-                + "if errorlevel 1 (start \"\" explorer.exe \"" + gameDir() + "\" & exit /b 1)\r\n"
-                + "start \"\" \"" + MODRINTH_EXECUTABLE + "\" \"" + MODRINTH_INSTANCE_URI + "\"\r\n"
-                + "del \"%~f0\"\r\n";
-        Files.writeString(helper, script);
-
-        // Launch the restart helper through Windows Script Host with a hidden
-        // window. Starting cmd.exe directly exposed its console and could also
-        // misquote paths containing spaces (Modrinth profile directories do).
-        Path launcher = FabricLoader.getInstance().getGameDir()
-                .resolve("universalutilitybelt-update-restart.vbs");
-        String escapedHelper = helper.toAbsolutePath().toString().replace("\"", "\"\"");
-        String vbs = "Set shell = CreateObject(\"WScript.Shell\")\r\n"
-                + "shell.Run \"cmd.exe /d /c \" & Chr(34) & Chr(34) & \""
-                + escapedHelper + "\" & Chr(34) & Chr(34), 0, False\r\n";
-        Files.writeString(launcher, vbs);
-        new ProcessBuilder("wscript.exe", "//B", "//NoLogo", launcher.toAbsolutePath().toString())
-                .directory(FabricLoader.getInstance().getGameDir().toFile())
-                .start();
-        net.minecraft.client.Minecraft.getInstance().stop();
-    }
-
-    private static String gameDir() {
-        return FabricLoader.getInstance().getGameDir().toAbsolutePath().toString();
+        if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+        Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
+        if (!java.awt.Desktop.isDesktopSupported())
+            throw new IOException("This environment cannot open the mods folder automatically.");
+        java.awt.Desktop.getDesktop().open(modsDir.toFile());
+        status = "Update staged";
+        detail = "Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
     }
 
     private static String safeMessage(Exception e) {

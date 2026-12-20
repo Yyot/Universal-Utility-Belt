@@ -5,6 +5,7 @@ import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.NeoForgeBeltMenu;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
+import com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
@@ -30,7 +31,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, RETURN_BORROWED_TOOL, OPEN_SETTINGS;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER;
     private static boolean powerEnabled = true;
     private static final DependentDeferredRegister.MenuScreen SCREENS =
             DependentDeferredRegister.createMenuScreens("universalutilitybelt");
@@ -42,8 +43,10 @@ public final class NeoForgeClientEvents {
         SCREENS.register(modBus);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
+        modBus.addListener(NeoForgeClientEvents::registerPickResultHandler);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
+        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onMouseButtonPre);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenInit);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenRender);
     }
@@ -55,6 +58,14 @@ public final class NeoForgeClientEvents {
         });
     }
 
+    private static void registerPickResultHandler(RegisterClientPayloadHandlersEvent event) {
+        event.register(NeoForgeRecoverCachedForPickResultPayload.TYPE, (payload, context) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.player != null && client.gui.screen() == null)
+                KeyMapping.click(client.options.keyPickItem.getKey());
+        });
+    }
+
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
     public static boolean depositHeldKeyDown() { return DEPOSIT_HELD != null && DEPOSIT_HELD.consumeClick(); }
     public static boolean radialMenuKeyDown() { return RADIAL_MENU != null && RADIAL_MENU.consumeClick(); }
@@ -63,6 +74,8 @@ public final class NeoForgeClientEvents {
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean returnBorrowedToolKeyDown() { return RETURN_BORROWED_TOOL != null && RETURN_BORROWED_TOOL.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
+    public static boolean openUpdaterKeyDown() { return OPEN_UPDATER != null && OPEN_UPDATER.consumeClick(); }
+    public static void openUpdater() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(null)); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
@@ -108,6 +121,14 @@ public final class NeoForgeClientEvents {
         }
     }
 
+    private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gui.screen() != null) return;
+        event.setCanceled(true);
+        NeoForgeClientNetwork.recoverCachedBeforePickBlock();
+    }
+
     private static void onAttackInput(InputEvent.InteractionKeyMappingTriggered event) {
         if (!event.isAttack() || !NeoForgeClientConfig.protectGrowingCrops()) return;
         Minecraft client = Minecraft.getInstance();
@@ -138,6 +159,7 @@ public final class NeoForgeClientEvents {
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         RETURN_BORROWED_TOOL = new KeyMapping("key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
+        OPEN_UPDATER = new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
@@ -145,5 +167,6 @@ public final class NeoForgeClientEvents {
         event.register(RECOVER_BORROWED);
         event.register(RETURN_BORROWED_TOOL);
         event.register(OPEN_SETTINGS);
+        event.register(OPEN_UPDATER);
     }
 }
