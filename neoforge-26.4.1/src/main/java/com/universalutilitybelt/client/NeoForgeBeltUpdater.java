@@ -26,8 +26,6 @@ public final class NeoForgeBeltUpdater {
     private static final String RELEASES_API =
             "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
     private static final String ASSET_PREFIX = "UniversalUtilityBelt-NeoForge-";
-    private static final Path MODRINTH_EXECUTABLE = Path.of(
-            "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App\\Modrinth App.exe");
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "UniversalUtilityBelt-NeoForge-Updater");
         thread.setDaemon(true);
@@ -191,46 +189,18 @@ public final class NeoForgeBeltUpdater {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return stagedJar != null && installedJar != null && Files.isRegularFile(stagedJar)
-                && Files.isRegularFile(installedJar) && Files.isRegularFile(MODRINTH_EXECUTABLE)
-                && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        return stagedJar != null && Files.isRegularFile(stagedJar);
     }
 
-    /** Installs the staged JAR after the game exits, then opens Modrinth App. */
+    /** Opens this instance's mods folder; install the verified staged JAR after closing Minecraft. */
     public static void restartThroughModrinth() throws IOException {
-        if (!canRestartThroughModrinth()) throw new IOException(
-                "A verified update, installed JAR, and Modrinth App installation are required.");
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        Path helper = gameDir.resolve("universalutilitybelt-neoforge-update-restart.cmd");
-        Path launcher = gameDir.resolve("universalutilitybelt-neoforge-update-restart.vbs");
-        long pid = ProcessHandle.current().pid();
-        String script = "@echo off\r\n"
-                + "setlocal\r\n"
-                + ":wait_for_game\r\n"
-                + "tasklist /FI \"PID eq " + pid + "\" | find \"" + pid + "\" >nul\r\n"
-                + "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_game)\r\n"
-                + "move /Y \"" + installedJar.toAbsolutePath() + "\" \"" + installedJar.toAbsolutePath() + ".bak\" >nul\r\n"
-                + "if errorlevel 1 goto failed\r\n"
-                + "move /Y \"" + stagedJar.toAbsolutePath() + "\" \"" + installedJar.toAbsolutePath() + "\" >nul\r\n"
-                + "if errorlevel 1 goto failed\r\n"
-                + "start \"\" \"" + MODRINTH_EXECUTABLE + "\"\r\n"
-                + "exit /b 0\r\n"
-                + ":failed\r\n"
-                + "if exist \"" + installedJar.toAbsolutePath() + ".bak\" if not exist \"" + installedJar.toAbsolutePath()
-                + "\" move /Y \"" + installedJar.toAbsolutePath() + ".bak\" \"" + installedJar.toAbsolutePath() + "\" >nul\r\n"
-                + "start \"\" explorer.exe \"" + gameDir.toAbsolutePath() + "\"\r\n"
-                + "exit /b 1\r\n";
-        Files.writeString(helper, script);
-        String escapedHelper = helper.toAbsolutePath().toString().replace("\"", "\"\"");
-        String vbs = "Set shell = CreateObject(\"WScript.Shell\")\r\n"
-                + "shell.Run \"cmd.exe /d /c \" & Chr(34) & Chr(34) & \"" + escapedHelper
-                + "\" & Chr(34) & Chr(34), 0, False\r\n";
-        Files.writeString(launcher, vbs);
-        new ProcessBuilder("wscript.exe", "//B", "//NoLogo", launcher.toAbsolutePath().toString())
-                .directory(gameDir.toFile()).start();
-        NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Updater",
-                "Minecraft is closing so the verified NeoForge JAR can be installed.");
-        Minecraft.getInstance().stop();
+        if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+        Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
+        if (!java.awt.Desktop.isDesktopSupported())
+            throw new IOException("This environment cannot open the mods folder automatically.");
+        java.awt.Desktop.getDesktop().open(modsDir.toFile());
+        status = "Update staged";
+        detail = "Close Minecraft, replace the old NeoForge mod JAR with universalutilitybelt.update.jar, then relaunch.";
     }
 
     public static void reportError(String message) {
