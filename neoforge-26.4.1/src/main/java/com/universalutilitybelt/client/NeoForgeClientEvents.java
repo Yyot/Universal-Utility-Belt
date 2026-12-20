@@ -56,7 +56,7 @@ public final class NeoForgeClientEvents {
         });
         event.register(com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload.TYPE, (payload, context) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player != null && client.screen == null) client.options.keyPickItem.click();
+            if (client.player != null && client.gui.screen() == null) KeyMapping.click(client.options.keyPickItem.getKey());
         });
     }
 
@@ -116,7 +116,7 @@ public final class NeoForgeClientEvents {
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.screen != null) return;
+        if (client.player == null || client.gui.screen() != null) return;
         event.setCanceled(true);
         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
     }
