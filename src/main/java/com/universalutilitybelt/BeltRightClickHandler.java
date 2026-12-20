@@ -154,8 +154,8 @@ public final class BeltRightClickHandler {
             // try to use a separate copy from the belt instead (breaking native
             // interactions such as hoe tilling).
             if (isRelevantBlockTool(heldStack, level, hit, player)) return InteractionResult.PASS;
-            // Normal block placement wins over belt hoeing. CropBlock items
-            // remain special so seeds aimed at untilled soil can borrow the hoe.
+            // A held BlockItem owns right-click priority, including crop/seed items.
+            // Automatic belt tools must not pre-empt a placement attempt.
             if (shouldPreserveHeldBlockItem(player, level, hit, heldStack)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit, player);
