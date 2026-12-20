@@ -69,7 +69,7 @@ public final class ModrinthRestartHelper {
                             Where-Object { $_.DisplayName -like '*Modrinth*' } |
                             Select-Object -First 1
                         if ($entry -and $entry.DisplayIcon) {
-                            $candidate = ([string]$entry.DisplayIcon -replace ',\d+$','').Trim('"')
+                            $candidate = ([string]$entry.DisplayIcon -replace ',[0-9]+$','').Trim('"')
                             if (Test-Path -LiteralPath $candidate -PathType Leaf) {
                                 $launcher = $candidate
                                 break
