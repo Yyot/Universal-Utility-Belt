@@ -74,9 +74,38 @@ public final class NeoForgeNetwork {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) returnBorrowedOnExit(player);
     }
 
+    private static void depositCursorItem(ServerPlayer player) {
+        ItemStack carried = player.containerMenu.getCarried();
+        if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
+            ItemStack existing = belt.getItem(slot);
+            if (!existing.isEmpty()) {
+                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
+                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount());
+                if (moved <= 0) continue;
+                existing.grow(moved);
+                belt.setChanged();
+            } else if (belt.canPlaceItem(slot, carried)) {
+                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+                ItemStack inserted = carried.copy();
+                inserted.setCount(moved);
+                belt.setItem(slot, inserted);
+                carried.shrink(moved);
+            }
+        }
+        player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC);
+        registrar.playToServer(NeoForgeDepositCursorItemPayload.TYPE, NeoForgeDepositCursorItemPayload.CODEC,
+                (payload, context) -> { if (context.player() instanceof ServerPlayer player) depositCursorItem(player); });
         registrar.playToClient(NeoForgeRecoverCachedForPickResultPayload.TYPE, NeoForgeRecoverCachedForPickResultPayload.CODEC);
         registrar.playToServer(NeoForgeOpenBeltPayload.TYPE, NeoForgeOpenBeltPayload.CODEC,
                 (payload, context) -> {

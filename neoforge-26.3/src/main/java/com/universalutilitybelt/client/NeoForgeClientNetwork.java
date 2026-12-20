@@ -14,6 +14,7 @@ import com.universalutilitybelt.NeoForgeSwapInventoryToolPayload;
 import com.universalutilitybelt.NeoForgeSwapHotbarToolPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedItemPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedForPickPayload;
+import com.universalutilitybelt.NeoForgeDepositCursorItemPayload;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Client-only outbound packet sender; kept separate from common server handlers. */
@@ -21,6 +22,7 @@ public final class NeoForgeClientNetwork {
     private NeoForgeClientNetwork() {}
     public static void openBelt() { ClientPacketDistributor.sendToServer(new NeoForgeOpenBeltPayload()); }
     public static void depositHeld() { ClientPacketDistributor.sendToServer(new NeoForgeDepositHeldPayload()); }
+    public static void depositCursorItem() { ClientPacketDistributor.sendToServer(new NeoForgeDepositCursorItemPayload()); }
     public static void depositToBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeDepositToBeltSlotPayload(slot)); }
     public static void selectBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSelectBeltSlotPayload(slot)); }
     public static void swapInventoryTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapInventoryToolPayload(slot)); }

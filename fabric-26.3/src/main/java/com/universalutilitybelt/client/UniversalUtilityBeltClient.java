@@ -12,6 +12,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -228,7 +229,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }
             }
             while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
-            while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
+            while (DEPOSIT_HELD.consumeClick()) {
+                if (client.options.keyShift.isDown()) ClientPlayNetworking.send(new DepositCursorItemPayload());
+                else ClientPlayNetworking.send(new DepositHeldItemPayload());
+            }
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (RETURN_BORROWED_TOOL.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));

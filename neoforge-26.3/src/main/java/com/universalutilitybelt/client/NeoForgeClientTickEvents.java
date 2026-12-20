@@ -45,7 +45,10 @@ public final class NeoForgeClientTickEvents {
         }
         if (NeoForgeClientEvents.recoverBorrowedKeyDown()) NeoForgeClientNetwork.forceReturnBorrowed();
         if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
-        if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();
+        if (NeoForgeClientEvents.depositHeldKeyDown()) {
+            if (Minecraft.getInstance().options.keyShift.isDown()) NeoForgeClientNetwork.depositCursorItem();
+            else NeoForgeClientNetwork.depositHeld();
+        }
         if (NeoForgeClientEvents.radialMenuKeyDown()) {
             ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(Minecraft.getInstance().player);
             if (!beltStack.isEmpty()) {
