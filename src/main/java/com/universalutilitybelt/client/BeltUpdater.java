@@ -19,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
@@ -36,6 +37,7 @@ public final class BeltUpdater {
         return thread;
     });
     private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
@@ -78,6 +80,7 @@ public final class BeltUpdater {
                 HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_API))
                         .header("Accept", "application/vnd.github+json")
                         .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .timeout(Duration.ofSeconds(30))
                         .GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200)
@@ -158,6 +161,7 @@ public final class BeltUpdater {
 
                 HttpRequest request = HttpRequest.newBuilder(URI.create(assetUrl))
                         .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .timeout(Duration.ofSeconds(30))
                         .GET().build();
                 HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 if (response.statusCode() != 200)
@@ -168,7 +172,7 @@ public final class BeltUpdater {
                 String actual = sha256(bytes);
                 if (!actual.equals(expected)) throw new IOException("SHA-256 verification failed. The downloaded file was discarded.");
 
-                Path stage = modsDir.resolve("universalutilitybelt.update.jar");
+                Path stage = modsDir.resolve("universalutilitybelt.update");
                 Files.write(stage, bytes);
                 installedJar = current;
                 stagedJar = stage;
@@ -223,7 +227,7 @@ public final class BeltUpdater {
             throw new IOException("This environment cannot open the mods folder automatically.");
         java.awt.Desktop.getDesktop().open(modsDir.toFile());
         status = "Update staged";
-        detail = "Close Minecraft, replace the old mod JAR with universalutilitybelt.update.jar, then relaunch.";
+        detail = "Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
     }
 
     private static String safeMessage(Exception e) {

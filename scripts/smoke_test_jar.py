@@ -140,6 +140,10 @@ def main() -> None:
             updater_bytes = archive.read("com/universalutilitybelt/client/BeltUpdater.class")
             require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
                     "Fabric updater is scoped to the review build channel")
+            require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
+                    "Fabric updater stages outside the loader-scanned .jar extension")
+            require(b"java/time/Duration" in updater_bytes and b"connectTimeout" in updater_bytes and b"timeout" in updater_bytes,
+                    "Fabric updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "Fabric updater contains no machine-specific Modrinth path or profile ID")
 
@@ -179,6 +183,10 @@ def main() -> None:
             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
             require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
                     "NeoForge updater is scoped to the review build channel")
+            require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
+                    "NeoForge updater stages outside the loader-scanned .jar extension")
+            require(b"java/time/Duration" in updater_bytes and b"connectTimeout" in updater_bytes and b"timeout" in updater_bytes,
+                    "NeoForge updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "NeoForge updater contains no machine-specific Modrinth path or profile ID")
 
