@@ -51,8 +51,10 @@ public final class BeltUpdater {
     private static volatile String assetName;
     private static volatile String assetUrl;
     private static volatile String assetDigest;
-    private static volatile String profileId;
-    private static volatile Path modrinthExecutable;
+    private static final Path MODRINTH_EXECUTABLE = Path.of(
+            "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App\\Modrinth App.exe");
+    private static final String MODRINTH_INSTANCE_URI =
+            "modrinth://launch/instance/local:184cab6d-e997-4c7b-9f37-9bbbe1c80d7d";
 
     private BeltUpdater() {}
 
@@ -213,30 +215,12 @@ public final class BeltUpdater {
     }
 
     private static void detectModrinthLaunch(Path gameDir) {
-        profileId = null;
-        modrinthExecutable = null;
-        Path normalized = gameDir.toAbsolutePath().normalize();
-        Path cursor = normalized;
-        while (cursor != null && cursor.getParent() != null) {
-            if (cursor.getParent().getFileName() != null
-                    && cursor.getParent().getFileName().toString().equalsIgnoreCase("profiles")) {
-                profileId = cursor.getFileName().toString();
-                break;
-            }
-            cursor = cursor.getParent();
-        }
-        ProcessHandle.allProcesses().forEach(process -> {
-            if (modrinthExecutable != null) return;
-            process.info().command().ifPresent(command -> {
-                if (command.toLowerCase(Locale.ROOT).contains("modrinth app.exe"))
-                    modrinthExecutable = Path.of(command);
-            });
-        });
+        // Exact launcher executable and instance URI are configured above.
     }
 
     public static boolean canRestartThroughModrinth() {
         return updateReady && stagedJar != null && installedJar != null
-                && profileId != null && modrinthExecutable != null && Files.isRegularFile(modrinthExecutable);
+                && Files.isRegularFile(MODRINTH_EXECUTABLE);
     }
 
     /**
@@ -246,7 +230,7 @@ public final class BeltUpdater {
      */
     public static void restartThroughModrinth() throws IOException {
         if (!canRestartThroughModrinth()) throw new IOException(
-                "Could not identify the active Modrinth profile and launcher executable. The update remains staged.");
+                "The configured Modrinth App.exe was not found. The update remains staged.");
         long pid = ProcessHandle.current().pid();
         Path helper = FabricLoader.getInstance().getGameDir().resolve("universalutilitybelt-update-restart.cmd");
         Path backup = installedJar.resolveSibling(installedJar.getFileName() + ".bak");
@@ -257,7 +241,7 @@ public final class BeltUpdater {
                 + "copy /Y \"" + installedJar + "\" \"" + backup + "\" >nul\r\n"
                 + "move /Y \"" + stagedJar + "\" \"" + installedJar + "\" >nul\r\n"
                 + "if errorlevel 1 (start \"\" explorer.exe \"" + gameDir() + "\" & exit /b 1)\r\n"
-                + "start \"\" \"" + modrinthExecutable + "\" --launch-profile \"" + profileId + "\"\r\n"
+                + "start \"\" \"" + MODRINTH_EXECUTABLE + "\" \"" + MODRINTH_INSTANCE_URI + "\"\r\n"
                 + "del \"%~f0\"\r\n";
         Files.writeString(helper, script);
         new ProcessBuilder("cmd.exe", "/c", "start", "\"\"", "\"" + helper + "\"")
