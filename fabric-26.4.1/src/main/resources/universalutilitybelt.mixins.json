@@ -17,7 +17,8 @@
     "SlotPositionAccessor",
     "AbstractRecipeBookScreenAccessor",
     "InventoryScreenBeltSlotsMixin",
-    "AbstractContainerScreenBeltSlotsMixin"
+    "AbstractContainerScreenBeltSlotsMixin",
+    "CreativeModeInventoryScreenBeltClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
