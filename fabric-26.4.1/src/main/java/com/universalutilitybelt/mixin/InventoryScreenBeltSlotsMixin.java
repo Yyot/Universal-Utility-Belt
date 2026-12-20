@@ -1,6 +1,8 @@
 package com.universalutilitybelt.mixin;
 
-import com.universalutilitybelt.inventory.BeltPouchMenuSlot;\nimport com.universalutilitybelt.client.BeltScreenInputGuard;
+import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+import com.universalutilitybelt.client.BeltScreenInputGuard;
+import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.Minecraft;
@@ -23,7 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBeltSlotsMixin {
 
-    @org.spongepowered.asm.mixin.Unique private int universalutilitybelt$lastActiveSlotCount = -1;\n    @Unique private boolean universalutilitybelt$hasRecipeBookState;\n    @Unique private boolean universalutilitybelt$lastRecipeBookOpen;
+    @org.spongepowered.asm.mixin.Unique private int universalutilitybelt$lastActiveSlotCount = -1;
+    @Unique private boolean universalutilitybelt$hasRecipeBookState;
+    @Unique private boolean universalutilitybelt$lastRecipeBookOpen;
+    @Unique private boolean universalutilitybelt$hasRecipeBookState;
+    @Unique private boolean universalutilitybelt$lastRecipeBookOpen;
 
     @Inject(method = "containerTick", at = @At("TAIL"), remap = false)
     private void universalutilitybelt$refreshSlotsWhenTierChanges(CallbackInfo ci) {
@@ -38,6 +44,15 @@ public abstract class InventoryScreenBeltSlotsMixin {
         var screen = (AbstractContainerScreenAccessor) this;
         boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
                 .universalutilitybelt$recipeBookComponent().isVisible();
+
+        // A mouse action can still be in flight as the recipe-book layout moves
+        // the pouch column. Arm a short, one-shot guard for the next pouch click.
+        if (this.universalutilitybelt$hasRecipeBookState
+                && recipeBookOpen != this.universalutilitybelt$lastRecipeBookOpen) {
+            BeltScreenInputGuard.armForLayoutTransition();
+        }
+        this.universalutilitybelt$hasRecipeBookState = true;
+        this.universalutilitybelt$lastRecipeBookOpen = recipeBookOpen;
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
