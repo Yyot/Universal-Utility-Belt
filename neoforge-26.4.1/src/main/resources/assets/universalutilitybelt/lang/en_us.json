@@ -22,5 +22,8 @@
   "item.universalutilitybelt.utility_belt_advanced_iron": "Advanced Utility Belt",
   "item.universalutilitybelt.utility_belt_expert_gold": "Expert Utility Belt",
   "item.universalutilitybelt.utility_belt_masterwork_diamond": "Masterwork Utility Belt",
-  "item.universalutilitybelt.utility_belt_netherite": "Specialist Utility Belt"
+  "item.universalutilitybelt.utility_belt_netherite": "Specialist Utility Belt",
+  "key.universalutilitybelt.return_borrowed_tool": "Return Borrowed Tool",
+  "key.universalutilitybelt.updater": "Mod Updater",
+  "key.universalutilitybelt.debug_window": "Developer Debug"
 }

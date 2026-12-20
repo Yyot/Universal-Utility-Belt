@@ -122,14 +122,9 @@ public final class NeoForgeBeltToolUseHandler {
     }
 
     private static boolean shouldPreserveHeldBlockItem(Minecraft client, BlockHitResult hit, ItemStack held) {
-        if (!(held.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(
-                new UseOnContext(client.level, client.player, InteractionHand.MAIN_HAND, held, hit));
-        if (!context.canPlace()) return false;
-        BlockState placement = blockItem.getBlock().getStateForPlacement(context);
-        var position = context.replacingClickedOnBlock() ? context.getClickedPos()
-                : context.getClickedPos().relative(context.getClickedFace());
-        return placement != null && placement.canSurvive(client.level, position);
+        // Block items keep the click; do not let simulated placement checks
+        // allow automatic belt hoes or shovels to pre-empt vanilla placement.
+        return held.getItem() instanceof BlockItem;
     }
 
     private static boolean isCurrentHandToolForTarget(Minecraft client) {

@@ -6,6 +6,7 @@ import com.universalutilitybelt.client.BeltDebugHud;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltItemDepositClient;
 import com.universalutilitybelt.client.InventoryDebugTracker;
+import com.universalutilitybelt.client.screen.BeltUpdaterScreen;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -134,11 +135,13 @@ public final class BeltDebugScreen extends Screen {
 
         int buttonY = top + 44;
         int gap = 5;
-        int buttonW = (max - gap * 3) / 4;
+        int buttonW = (max - gap * 5) / 6;
         drawButton(g, x, buttonY, buttonW, "Filter: " + filterLabel(), 0xFF51514B);
         drawButton(g, x + buttonW + gap, buttonY, buttonW, paused ? "Resume" : "Pause", paused ? 0xFF725A2A : 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Logs", 0xFF424242);
         drawButton(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear Logs", 0xFF613B38);
+        drawButton(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
+        drawButton(g, x + (buttonW + gap) * 5, buttonY, buttonW, "Updater", 0xFF315B42);
 
         Minecraft client = Minecraft.getInstance();
         Runtime runtime = Runtime.getRuntime();
@@ -345,6 +348,23 @@ public final class BeltDebugScreen extends Screen {
         Minecraft.getInstance().keyboardHandler.setClipboard(text.toString());
     }
 
+    private void copyServerLog() {
+        try {
+            java.nio.file.Path log = net.fabricmc.loader.api.FabricLoader.getInstance()
+                    .getGameDir().resolve("logs/latest.log");
+            if (!java.nio.file.Files.isRegularFile(log)) {
+                throw new java.io.IOException("Minecraft logs/latest.log was not found.");
+            }
+            String contents = java.nio.file.Files.readString(log, java.nio.charset.StandardCharsets.UTF_8);
+            Minecraft.getInstance().keyboardHandler.setClipboard(contents);
+            BeltDebugLog.add(BeltDebugLog.Level.SUCCESS, "Debug",
+                    "Copied the complete Minecraft latest.log (including integrated server messages) to the clipboard.");
+        } catch (Exception e) {
+            BeltDebugLog.add(BeltDebugLog.Level.ERROR, "Debug",
+                    "Could not copy Minecraft server log: " + e.getMessage());
+        }
+    }
+
     private void clearLogs() {
         BeltDebugLog.clear();
         pausedEntries = List.of();
@@ -357,12 +377,16 @@ public final class BeltDebugScreen extends Screen {
         if (event.isLeftMouse() && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
             int x = panelLeft() + 12;
             int max = panelWidth() - 24;
-            int gap = 5, buttonW = (max - gap * 3) / 4;
+            int gap = 5, buttonW = (max - gap * 5) / 6;
             int relativeX = (int) event.x() - x;
             if (relativeX >= 0 && relativeX < buttonW) cycleFilter(1);
             else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) togglePause();
             else if (relativeX >= (buttonW + gap) * 2 && relativeX < (buttonW + gap) * 3) copyLogs();
-            else if (relativeX >= (buttonW + gap) * 3 && relativeX <= max) clearLogs();
+            else if (relativeX >= (buttonW + gap) * 3 && relativeX < (buttonW + gap) * 4) clearLogs();
+            else if (relativeX >= (buttonW + gap) * 4 && relativeX < (buttonW + gap) * 5)
+                copyServerLog();
+            else if (relativeX >= (buttonW + gap) * 5 && relativeX <= max)
+                Minecraft.getInstance().gui.setScreen(new BeltUpdaterScreen(this));
             else return super.mouseClicked(event, doubleClick);
             return true;
         }

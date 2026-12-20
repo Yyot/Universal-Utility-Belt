@@ -75,7 +75,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -190,6 +190,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         RADIAL_MENU = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, CATEGORY));
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
+        RETURN_BORROWED_TOOL = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
 
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
@@ -221,6 +222,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
+            while (RETURN_BORROWED_TOOL.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
@@ -279,9 +281,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // A normal block/item placement always takes priority over belt hoeing.
-        // CropBlock items are the exception: seeds aimed at untilled soil must
-        // still allow the belt hoe to be borrowed before the seed is planted.
+        // A held BlockItem owns right-click priority, including crop/seed items.
+        // Automatic belt tools must not pre-empt a placement attempt.
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
@@ -374,25 +375,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem)) return false;
-        // Preserve vanilla placement only when this exact item can place here.
-        // If placement is invalid, a belt hoe/shovel may still handle the click.
-        return canHeldBlockItemPlace(player, level, hit, heldStack);
+        // A held BlockItem owns right-click while the player is attempting to
+        // place blocks. Do not predict placement and allow a belt tool to steal
+        // the click when the simulated placement context differs from vanilla.
+        return heldStack.getItem() instanceof BlockItem;
     }
 
-    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
-                                                   net.minecraft.world.level.Level level,
-                                                   BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(
-                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos()
-                : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
-    }
 
     private static boolean isRightClickProjectile(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(Items.EGG) || stack.is(Items.SNOWBALL)

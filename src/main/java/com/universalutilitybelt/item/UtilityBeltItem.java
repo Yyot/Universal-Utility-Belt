@@ -128,9 +128,11 @@ public class UtilityBeltItem extends Item {
         // A borrowed tool must be returned through its loan path first; storing
         // it here would orphan the active tracking record.
         if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
+            // This native item-click hook runs on both logical sides. The client
+            // consumes the click; the server validates the original belt and
+            // completes the existing loan-return transaction.
             if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.sendSystemMessage(Component.literal(
-                        "Return the borrowed tool before storing it in the belt."), true);
+                UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source);
             }
             return true;
         }

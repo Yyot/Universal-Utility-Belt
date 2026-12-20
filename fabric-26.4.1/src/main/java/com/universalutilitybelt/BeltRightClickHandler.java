@@ -91,7 +91,7 @@ public final class BeltRightClickHandler {
     private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
         BlockState state = level.getBlockState(hit.getBlockPos());
         if (stack.is(ItemTags.AXES))
-            return state.is(BlockTags.LOGS);
+            return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
         if (stack.is(Items.BRUSH))
             return state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock;
         if (options(player).shovelMode())
@@ -120,32 +120,12 @@ public final class BeltRightClickHandler {
     }
 
     /**
-     * Preserve vanilla placement only when the held BlockItem can actually
-     * place on this click. A BlockItem that cannot be placed here (for example,
-     * seeds aimed at ordinary dirt) must not block belt-tool fallback.
+     * A held BlockItem owns right-click priority. Match the client selector:
+     * do not let belt hoe/shovel actions pre-empt a block-placement attempt.
      */
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            Level level, BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem)) return false;
-        // Preserve vanilla placement only when this exact item can place here.
-        // If placement is invalid, a belt hoe/shovel may still handle the click.
-        return canHeldBlockItemPlace(player, level, hit, heldStack);
-    }
-
-    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
-                                                  Level level, BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(
-                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        // Some BlockItems (notably crop seeds) produce a placement state even
-        // when the clicked support block is invalid. Check survival as well,
-        // otherwise seeds aimed at dirt incorrectly suppress the belt hoe.
-        net.minecraft.core.BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos()
-                : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
+        return heldStack.getItem() instanceof BlockItem;
     }
 
     private static boolean isShearableTarget(Entity entity) {

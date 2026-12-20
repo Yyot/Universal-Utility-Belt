@@ -110,6 +110,7 @@ public final class NeoForgeNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC);
+        registrar.playToClient(NeoForgeRecoverCachedForPickResultPayload.TYPE, NeoForgeRecoverCachedForPickResultPayload.CODEC);
         registrar.playToServer(NeoForgeOpenBeltPayload.TYPE, NeoForgeOpenBeltPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) openBelt(player);
@@ -162,6 +163,13 @@ public final class NeoForgeNetwork {
         registrar.playToServer(NeoForgeRecoverCachedItemPayload.TYPE, NeoForgeRecoverCachedItemPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.recoverCached(player);
+                });
+        registrar.playToServer(NeoForgeRecoverCachedForPickPayload.TYPE, NeoForgeRecoverCachedForPickPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        NeoForgeBorrowedToolManager.recoverCached(player);
+                        PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload());
+                    }
                 });
         registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
                 (payload, context) -> {

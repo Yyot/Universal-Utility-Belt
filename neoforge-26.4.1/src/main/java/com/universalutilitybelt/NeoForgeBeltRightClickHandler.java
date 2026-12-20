@@ -144,20 +144,10 @@ public final class NeoForgeBeltRightClickHandler {
                 || state.is(Blocks.MYCELIUM));
     }
 
+    /** A held BlockItem owns right-click priority over automatic belt tools. */
     private static boolean shouldPreserveHeldBlockItem(ServerPlayer player, Level level,
                                                         BlockHitResult hit, ItemStack held) {
-        return held.getItem() instanceof BlockItem && canHeldBlockItemPlace(player, level, hit, held);
-    }
-
-    private static boolean canHeldBlockItemPlace(ServerPlayer player, Level level,
-                                                  BlockHitResult hit, ItemStack held) {
-        if (!(held.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(new UseOnContext(level, player, InteractionHand.MAIN_HAND, held, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos() : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
+        return held.getItem() instanceof BlockItem;
     }
 
     private static boolean isShearableTarget(Entity entity) {

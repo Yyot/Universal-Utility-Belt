@@ -4,6 +4,8 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,12 +19,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CreativeModeInventoryScreenBeltClickMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$blockCreativeBeltClick(
-            Slot slot, int button, int slotAction, @Coerce Object clickType, CallbackInfo ci) {
+            SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player == null || !player.isCreative()) return;
 
         ItemStack carried = player.containerMenu.getCarried();
         boolean beltOnCursor = !carried.isEmpty() && carried.getItem() instanceof UtilityBeltItem;
+        Slot slot = slotWidget == null ? null : slotWidget.slot();
         boolean clickedBelt = slot != null && !slot.getItem().isEmpty()
                 && slot.getItem().getItem() instanceof UtilityBeltItem;
         if (beltOnCursor || clickedBelt) ci.cancel();

@@ -1,5 +1,7 @@
 package com.universalutilitybelt.client;
 
+import com.universalutilitybelt.UniversalUtilityBelt;
+
 import com.universalutilitybelt.inventory.BeltDeposit;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
@@ -141,6 +143,14 @@ public final class BeltItemDepositClient {
                         return true;
                     }
 
+                    // Borrowed tools must reach the native belt item hook so it can
+                    // validate and return the loan to this exact belt stack.
+                    if ((left || right) && UniversalUtilityBelt.isBorrowedToolStack(target)) {
+                        recordDebugEvent((left ? "left" : "right") + "-click cursor belt on borrowed tool in menu slot " + index
+                                + ": delegated to server-authoritative loan return");
+                        return true;
+                    }
+
                     // On occupied slots, left-click deposits as much as fits and right-click
                     // deposits one item, leaving the belt on the cursor.
                     if ((left || right) && BeltDeposit.canDeposit(carried, target)) {
@@ -151,6 +161,17 @@ public final class BeltItemDepositClient {
 
                     recordDebugEvent("left-click menu slot " + index
                             + ": ignored; cursor belt stays held (item rejected or no capacity)");
+                    return false;
+                }
+
+                // A borrowed tool on the cursor is a return request, not a new
+                // deposit. Send it to the server even though generic deposit
+                // validation correctly rejects tracked loan stacks.
+                if ((left || right) && slot.getItem().getItem() instanceof UtilityBeltItem
+                        && UniversalUtilityBelt.isBorrowedToolStack(carried)) {
+                    recordDebugEvent((left ? "left" : "right") + "-click borrowed tool onto belt in menu slot " + index
+                            + ": return request sent for original-belt validation");
+                    ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index, left));
                     return false;
                 }
 

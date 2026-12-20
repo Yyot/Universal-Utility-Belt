@@ -131,28 +131,10 @@ public final class BeltRightClickHandler {
      * place on this click. A BlockItem that cannot be placed here (for example,
      * seeds aimed at ordinary dirt) must not block belt-tool fallback.
      */
+    /** A held BlockItem owns right-click priority over automatic belt tools. */
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            Level level, BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem)) return false;
-        // Preserve vanilla placement only when this exact item can place here.
-        // If placement is invalid, a belt hoe/shovel may still handle the click.
-        return canHeldBlockItemPlace(player, level, hit, heldStack);
-    }
-
-    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
-                                                  Level level, BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(
-                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        // Some BlockItems (notably crop seeds) produce a placement state even
-        // when the clicked support block is invalid. Check survival as well,
-        // otherwise seeds aimed at dirt incorrectly suppress the belt hoe.
-        net.minecraft.core.BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos()
-                : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
+        return heldStack.getItem() instanceof BlockItem;
     }
 
     private static boolean isShearableTarget(Entity entity) {
@@ -179,8 +161,8 @@ public final class BeltRightClickHandler {
             // try to use a separate copy from the belt instead (breaking native
             // interactions such as hoe tilling).
             if (isRelevantBlockTool(heldStack, level, hit, player)) return InteractionResult.PASS;
-            // Normal block placement wins over belt hoeing. CropBlock items
-            // remain special so seeds aimed at untilled soil can borrow the hoe.
+            // A held BlockItem owns right-click priority, including crop/seed items.
+            // Automatic belt tools must not pre-empt a placement attempt.
             if (shouldPreserveHeldBlockItem(player, level, hit, heldStack)) return InteractionResult.PASS;
             BeltInventory belt = findBelt(player);
             int slot = findBlockTool(belt, level, hit, player);

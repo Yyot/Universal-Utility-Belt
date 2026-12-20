@@ -1,6 +1,7 @@
 package com.universalutilitybelt;
 
 import com.mojang.serialization.Codec;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,12 +32,13 @@ import java.util.UUID;
  */
 public final class NeoForgeBorrowedToolManager {
     private static final String TRACKING_KEY = "universalutilitybelt_borrowed_id";
+    private static final String BELT_IDENTITY_KEY = "universalutilitybelt_belt_id";
     private static final Map<UUID, Map<Integer, Selection>> ACTIVE = new HashMap<>();
     private static final Map<UUID, Map<String, Selection>> PENDING = new HashMap<>();
 
     public record Selection(int beltSlot, int hotbarSlot, Item borrowedItem,
                             ItemStack previousStack, boolean automatic, String trackingId,
-                            boolean pending) {
+                            String beltIdentity, boolean pending) {
         static final Codec<Selection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("belt_slot").forGetter(Selection::beltSlot),
                 Codec.INT.fieldOf("hotbar_slot").forGetter(Selection::hotbarSlot),
@@ -44,6 +46,7 @@ public final class NeoForgeBorrowedToolManager {
                 ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(Selection::previousStack),
                 Codec.BOOL.fieldOf("automatic").forGetter(Selection::automatic),
                 Codec.STRING.fieldOf("tracking_id").forGetter(Selection::trackingId),
+                Codec.STRING.optionalFieldOf("belt_identity", "").forGetter(Selection::beltIdentity),
                 Codec.BOOL.optionalFieldOf("pending", false).forGetter(Selection::pending)
         ).apply(instance, Selection::new));
     }
@@ -73,9 +76,9 @@ public final class NeoForgeBorrowedToolManager {
         }
         ArrayList<Selection> saved = new ArrayList<>();
         active.values().forEach(s -> saved.add(new Selection(s.beltSlot(), s.hotbarSlot(),
-                s.borrowedItem(), s.previousStack().copy(), s.automatic(), s.trackingId(), false)));
+                s.borrowedItem(), s.previousStack().copy(), s.automatic(), s.trackingId(), s.beltIdentity(), false)));
         pending.values().forEach(s -> saved.add(new Selection(s.beltSlot(), s.hotbarSlot(),
-                s.borrowedItem(), s.previousStack().copy(), s.automatic(), s.trackingId(), true)));
+                s.borrowedItem(), s.previousStack().copy(), s.automatic(), s.trackingId(), s.beltIdentity(), true)));
         player.setData(SAVED_SELECTIONS, saved);
     }
 
@@ -84,7 +87,7 @@ public final class NeoForgeBorrowedToolManager {
         if (saved.isEmpty()) return;
         for (Selection s : saved) {
             Selection restored = new Selection(s.beltSlot(), s.hotbarSlot(), s.borrowedItem(),
-                    s.previousStack().copy(), s.automatic(), s.trackingId(), s.pending());
+                    s.previousStack().copy(), s.automatic(), s.trackingId(), s.beltIdentity(), s.pending());
             if (s.pending()) PENDING.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(s.trackingId(), restored);
             else active(player).put(s.hotbarSlot(), restored);
         }
@@ -145,11 +148,16 @@ public final class NeoForgeBorrowedToolManager {
             borrowed = utility.copy();
             belt.setItem(beltSlot, ItemStack.EMPTY);
         }
+        ensureBeltIdentity(beltStack);
         String trackingId = UUID.randomUUID().toString();
         mark(borrowed, trackingId);
         player.getInventory().setItem(target, borrowed);
         player.getInventory().setSelectedSlot(target);
-        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, false));
+        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, beltIdentity(beltStack), false));
+        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
+                "Borrowed " + borrowed.getHoverName().getString() + " from belt slot " + (beltSlot + 1)
+                        + " into hotbar slot " + (target + 1) + " trackingId=" + trackingId);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         save(player);
@@ -365,7 +373,7 @@ public final class NeoForgeBorrowedToolManager {
             restoreCached(player, selection.hotbarSlot(), selection.previousStack().copy());
             PENDING.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(selection.trackingId(),
                     new Selection(selection.beltSlot(), selection.hotbarSlot(), selection.borrowedItem(),
-                            ItemStack.EMPTY, selection.automatic(), selection.trackingId(), true));
+                            ItemStack.EMPTY, selection.automatic(), selection.trackingId(), selection.beltIdentity(), true));
             save(player);
             return;
         }
@@ -389,7 +397,13 @@ public final class NeoForgeBorrowedToolManager {
 
     private static void returnToBelt(ServerPlayer player, Selection selection, ItemStack stack) {
         if (stack.isEmpty()) return;
-        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.INFO, "Return",
+                "Returning " + stack.getHoverName().getString() + " to issuing belt slot "
+                        + (selection.beltSlot() + 1) + " trackingId=" + selection.trackingId());
+        ItemStack beltStack = selection.beltIdentity().isEmpty()
+                ? NeoForgeBeltMenu.findBeltStack(player)
+                : findCarriedBelt(player, selection.beltIdentity());
         if (beltStack.isEmpty()) { giveOrDrop(player, stack); return; }
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
         if (!belt.canPlaceItem(selection.beltSlot(), stack)) { giveOrDrop(player, stack); return; }
@@ -576,6 +590,43 @@ public final class NeoForgeBorrowedToolManager {
 
     private static boolean isBucketStack(ItemStack stack) { return !stack.isEmpty() && isBucketItem(stack.getItem()); }
 
+    private static String beltIdentity(ItemStack belt) {
+        if (belt == null || belt.isEmpty()
+                || !(belt.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return "";
+        CustomData data = belt.get(DataComponents.CUSTOM_DATA);
+        return data == null ? "" : data.copyTag().getString(BELT_IDENTITY_KEY).orElse("");
+    }
+
+    private static String ensureBeltIdentity(ItemStack belt) {
+        String identity = beltIdentity(belt);
+        if (!identity.isEmpty()) return identity;
+        identity = UUID.randomUUID().toString();
+        final String assigned = identity;
+        CustomData.update(DataComponents.CUSTOM_DATA, belt, tag -> tag.putString(BELT_IDENTITY_KEY, assigned));
+        return identity;
+    }
+
+    /** Resolve the issuing belt after it moves between equipment, inventory, or cursor. */
+    private static ItemStack findCarriedBelt(ServerPlayer player, String identity) {
+        if (identity == null || identity.isEmpty()) return ItemStack.EMPTY;
+        ItemStack found = ItemStack.EMPTY;
+        ItemStack cursor = player.containerMenu == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
+        if (beltIdentity(cursor).equals(identity)) found = cursor;
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (beltIdentity(equipped).equals(identity)) {
+            if (!found.isEmpty() && found != equipped) return ItemStack.EMPTY;
+            found = equipped;
+        }
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack candidate = inventory.getItem(i);
+            if (!beltIdentity(candidate).equals(identity)) continue;
+            if (!found.isEmpty() && found != candidate) return ItemStack.EMPTY;
+            found = candidate;
+        }
+        return found;
+    }
+
     private static void mark(ItemStack stack, String id) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(TRACKING_KEY, id));
     }
@@ -601,7 +652,7 @@ public final class NeoForgeBorrowedToolManager {
             if (moved <= 0) continue;
             cached.grow(moved); pickup.shrink(moved);
             active.put(selection.hotbarSlot(), new Selection(selection.beltSlot(), selection.hotbarSlot(),
-                    selection.borrowedItem(), cached, selection.automatic(), selection.trackingId(), false));
+                    selection.borrowedItem(), cached, selection.automatic(), selection.trackingId(), selection.beltIdentity(), false));
             changed = true;
         }
         Map<String, Selection> pending = PENDING.get(player.getUUID());
@@ -614,7 +665,7 @@ public final class NeoForgeBorrowedToolManager {
             if (moved <= 0) continue;
             cached.grow(moved); pickup.shrink(moved);
             pending.put(selection.trackingId(), new Selection(selection.beltSlot(), selection.hotbarSlot(),
-                    selection.borrowedItem(), cached, selection.automatic(), selection.trackingId(), true));
+                    selection.borrowedItem(), cached, selection.automatic(), selection.trackingId(), selection.beltIdentity(), true));
             changed = true;
         }
         if (changed) { player.getInventory().setChanged(); save(player); }
