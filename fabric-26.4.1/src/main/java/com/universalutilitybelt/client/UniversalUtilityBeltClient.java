@@ -387,24 +387,11 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem)) return false;
-        // Preserve vanilla placement only when this exact item can place here.
-        // If placement is invalid, a belt hoe/shovel may still handle the click.
-        return canHeldBlockItemPlace(player, level, hit, heldStack);
-    }
-
-    private static boolean canHeldBlockItemPlace(net.minecraft.world.entity.player.Player player,
-                                                   net.minecraft.world.level.Level level,
-                                                   BlockHitResult hit, ItemStack heldStack) {
-        if (!(heldStack.getItem() instanceof BlockItem blockItem)) return false;
-        BlockPlaceContext context = new BlockPlaceContext(
-                new UseOnContext(level, player, InteractionHand.MAIN_HAND, heldStack, hit));
-        if (!context.canPlace()) return false;
-        BlockState placementState = blockItem.getBlock().getStateForPlacement(context);
-        BlockPos placementPos = context.replacingClickedOnBlock()
-                ? context.getClickedPos()
-                : context.getClickedPos().relative(context.getClickedFace());
-        return placementState != null && placementState.canSurvive(level, placementPos);
+        // A held BlockItem owns right-click while the player is trying to place
+        // blocks. Do not predict placement with BlockPlaceContext here: its
+        // simulated result can differ from the actual vanilla placement path,
+        // allowing the belt selector to swap in a hoe/shovel during placement.
+        return heldStack.getItem() instanceof BlockItem;
     }
 
     private static boolean isRightClickProjectile(ItemStack stack) {
