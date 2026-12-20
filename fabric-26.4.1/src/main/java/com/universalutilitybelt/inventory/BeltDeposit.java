@@ -153,15 +153,18 @@ public final class BeltDeposit {
                     UniversalUtilityBelt.describeBeltIdentityForDiagnostics(target), carried.getItem(),
                     UniversalUtilityBelt.isBorrowedToolStack(carried));
             boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried, path);
-            // A failed loan return is not an ordinary deposit or vanilla swap.
-            // Resend the authoritative cursor/slot state so client prediction
-            // cannot leave the belt and borrowed tool exchanged.
             UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] deposit_path result={} slot={} targetUuid={} cursorTrackingPresent={}",
                     returned ? "SUCCESS" : "REJECTED", slotIndex,
                     target.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA),
                     UniversalUtilityBelt.isBorrowedToolStack(carried));
-            if (!returned) menu.broadcastChanges();
-            return returned ? 1 : 0;
+            if (returned) return 1;
+
+            // If no active or pending record owns this marker, it is stale.
+            // Clear it and continue through the normal deposit transaction.
+            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, carried)) {
+                menu.broadcastChanges();
+                return 0;
+            }
         }
 
         if (!slot.mayPickup(player)) return 0;
@@ -203,6 +206,10 @@ public final class BeltDeposit {
 
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return 0;
+        if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
+            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source, "store_from_slot")) return 1;
+            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, source)) return 0;
+        }
         int moved;
         if (takeWholeStack) {
             moved = deposit(beltOnCursor, () -> {}, source);

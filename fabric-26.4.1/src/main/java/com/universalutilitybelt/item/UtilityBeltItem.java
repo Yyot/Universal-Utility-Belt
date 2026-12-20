@@ -128,17 +128,16 @@ public class UtilityBeltItem extends Item {
         // A borrowed tool must be returned through its loan path first; storing
         // it here would orphan the active tracking record.
         if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
-            // This native item-click hook runs on both logical sides. The client
-            // consumes the click; the server validates the original belt and
-            // completes the existing loan-return transaction.
+            // A valid loan must return through its issuing belt. If its record
+            // no longer exists, clear only the orphan marker and let this
+            // ordinary deposit continue instead of trapping the tool forever.
             if (player instanceof ServerPlayer serverPlayer) {
                 boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source, "native_item_handler");
-                UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] native_handler result={} target={} targetUuid={} source={} trackingPresent={}",
-                        returned ? "SUCCESS" : "REJECTED", self.getItem(),
-                        UniversalUtilityBelt.describeBeltIdentityForDiagnostics(self), source.getItem(),
-                        UniversalUtilityBelt.isBorrowedToolStack(source));
+                if (returned) return true;
+                if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(serverPlayer, source)) return true;
+            } else {
+                return true;
             }
-            return true;
         }
         if (!BeltDeposit.canDeposit(self, source)) return false;
 
