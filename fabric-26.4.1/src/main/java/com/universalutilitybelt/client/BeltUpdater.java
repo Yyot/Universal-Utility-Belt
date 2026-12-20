@@ -1,0 +1,256 @@
+package com.universalutilitybelt.client;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+/**
+ * Downloads and stages a verified build for the currently running Fabric/Minecraft
+ * version. The running classes are never replaced while the game is open.
+ */
+public final class BeltUpdater {
+    private static final String RELEASES_API =
+            "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
+    private static final String ASSET_PREFIX = "UniversalUtilityBelt-Fabric-";
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "UniversalUtilityBelt-Updater");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+
+    private static volatile String status = "Not checked";
+    private static volatile String installedVersion = "unknown";
+    private static volatile String availableVersion = "unknown";
+    private static volatile String detail = "Check GitHub for a compatible review build.";
+    private static volatile boolean checking;
+    private static volatile boolean downloading;
+    private static volatile boolean updateReady;
+    private static volatile Path stagedJar;
+    private static volatile Path installedJar;
+    private static volatile String assetName;
+    private static volatile String assetUrl;
+    private static volatile String assetDigest;
+    private static volatile String profileId;
+    private static volatile Path modrinthExecutable;
+
+    private BeltUpdater() {}
+
+    public static String status() { return status; }
+    public static String installedVersion() { return installedVersion; }
+    public static String availableVersion() { return availableVersion; }
+    public static String detail() { return detail; }
+    public static boolean checking() { return checking; }
+    public static boolean downloading() { return downloading; }
+    public static boolean updateReady() { return updateReady; }
+
+    public static void checkForUpdates() {
+        if (checking || downloading) return;
+        checking = true;
+        status = "Checking";
+        detail = "Looking for the newest successful Fabric release for this Minecraft version.";
+        WORKER.execute(() -> {
+            try {
+                String mcVersion = SharedConstants.getCurrentVersion().name();
+                String modVersion = FabricLoader.getInstance().getModContainer("universalutilitybelt")
+                        .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
+                installedVersion = modVersion;
+                String expectedPrefix = ASSET_PREFIX + mcVersion + "__";
+
+                HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_API))
+                        .header("Accept", "application/vnd.github+json")
+                        .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .GET().build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200)
+                    throw new IOException("GitHub returned HTTP " + response.statusCode());
+
+                JsonArray releases = JsonParser.parseString(response.body()).getAsJsonArray();
+                JsonObject selectedAsset = null;
+                String selectedTag = null;
+                for (JsonElement releaseElement : releases) {
+                    JsonObject release = releaseElement.getAsJsonObject();
+                    if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
+                    if (!release.has("assets")) continue;
+                    for (JsonElement assetElement : release.getAsJsonArray("assets")) {
+                        JsonObject asset = assetElement.getAsJsonObject();
+                        String name = asset.get("name").getAsString();
+                        if (name.startsWith(expectedPrefix) && name.endsWith(".jar")) {
+                            selectedAsset = asset;
+                            selectedTag = release.get("tag_name").getAsString();
+                            break;
+                        }
+                    }
+                    if (selectedAsset != null) break;
+                }
+                if (selectedAsset == null) {
+                    availableVersion = "none";
+                    status = "No compatible build";
+                    detail = "No Fabric " + mcVersion + " JAR was found in the latest 30 releases.";
+                    return;
+                }
+
+                assetName = selectedAsset.get("name").getAsString();
+                assetUrl = selectedAsset.get("browser_download_url").getAsString();
+                assetDigest = selectedAsset.has("digest") && !selectedAsset.get("digest").isJsonNull()
+                        ? selectedAsset.get("digest").getAsString() : "";
+                availableVersion = selectedTag;
+                updateReady = true;
+                status = "Update available";
+                detail = assetName + (assetDigest.isBlank()
+                        ? " • no release digest published; download will be refused."
+                        : " • SHA-256 digest available.");
+                if (assetDigest.isBlank()) updateReady = false;
+            } catch (Exception e) {
+                status = "Check failed";
+                detail = safeMessage(e);
+                updateReady = false;
+            } finally {
+                checking = false;
+            }
+        });
+    }
+
+    public static void downloadUpdate() {
+        if (downloading || checking || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
+        downloading = true;
+        status = "Downloading";
+        detail = "Downloading " + assetName;
+        WORKER.execute(() -> {
+            try {
+                Path gameDir = FabricLoader.getInstance().getGameDir();
+                Path modsDir = gameDir.resolve("mods");
+                Files.createDirectories(modsDir);
+                Path current = locateInstalledJar(modsDir);
+                if (current == null) throw new IOException("Could not safely identify this mod's installed JAR in the active instance mods folder.");
+
+                HttpRequest request = HttpRequest.newBuilder(URI.create(assetUrl))
+                        .header("User-Agent", "UniversalUtilityBelt-Updater")
+                        .GET().build();
+                HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                if (response.statusCode() != 200)
+                    throw new IOException("Download returned HTTP " + response.statusCode());
+
+                byte[] bytes = response.body();
+                String expected = assetDigest.substring(assetDigest.indexOf(':') + 1).toLowerCase(Locale.ROOT);
+                String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+                if (!actual.equals(expected)) throw new IOException("SHA-256 verification failed. The downloaded file was discarded.");
+
+                Path stage = modsDir.resolve("universalutilitybelt.update.jar");
+                Files.write(stage, bytes);
+                installedJar = current;
+                stagedJar = stage;
+                updateReady = true;
+                status = "Downloaded and verified";
+                detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
+                detectModrinthLaunch(gameDir);
+            } catch (Exception e) {
+                status = "Download failed";
+                detail = safeMessage(e);
+                updateReady = false;
+            } finally {
+                downloading = false;
+            }
+        });
+    }
+
+    private static Path locateInstalledJar(Path modsDir) throws IOException {
+        Optional<Path> origin = FabricLoader.getInstance().getModContainer("universalutilitybelt")
+                .flatMap(container -> container.getOrigin().getPaths().stream()
+                        .filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                        .findFirst());
+        if (origin.isPresent()) return origin.get().toAbsolutePath();
+
+        try (var files = Files.list(modsDir)) {
+            return files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)
+                            .startsWith("universalutilitybelt") &&
+                            path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    .findFirst().orElse(null);
+        }
+    }
+
+    private static void detectModrinthLaunch(Path gameDir) {
+        profileId = null;
+        modrinthExecutable = null;
+        Path normalized = gameDir.toAbsolutePath().normalize();
+        Path cursor = normalized;
+        while (cursor != null && cursor.getParent() != null) {
+            if (cursor.getParent().getFileName() != null
+                    && cursor.getParent().getFileName().toString().equalsIgnoreCase("profiles")) {
+                profileId = cursor.getFileName().toString();
+                break;
+            }
+            cursor = cursor.getParent();
+        }
+        ProcessHandle.allProcesses().forEach(process -> {
+            if (modrinthExecutable != null) return;
+            process.info().command().ifPresent(command -> {
+                if (command.toLowerCase(Locale.ROOT).contains("modrinth app.exe"))
+                    modrinthExecutable = Path.of(command);
+            });
+        });
+    }
+
+    public static boolean canRestartThroughModrinth() {
+        return updateReady && stagedJar != null && installedJar != null
+                && profileId != null && modrinthExecutable != null && Files.isRegularFile(modrinthExecutable);
+    }
+
+    /**
+     * Starts a detached Windows helper. It waits for Minecraft to exit, backs up
+     * the current JAR, installs the verified staged JAR, then asks Modrinth to
+     * launch the same profile again.
+     */
+    public static void restartThroughModrinth() throws IOException {
+        if (!canRestartThroughModrinth()) throw new IOException(
+                "Could not identify the active Modrinth profile and launcher executable. The update remains staged.");
+        long pid = ProcessHandle.current().pid();
+        Path helper = FabricLoader.getInstance().getGameDir().resolve("universalutilitybelt-update-restart.cmd");
+        Path backup = installedJar.resolveSibling(installedJar.getFileName() + ".bak");
+        String script = "@echo off\r\n"
+                + ":wait_for_game\r\n"
+                + "tasklist /FI \"PID eq " + pid + "\" /NH | findstr /C:\"" + pid + "\" >nul\r\n"
+                + "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_game)\r\n"
+                + "copy /Y \"" + installedJar + "\" \"" + backup + "\" >nul\r\n"
+                + "move /Y \"" + stagedJar + "\" \"" + installedJar + "\" >nul\r\n"
+                + "if errorlevel 1 (start \"\" explorer.exe \"" + gameDir() + "\" & exit /b 1)\r\n"
+                + "start \"\" \"" + modrinthExecutable + "\" --launch-profile \"" + profileId + "\"\r\n"
+                + "del \"%~f0\"\r\n";
+        Files.writeString(helper, script);
+        new ProcessBuilder("cmd.exe", "/c", "start", "\"\", helper.toString())
+                .directory(FabricLoader.getInstance().getGameDir().toFile())
+                .start();
+        net.minecraft.client.Minecraft.getInstance().stop();
+    }
+
+    private static String gameDir() {
+        return FabricLoader.getInstance().getGameDir().toAbsolutePath().toString();
+    }
+
+    private static String safeMessage(Exception e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
+    }
+}
