@@ -1219,11 +1219,13 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(SwapHotbarToolPayload.TYPE, SwapHotbarToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ToggleActiveBeltSlotPayload.TYPE, ToggleActiveBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(RecoverCachedItemPayload.TYPE, RecoverCachedItemPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, com.universalutilitybelt.network.RecoverCachedForPickPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetAutoReturnPayload.TYPE, SetAutoReturnPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetUseOptionsPayload.TYPE, SetUseOptionsPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetPermanentToolSlotPayload.TYPE, SetPermanentToolSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.SelectHotbarSlotPayload.TYPE, com.universalutilitybelt.network.SelectHotbarSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, com.universalutilitybelt.network.StoreFromSlotResultPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, com.universalutilitybelt.network.RecoverCachedForPickResultPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> openBelt(context.player())));
@@ -1288,6 +1290,16 @@ public class UniversalUtilityBelt implements ModInitializer {
                         if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
                         deactivateBeltItem(context.player(), selection);
                     }
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                        PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                        deactivateBeltItem(context.player(), selection);
+                    }
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload());
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));

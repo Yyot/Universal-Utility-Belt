@@ -7,6 +7,7 @@ import com.universalutilitybelt.inventory.BeltContainer;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
@@ -173,6 +174,35 @@ public class UniversalUtilityBelt implements ModInitializer {
             if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
         }
         return null;
+    }
+
+    /** Deposits the authoritative cursor stack without changing the inventory screen layout. */
+    private static void depositCursorItem(ServerPlayer player) {
+        ItemStack carried = player.containerMenu.getCarried();
+        if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return;
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) return;
+        BeltInventory belt = new BeltInventory(location.stack(), location.update());
+        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
+            ItemStack existing = belt.getItem(slot);
+            if (!existing.isEmpty()) {
+                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
+                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
+                int moved = Math.min(carried.getCount(), limit - existing.getCount());
+                if (moved <= 0) continue;
+                existing.grow(moved);
+                belt.setChanged();
+            } else if (belt.canPlaceItem(slot, carried)) {
+                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+                ItemStack inserted = carried.copy();
+                inserted.setCount(moved);
+                belt.setItem(slot, inserted);
+                carried.shrink(moved);
+            }
+        }
+        player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
     }
 
     private static void openBelt(ServerPlayer player) {
@@ -967,21 +997,26 @@ public class UniversalUtilityBelt implements ModInitializer {
                 .register(output -> output.accept(UTILITY_BELT));
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositToBeltSlotPayload.TYPE, DepositToBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapHotbarToolPayload.TYPE, SwapHotbarToolPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ToggleActiveBeltSlotPayload.TYPE, ToggleActiveBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(RecoverCachedItemPayload.TYPE, RecoverCachedItemPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, com.universalutilitybelt.network.RecoverCachedForPickPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetAutoReturnPayload.TYPE, SetAutoReturnPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetUseOptionsPayload.TYPE, SetUseOptionsPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetPermanentToolSlotPayload.TYPE, SetPermanentToolSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.SelectHotbarSlotPayload.TYPE, com.universalutilitybelt.network.SelectHotbarSlotPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, com.universalutilitybelt.network.RecoverCachedForPickResultPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(OpenBeltPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> openBelt(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositHeldItemPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositHeldItem(context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(DepositCursorItemPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> depositCursorItem(context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DepositToBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> depositToBeltSlot(context.player(), payload.slot())));
         // Automatic selection uses the dedicated reserved slot when enabled;
@@ -1012,6 +1047,16 @@ public class UniversalUtilityBelt implements ModInitializer {
                         if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
                         deactivateBeltItem(context.player(), selection);
                     }
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                        PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                        deactivateBeltItem(context.player(), selection);
+                    }
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload());
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));

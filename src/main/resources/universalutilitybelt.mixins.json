@@ -19,7 +19,8 @@
     "AbstractRecipeBookScreenAccessor",
     "InventoryScreenBeltSlotsMixin",
     "AbstractContainerScreenBeltSlotsMixin",
-    "CreativeModeInventoryScreenBeltClickMixin"
+    "CreativeModeInventoryScreenBeltClickMixin",
+    "MouseHandlerPickBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

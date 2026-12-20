@@ -66,13 +66,13 @@ public final class NeoForgeBeltUpdaterScreen extends Screen {
                 NeoForgeBeltUpdater.downloading() ? "Downloading…" : "Download Update",
                 NeoForgeBeltUpdater.downloading() || !NeoForgeBeltUpdater.updateReady()
                         ? 0xFF555555 : 0xFF315B42);
-        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Restart Minecraft",
+        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Open Mods Folder",
                 NeoForgeBeltUpdater.canRestartThroughModrinth() ? 0xFF725A2A : 0xFF555555);
 
         line(g, "Downloads are SHA-256 verified and staged; the live JAR is never replaced while running.",
                 x, top + 246, 0xFFBBBBBB);
-        line(g, "Restart installs the update after exit, then opens Modrinth App.", x, top + 264, 0xFFBBBBBB);
-        line(g, "Select your NeoForge 26.4.1 profile in Modrinth App to launch again.", x, top + 282, 0xFFBBBBBB);
+        line(g, "Close Minecraft, replace the staged JAR in the mods folder, then relaunch.", x, top + 264, 0xFFBBBBBB);
+        line(g, "The updater does not assume a particular launcher or installation path.", x, top + 282, 0xFFBBBBBB);
         line(g, "Esc: back to Developer Debug", x, top + 322, 0xFFBBBBBB);
     }
 

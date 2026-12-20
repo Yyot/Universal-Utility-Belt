@@ -37,6 +37,7 @@ public final class NeoForgeClientTickEvents {
         }
         lastSelectedSlot = selected;
 
+        if (NeoForgeClientEvents.openUpdaterKeyDown()) { NeoForgeClientEvents.openUpdater(); return; }
         if (NeoForgeClientEvents.togglePowerKeyDown()) NeoForgeClientEvents.togglePower();
         if (NeoForgeClientEvents.openSettingsKeyDown()) {
             NeoForgeClientEvents.openSettings();

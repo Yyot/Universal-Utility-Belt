@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+
+# IDEs and editors
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Local development runtime data
+run/
+logs/
+crash-reports/
+
+# Operating system files
+.DS_Store
+Thumbs.db
