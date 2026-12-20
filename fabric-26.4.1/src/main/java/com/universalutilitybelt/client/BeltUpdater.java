@@ -260,7 +260,7 @@ public final class BeltUpdater {
                 + "start \"\" \"" + modrinthExecutable + "\" --launch-profile \"" + profileId + "\"\r\n"
                 + "del \"%~f0\"\r\n";
         Files.writeString(helper, script);
-        new ProcessBuilder("cmd.exe", "/c", "start", "\"\", helper.toString())
+        new ProcessBuilder("cmd.exe", "/c", "start", "\"\"", "\"" + helper + "\"")
                 .directory(FabricLoader.getInstance().getGameDir().toFile())
                 .start();
         net.minecraft.client.Minecraft.getInstance().stop();
