@@ -137,11 +137,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
-        Registry.register(
-                net.minecraft.core.registries.BuiltInRegistries.MENU,
-                Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "belt_menu"),
-                (MenuScreens.ScreenConstructor<BeltContainer, BeltScreen>) BeltScreen::new
-        );
+        MenuScreens.register(UniversalUtilityBelt.BELT_MENU, BeltScreen::new);
         BeltClientConfig.load();
         BeltItemDepositClient.register();
         BeltDebugHud.register();
