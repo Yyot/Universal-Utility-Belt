@@ -32,11 +32,11 @@
     "fabricloader": ">=0.19.5",
     "minecraft": "~26.3",
     "java": ">=25",
-    "fabric-api": ">=0.169.4",
-    "trinkets_updated": ">=4.2.1"
+    "fabric-api": ">=0.169.4"
   },
   "suggests": {
     "cloth-config": "*",
-    "modmenu": "*"
+    "modmenu": "*",
+    "trinkets_updated": "*"
   }
 }

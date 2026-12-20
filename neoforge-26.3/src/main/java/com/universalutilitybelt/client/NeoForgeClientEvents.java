@@ -3,7 +3,9 @@ package com.universalutilitybelt.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.NeoForgeBeltMenu;
+import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
+import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
@@ -19,9 +21,9 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -43,15 +45,15 @@ public final class NeoForgeClientEvents {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenRender);
     }
 
+    private static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(NeoForgeContent.BELT_MENU.get(), NeoForgeBeltScreen::new);
+    }
+
     private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(NeoForgeSelectHotbarSlotPayload.TYPE, (payload, context) -> {
             if (Minecraft.getInstance().player != null && payload.slot() >= 0 && payload.slot() < 9)
                 Minecraft.getInstance().player.getInventory().setSelectedSlot(payload.slot());
         });
-    }
-
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(NeoForgeContent.BELT_MENU.get(), NeoForgeBeltScreen::new);
     }
 
     public static boolean openBeltKeyDown() { return OPEN_BELT != null && OPEN_BELT.consumeClick(); }
@@ -67,6 +69,14 @@ public final class NeoForgeClientEvents {
     public static void togglePower() { setPowerEnabled(!powerEnabled()); }
 
 
+    private static boolean canDepositCursorItem() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return false;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(client.player);
+        if (beltStack.isEmpty()) return false;
+        return new NeoForgeBeltInventory(beltStack).canAccept(client.player.containerMenu.getCarried());
+    }
+
     private static int beltButtonX(int screenWidth) { return (screenWidth - 176) / 2 + 77; }
     private static int beltButtonY(int screenHeight) { return (screenHeight - 166) / 2 + 42; }
 
@@ -76,7 +86,10 @@ public final class NeoForgeClientEvents {
         if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
         int x = beltButtonX(screen.width);
         int y = beltButtonY(screen.height);
-        event.addListener(Button.builder(Component.empty(), button -> NeoForgeClientNetwork.openBelt())
+        event.addListener(Button.builder(Component.empty(), button -> {
+                    if (canDepositCursorItem()) NeoForgeClientNetwork.depositCursorItem();
+                    else NeoForgeClientNetwork.openBelt();
+                })
                 .bounds(x, y, 18, 18)
                 .tooltip(Tooltip.create(Component.literal("Belt")))
                 .build());
@@ -89,6 +102,10 @@ public final class NeoForgeClientEvents {
         Identifier sprite = Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/item/utility_belt_sprite.png");
         event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, sprite, beltButtonX(screen.width) + 1,
                 beltButtonY(screen.height) + 1, 0, 0, 16, 16, 16, 16, 16, 16);
+        if (canDepositCursorItem()) {
+            event.getGuiGraphics().text(client.font, Component.literal("+"),
+                    beltButtonX(screen.width) + 12, beltButtonY(screen.height) + 1, 0xFFFF55, true);
+        }
     }
 
     private static void onAttackInput(InputEvent.InteractionKeyMappingTriggered event) {

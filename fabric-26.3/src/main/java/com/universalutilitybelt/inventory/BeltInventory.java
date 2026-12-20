@@ -2,8 +2,7 @@ package com.universalutilitybelt.inventory;
 
 import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.item.UtilityBeltItem;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -13,35 +12,49 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.Objects;
 
-/** A live 9-slot view over the CONTAINER component on its owning belt stack. */
+/** A tier-limited view over the CONTAINER component on its owning belt stack. */
 public class BeltInventory extends SimpleContainer {
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "denied"));
     private ItemStack owner;
     private Runnable updateCallback;
-
-    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; }
-
+    private final int slotCount;
+    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; this.slotCount = UtilityBeltItem.SLOT_COUNT; }
     public BeltInventory(ItemStack owner) { this(owner, () -> {}); }
-
     public BeltInventory(ItemStack owner, Runnable updateCallback) {
-        this();
+        super(UtilityBeltItem.SLOT_COUNT);
         this.owner = Objects.requireNonNull(owner);
         this.updateCallback = Objects.requireNonNull(updateCallback);
+        this.slotCount = UtilityBeltItem.getSlotCount(owner);
         ItemContainerContents contents = owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         contents.copyInto(this.getItems());
     }
 
+    @Override public int getContainerSize() { return slotCount; }
+    public ItemStack getOwnerStack() { return owner; }
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        // Keep recency correct for every menu/utility path that inserts through
+        // BeltInventory, not only the cursor and radial deposit helpers.
+        if (owner != null && !owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof UtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
+    }
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */
     public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
         if (owner == null || owner.isEmpty()) return false;
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory equipped = attachment.getInventory("legs/belt");
-            if (equipped != null && equipped.getContainerSize() > 0 && equipped.getItem(0) == owner) return true;
-        }
+        if (AccessoryCompat.isEquipped(player, owner)) return true;
+        // The player may pick the belt up while its menu is open. Keep the menu
+        // attached to that exact stack while it is carried, rather than closing
+        // the menu and letting vanilla restore the belt to its original slot.
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (inventory.getItem(i) == owner) return true;
@@ -70,6 +83,7 @@ public class BeltInventory extends SimpleContainer {
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
@@ -115,6 +129,18 @@ public class BeltInventory extends SimpleContainer {
                 || stack.is(net.minecraft.world.item.Items.CARROT_ON_A_STICK)
                 || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK)
                 || UniversalUtilityBelt.isBucketStack(stack);
+    }
+
+    /** True when the cursor stack can be inserted without opening the belt GUI. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
     }
 
     @Override public int getMaxStackSize() { return 64; }
