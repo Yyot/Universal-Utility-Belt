@@ -492,6 +492,9 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
         if (belt.isEmpty()) return false;
+        // A belt can be temporarily carried on the menu cursor while being
+        // unequipped or moved between inventory slots.
+        if (player.containerMenu != null && player.containerMenu.getCarried() == belt) return true;
         BeltLocation equippedOrFirst = findBelt(player);
         if (equippedOrFirst != null && equippedOrFirst.stack() == belt) return true;
         var inventory = player.getInventory();
