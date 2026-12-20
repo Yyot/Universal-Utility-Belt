@@ -14,7 +14,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.net.URI;
@@ -215,6 +214,8 @@ public final class NeoForgeBeltUpdater {
                 + "start \"\" \"" + MODRINTH_EXECUTABLE + "\"\r\n"
                 + "exit /b 0\r\n"
                 + ":failed\r\n"
+                + "if exist \"" + installedJar.toAbsolutePath() + ".bak\" if not exist \"" + installedJar.toAbsolutePath()
+                + "\" move /Y \"" + installedJar.toAbsolutePath() + ".bak\" \"" + installedJar.toAbsolutePath() + "\" >nul\r\n"
                 + "start \"\" explorer.exe \"" + gameDir.toAbsolutePath() + "\"\r\n"
                 + "exit /b 1\r\n";
         Files.writeString(helper, script);
