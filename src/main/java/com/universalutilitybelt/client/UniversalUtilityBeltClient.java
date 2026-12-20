@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
 import com.universalutilitybelt.client.screen.BeltSettingsScreen;
+import com.universalutilitybelt.client.screen.BeltDebugScreen;
 import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
@@ -11,6 +12,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.network.OpenBeltPayload;
 import com.universalutilitybelt.network.DepositHeldItemPayload;
+import com.universalutilitybelt.network.DepositCursorItemPayload;
 import com.universalutilitybelt.network.SelectBeltSlotPayload;
 import com.universalutilitybelt.network.SwapInventoryToolPayload;
 import com.universalutilitybelt.network.SwapHotbarToolPayload;
@@ -20,8 +22,7 @@ import com.universalutilitybelt.network.SetUseOptionsPayload;
 import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SelectHotbarSlotPayload;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -33,6 +34,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
@@ -75,7 +77,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -115,12 +117,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
-        ItemStack equipped = ItemStack.EMPTY;
-        var attachment = TrinketsApi.getAttachment(client.player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(client.player);
         if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
@@ -147,39 +144,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         );
         BeltClientConfig.load();
         BeltItemDepositClient.register();
+        BeltDebugHud.register();
         enabled = BeltClientConfig.beltEnabled();
-        // Add a compact belt-access icon inside the vanilla inventory panel,
-        // mirrored toward the right side to balance the recipe-book control.
-        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (!(screen instanceof InventoryScreen) || client.player == null || findBelt(client) == null) return;
-            int inventoryLeft = (scaledWidth - 176) / 2;
-            int inventoryTop = (scaledHeight - 166) / 2;
-            // Center the belt button directly above the vanilla offhand/shield slot.
-            int buttonX = inventoryLeft + 77;
-            int buttonY = inventoryTop + 42;
-            // Keep the vanilla button for its existing appearance, hover state, and tooltip.
-            // Route the click through the screen mouse event as well, so inventory-screen
-            // widget/input ordering cannot swallow the belt-open action.
-            Screens.getWidgets(screen).add(Button.builder(Component.empty(), button -> {})
-                    .bounds(buttonX, buttonY, 18, 18)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Belt")))
-                    .build());
-            ScreenMouseEvents.beforeMouseClick(screen).register((clickedScreen, event) -> {
-                if (event.isLeftMouse()
-                        && event.x() >= buttonX && event.x() < buttonX + 18
-                        && event.y() >= buttonY && event.y() < buttonY + 18) {
-                    ClientPlayNetworking.send(new OpenBeltPayload());
-                }
-            });
-            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
-                if (client.player == null || findBelt(client) == null) return;
-                Identifier beltSprite = Identifier.fromNamespaceAndPath(
-                        UniversalUtilityBelt.MOD_ID, "textures/item/utility_belt_sprite.png");
-                graphics.blit(GuiPipeline.TEXTURED, beltSprite, buttonX + 1, buttonY + 1,
-                        0, 0, 16, 16, 16, 16, 16, 16);
-            });
-        });
-
         // Optional, client-side protection: cancel the initial left-click attack
         // only for immature blocks tagged as crops. With the setting off, this
         // callback always passes through and vanilla behavior is unchanged.
@@ -197,11 +163,21 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         TOGGLE_ENABLED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, CATEGORY));
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
+        DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
+        VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
 
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().player != null && payload.slot() >= 0 && payload.slot() < 9)
                         context.client().player.getInventory().setSelectedSlot(payload.slot());
+                }));
+
+        ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount());
+                    if (context.client().gui.screen() instanceof RadialMenuScreen radial) {
+                        radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
+                    }
                 }));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -210,6 +186,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             ClientPlayNetworking.send(new SetPermanentToolSlotPayload(BeltClientConfig.permanentToolSlotEnabled(), BeltClientConfig.permanentToolSlot()));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Keep an inventory baseline across screen changes so E -> B -> E
+            // transitions and their server corrections appear in the debug history.
+            InventoryDebugTracker.tick(client);
             // Notify the server immediately when the player scrolls to another
             // hotbar slot, so an automatically borrowed belt item is returned
             // and the displaced stack is restored without waiting for a server tick.
@@ -228,10 +207,34 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
-            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (OPEN_BELT.consumeClick()) {
+                // Creative's cursor is client-side state. Do not carry it into a server-backed
+                // belt menu, where the server cannot validate or clear the creative cursor.
+                if (client.gui.screen() instanceof CreativeModeInventoryScreen creative
+                        && !creative.getMenu().getCarried().isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                            "Creative belt opening blocked because the cursor holds an item.");
+                    continue;
+                }
+                ClientPlayNetworking.send(new OpenBeltPayload());
+            }
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
+            while (VISUAL_DEBUG.consumeClick()) {
+                boolean tracking = !BeltClientConfig.visualScreenTracking();
+                BeltClientConfig.setVisualScreenTracking(tracking);
+                ScreenVisualDebugTracker.reset();
+                BeltDebugLog.add(tracking ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.INFO,
+                        "ScreenTrace", tracking ? "Visual inventory screen tracking enabled." : "Visual inventory screen tracking disabled.");
+            }
+            while (DEBUG_WINDOW.consumeClick()) {
+                if (client.gui.screen() instanceof BeltDebugScreen debug) {
+                    client.gui.setScreen(debug.parent());
+                } else if (client.player != null) {
+                    client.gui.setScreen(new BeltDebugScreen(client.gui.screen()));
+                }
+            }
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
                     client.gui.setScreen(new RadialMenuScreen(findBelt(client)));
@@ -698,7 +701,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
 
-        // Detect an actual crop break at the position we were attacking, not just a target change.
+        // Detect an actual crop break at the position we were attacking.
         // Merely looking away from an intact crop must not start the delay.
         if (lastAttackedCropPos != null
                 && !(client.level.getBlockState(lastAttackedCropPos).getBlock() instanceof CropBlock)) {

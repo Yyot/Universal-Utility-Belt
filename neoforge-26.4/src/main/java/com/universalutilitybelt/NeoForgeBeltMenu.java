@@ -1,10 +1,12 @@
 package com.universalutilitybelt;
 
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,13 +28,9 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     }
 
     public static ItemStack findBeltStack(Player player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0
-                    && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return slot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+            return equipped;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return stack;
@@ -40,9 +38,30 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
-    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
+    public static void open(ServerPlayer player) {
+        ItemStack beltStack = findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (id, inventory, owner) -> new NeoForgeBeltMenu(id, inventory, beltStack),
+                Component.translatable("container.universalutilitybelt.belt")));
+    }
+
+    @Override public boolean stillValid(Player player) {
+        return player.isAlive() && belt.isOwnerInInventory(player);
+    }
+
+    /**
+     * Refresh the exact owner stack before vanilla processes any click so an
+     * idle menu cannot overwrite newer belt contents from another view.
+     */
+    @Override public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        if (!stillValid(player)) return;
+        belt.refreshFromOwner();
+        super.clicked(slotId, button, input, player);
+    }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
+        if (!stillValid(player)) return ItemStack.EMPTY;
         belt.refreshFromOwner();
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
@@ -64,7 +83,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             this.index = index;
         }
         @Override public ItemStack getItem() {
-            ((NeoForgeBeltInventory) container).refreshFromOwner();
+            // Reads must not refresh/replace stacks during vanilla's transfer logic.
             return super.getItem();
         }
         @Override public boolean mayPlace(ItemStack stack) {

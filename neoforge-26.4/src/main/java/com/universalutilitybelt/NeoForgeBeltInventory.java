@@ -1,5 +1,6 @@
 package com.universalutilitybelt;
 
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -21,16 +22,27 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
 
+    public ItemStack getOwnerStack() {
+        return owner;
+    }
+
+    /** Keep this menu bound to the exact belt stack it opened with. */
+    public boolean isOwnerInInventory(net.minecraft.world.entity.player.Player player) {
+        if (owner.isEmpty()) return false;
+        if (AccessoryCompat.isEquipped(player, owner)) return true;
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i) == owner) return true;
+        }
+        return false;
+    }
+
     public void refreshFromOwner() {
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
                     .copyInto(getItems());
         }
-    }
-
-    @Override public ItemStack getItem(int slot) {
-        refreshFromOwner();
-        return super.getItem(slot);
     }
 
     @Override public void setChanged() {
@@ -57,6 +69,18 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
                 || stack.is(Items.BRUSH) || stack.is(Items.SPYGLASS) || stack.is(Items.CARROT_ON_A_STICK)
                 || stack.is(Items.WARPED_FUNGUS_ON_A_STICK) || stack.getItem() instanceof net.minecraft.world.item.BucketItem
                 || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET);
+    }
+
+    /** True when the cursor stack can be inserted without opening the belt GUI. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
     }
 
     @Override public int getMaxStackSize() { return 64; }
