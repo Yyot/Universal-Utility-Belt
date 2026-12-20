@@ -2,7 +2,6 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import com.universalutilitybelt.client.BeltScreenInputGuard;
-import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.Minecraft;
@@ -26,8 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class InventoryScreenBeltSlotsMixin {
 
     @org.spongepowered.asm.mixin.Unique private int universalutilitybelt$lastActiveSlotCount = -1;
-    @Unique private boolean universalutilitybelt$hasRecipeBookState;
-    @Unique private boolean universalutilitybelt$lastRecipeBookOpen;
     @Unique private boolean universalutilitybelt$hasRecipeBookState;
     @Unique private boolean universalutilitybelt$lastRecipeBookOpen;
 
