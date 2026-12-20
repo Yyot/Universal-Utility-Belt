@@ -91,7 +91,7 @@ public final class BeltRightClickHandler {
     private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
         BlockState state = level.getBlockState(hit.getBlockPos());
         if (stack.is(ItemTags.AXES))
-            return state.is(BlockTags.LOGS);
+            return state.is(BlockTags.LOGS) || state.is(BlockTags.MINEABLE_WITH_AXE);
         if (stack.is(Items.BRUSH))
             return state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock;
         if (options(player).shovelMode())
