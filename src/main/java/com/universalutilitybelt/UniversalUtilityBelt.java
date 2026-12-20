@@ -334,6 +334,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         int selected = inventory.getSelectedSlot();
         ItemStack cursor = player.containerMenu.getCarried();
         ItemStack hotbar = inventory.getItem(selected);
+        clearOrphanedBorrowedTracking(player, hotbar);
 
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) {
             LOGGER.warn("[Belt/Radial] REJECT pouch={} reason=invalid_pouch selectedHotbar={} cursor={} hotbar={}",
@@ -422,6 +423,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return;
+        clearOrphanedBorrowedTracking(player, carried);
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
 
@@ -551,6 +553,40 @@ public class UniversalUtilityBelt implements ModInitializer {
     /** Public guard for transfer paths outside the borrowed-tool lifecycle. */
     public static boolean isBorrowedToolStack(ItemStack stack) {
         return isBorrowedStack(stack);
+    }
+
+    /**
+     * Remove stale borrow metadata only when the server has no active or
+     * pending loan record for that exact tracking ID. A valid loan is never
+     * downgraded to an ordinary item merely because it was moved or its belt
+     * is temporarily unavailable.
+     */
+    public static boolean clearOrphanedBorrowedTracking(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty() || !isBorrowedStack(stack)) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return false;
+
+        if (findActiveSelection(player, stack) != null
+                || PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).containsKey(trackingId)) {
+            return false;
+        }
+
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(BORROWED_TRACKING_KEY));
+        LOGGER.warn("[Belt/ReturnDiag] RECOVERED orphaned borrowed marker trackingId={} item={}",
+                trackingId, stack.getItem());
+        return true;
+    }
+
+    /** Sweep accessible player storage so stale markers do not remain unusable. */
+    private static void clearOrphanedBorrowedMarkers(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            clearOrphanedBorrowedTracking(player, inventory.getItem(slot));
+        }
+        if (player.containerMenu != null) {
+            clearOrphanedBorrowedTracking(player, player.containerMenu.getCarried());
+        }
     }
 
     /**
@@ -1260,6 +1296,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 server.getPlayerList().getPlayers().forEach(player -> {
                     clearActiveIfHotbarChanged(player);
                     completePendingReturns(player);
+                    clearOrphanedBorrowedMarkers(player);
                 }));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> restoreSelections(handler.player)));
