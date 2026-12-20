@@ -226,7 +226,11 @@ public class RadialMenuScreen extends Screen {
                     break;
                 }
             }
-            if (dropSlot < 0 && inventory.getContainerSize() > 8
+            boolean outerPouchesFull = inventory.getContainerSize() >= 8;
+            for (int i = 0; i < 8 && outerPouchesFull; i++) {
+                outerPouchesFull = !inventory.getItem(i).isEmpty();
+            }
+            if (dropSlot < 0 && outerPouchesFull && inventory.getContainerSize() > 8
                     && inventory.getItem(8).isEmpty()
                     && !depositCandidateForSlot(client, 8).isEmpty()) {
                 dropSlot = 8;
