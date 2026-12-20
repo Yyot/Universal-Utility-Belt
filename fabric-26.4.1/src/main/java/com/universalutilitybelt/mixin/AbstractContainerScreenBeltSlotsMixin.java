@@ -1,6 +1,7 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +25,19 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
             Slot slot, int button, int slotAction, ClickType clickType, CallbackInfo ci) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null && player.isCreative()) {
+            boolean beltOnCursor = !player.containerMenu.getCarried().isEmpty()
+                    && player.containerMenu.getCarried().getItem() instanceof UtilityBeltItem;
+            boolean clickedBelt = slot != null && !slot.getItem().isEmpty()
+                    && slot.getItem().getItem() instanceof UtilityBeltItem;
+            if (beltOnCursor || clickedBelt) {
+                // Stop the UI event before vanilla's creative inventory handler
+                // can clone, move, replace, or otherwise mutate a belt stack.
+                ci.cancel();
+                return;
+            }
+        }
         if (!((Object) this instanceof InventoryScreen)) return;
         if (!(slot instanceof BeltPouchMenuSlot)) return;
         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
