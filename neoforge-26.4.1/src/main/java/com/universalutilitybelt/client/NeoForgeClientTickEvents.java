@@ -37,6 +37,15 @@ public final class NeoForgeClientTickEvents {
         }
         lastSelectedSlot = selected;
 
+        if (NeoForgeClientEvents.openDebugKeyDown()) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.gui.screen() instanceof NeoForgeBeltDebugScreen debug) {
+                client.gui.setScreen(debug.parent());
+            } else {
+                client.gui.setScreen(new NeoForgeBeltDebugScreen(client.gui.screen()));
+            }
+            return;
+        }
         if (NeoForgeClientEvents.togglePowerKeyDown()) NeoForgeClientEvents.togglePower();
         if (NeoForgeClientEvents.openSettingsKeyDown()) {
             NeoForgeClientEvents.openSettings();
