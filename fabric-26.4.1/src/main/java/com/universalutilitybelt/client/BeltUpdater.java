@@ -244,7 +244,18 @@ public final class BeltUpdater {
                 + "start \"\" \"" + MODRINTH_EXECUTABLE + "\" \"" + MODRINTH_INSTANCE_URI + "\"\r\n"
                 + "del \"%~f0\"\r\n";
         Files.writeString(helper, script);
-        new ProcessBuilder("cmd.exe", "/c", "start", "\"\"", "\"" + helper + "\"")
+
+        // Launch the restart helper through Windows Script Host with a hidden
+        // window. Starting cmd.exe directly exposed its console and could also
+        // misquote paths containing spaces (Modrinth profile directories do).
+        Path launcher = FabricLoader.getInstance().getGameDir()
+                .resolve("universalutilitybelt-update-restart.vbs");
+        String escapedHelper = helper.toAbsolutePath().toString().replace("\"", "\"\"");
+        String vbs = "Set shell = CreateObject(\"WScript.Shell\")\\r\\n"
+                + "shell.Run \"cmd.exe /d /c \" & Chr(34) & Chr(34) & \""
+                + escapedHelper + "\" & Chr(34) & Chr(34), 0, False\\r\\n";
+        Files.writeString(launcher, vbs);
+        new ProcessBuilder("wscript.exe", "//B", "//NoLogo", launcher.toAbsolutePath().toString())
                 .directory(FabricLoader.getInstance().getGameDir().toFile())
                 .start();
         net.minecraft.client.Minecraft.getInstance().stop();
