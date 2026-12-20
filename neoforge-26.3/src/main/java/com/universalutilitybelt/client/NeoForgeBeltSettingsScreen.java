@@ -40,7 +40,7 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
         return Component.literal("⏻").withStyle(style ->
                 style.withColor(NeoForgeClientConfig.beltEnabled() ? ON_TEXT : OFF_TEXT));
     }
-    private Component toolUseLabel() { return stateLabel("Right-Click Tool Use", NeoForgeClientConfig.beltToolUse()); }
+    private Component toolUseLabel() { return stateLabel("Right-Click Tools", NeoForgeClientConfig.beltToolUse()); }
     private Component spyglassLabel() { return stateLabel("Spyglass", NeoForgeClientConfig.spyglass()); }
     private Component cropProtectionLabel() { return stateLabel("Protect Growing Crops", NeoForgeClientConfig.protectGrowingCrops()); }
     private Component permanentToolLabel() { return stateLabel("Permanent Tool", NeoForgeClientConfig.permanentToolSlotEnabled()); }
@@ -238,8 +238,8 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         Component title = Component.translatable("screen.universalutilitybelt.settings")
                 .withStyle(style -> style.withColor(HEADER_TEXT));
         g.text(font, title, width / 2 - font.width(title) / 2, 12, 0xFFFFFFFF, true);
