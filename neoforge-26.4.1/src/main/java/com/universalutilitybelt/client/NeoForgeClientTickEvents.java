@@ -51,7 +51,7 @@ public final class NeoForgeClientTickEvents {
             NeoForgeClientEvents.openSettings();
             return;
         }
-        if (NeoForgeClientEvents.recoverBorrowedKeyDown() || NeoForgeClientEvents.returnBorrowedToolKeyDown()) NeoForgeClientNetwork.forceReturnBorrowed();
+        if (NeoForgeClientEvents.recoverBorrowedKeyDown()) NeoForgeClientNetwork.forceReturnBorrowed();
         if (NeoForgeClientEvents.openBeltKeyDown()) NeoForgeClientNetwork.openBelt();
         if (NeoForgeClientEvents.depositHeldKeyDown()) NeoForgeClientNetwork.depositHeld();
         if (NeoForgeClientEvents.radialMenuKeyDown()) {
