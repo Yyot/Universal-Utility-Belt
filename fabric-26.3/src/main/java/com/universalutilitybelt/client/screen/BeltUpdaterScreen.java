@@ -64,13 +64,13 @@ public final class BeltUpdaterScreen extends Screen {
         button(g, x + buttonW + gap, buttonY, buttonW,
                 BeltUpdater.downloading() ? "Downloading…" : "Download Update",
                 BeltUpdater.downloading() || !BeltUpdater.updateReady() ? 0xFF555555 : 0xFF315B42);
-        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Restart Minecraft",
+        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Open Mods Folder",
                 BeltUpdater.canRestartThroughModrinth() ? 0xFF725A2A : 0xFF555555);
 
         line(g, "The downloaded JAR is SHA-256 verified and staged in this instance's mods folder.",
                 x, top + 246, 0xFFBBBBBB);
         line(g, "The live mod is never replaced while Minecraft is running.", x, top + 264, 0xFFBBBBBB);
-        line(g, "Esc: back to Debug  •  Restart relaunches this Modrinth profile.", x, top + 322, 0xFFBBBBBB);
+        line(g, "Esc: back to Debug  •  Close Minecraft before replacing the staged JAR.", x, top + 322, 0xFFBBBBBB);
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
