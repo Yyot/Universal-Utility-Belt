@@ -18,7 +18,7 @@ public final class ModrinthRestartHelper {
                 [long]$MinecraftPid,
                 [string]$Stage,
                 [string]$Target,
-                [string]$Profile,
+                [string]$ProfileName,
                 [string]$ModsDir
             )
             $ErrorActionPreference = 'Stop'
@@ -83,7 +83,7 @@ public final class ModrinthRestartHelper {
                     throw 'The update was installed, but Modrinth App could not be located. Open the profile in Modrinth manually.'
                 }
 
-                Start-Process -FilePath $launcher -ArgumentList @('--launch', ('"' + $Profile + '"'))
+                Start-Process -FilePath $launcher -ArgumentList @('--launch', ('"' + $ProfileName + '"'))
             } catch {
                 $log = Join-Path $env:TEMP 'UniversalUtilityBelt-updater.log'
                 Add-Content -LiteralPath $log -Value ("[{0}] {1}" -f (Get-Date), $_)
@@ -125,7 +125,7 @@ public final class ModrinthRestartHelper {
                 "-MinecraftPid", Long.toString(ProcessHandle.current().pid()),
                 "-Stage", stage.toString(),
                 "-Target", target.toString(),
-                "-Profile", profileName,
+                "-ProfileName", profileName,
                 "-ModsDir", target.getParent().toString())
                 .redirectErrorStream(true)
                 .redirectOutput(log.toFile())
