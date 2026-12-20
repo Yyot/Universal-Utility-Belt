@@ -3,12 +3,12 @@ package com.universalutilitybelt.mixin;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CreativeModeInventoryScreenBeltClickMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$blockCreativeBeltClick(
-            SlotWidget slot, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+            Slot slot, int button, int slotAction, @Coerce Object clickType, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player == null || !player.isCreative()) return;
 
