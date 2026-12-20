@@ -454,6 +454,42 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     /** True if this exact belt stack is still equipped or in the player's inventory. */
+    /**
+     * Rebind outstanding borrowed-tool records when a belt is upgraded in the
+     * crafting grid. The crafted result inherits the old belt's pouch data, so
+     * its outstanding loans must follow that same data instead of being
+     * returned to a stale stack or redirected to whichever belt is found first.
+     */
+    public static void onBeltUpgradeCrafted(ServerPlayer player, ItemStack oldBelt, ItemStack upgradedBelt) {
+        if (player == null || oldBelt == null || oldBelt.isEmpty()
+                || upgradedBelt == null || upgradedBelt.isEmpty()
+                || !(upgradedBelt.getItem() instanceof UtilityBeltItem)) return;
+        boolean changed = false;
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null) {
+            for (Map.Entry<Integer, ActiveBeltSelection> entry : new java.util.ArrayList<>(active.entrySet())) {
+                ActiveBeltSelection selection = entry.getValue();
+                if (selection.beltStack() != oldBelt) continue;
+                active.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt, selection.beltSlot(),
+                        selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
+                        selection.automaticToolSelection(), selection.trackingId()));
+                changed = true;
+            }
+        }
+        Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.get(player.getUUID());
+        if (pending != null) {
+            for (Map.Entry<String, ActiveBeltSelection> entry : new java.util.ArrayList<>(pending.entrySet())) {
+                ActiveBeltSelection selection = entry.getValue();
+                if (selection.beltStack() != oldBelt) continue;
+                pending.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt, selection.beltSlot(),
+                        selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
+                        selection.automaticToolSelection(), selection.trackingId()));
+                changed = true;
+            }
+        }
+        if (changed) saveSelections(player);
+    }
+
     private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
         if (belt.isEmpty()) return false;
         BeltLocation equippedOrFirst = findBelt(player);
@@ -603,14 +639,16 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static void syncActiveItemToBelt(ActiveBeltSelection active, ServerPlayer player, ItemStack activeStack) {
-        BeltLocation location = isStillCarried(player, active.beltStack())
-                ? new BeltLocation(active.beltStack(), player.getInventory()::setChanged)
-                : findBelt(player);
-        // No belt, or an item the belt does not accept: the player keeps it.
-        if (location == null || location.stack().isEmpty()) {
+        // A loan always belongs to the exact belt stack that issued it. Never
+        // fall back to findBelt(): after unequipping or upgrading, that could
+        // silently put the returned tool into a different belt (or an internal
+        // replacement cache). If the original belt is no longer carried, the
+        // player keeps the tool rather than corrupting another belt's contents.
+        if (!isStillCarried(player, active.beltStack())) {
             giveOrDrop(player, activeStack);
             return;
         }
+        BeltLocation location = new BeltLocation(active.beltStack(), player.getInventory()::setChanged);
         BeltInventory beltInventory = new BeltInventory(location.stack(), location.update());
         if (!beltInventory.canPlaceItem(active.beltSlot(), activeStack)) {
             giveOrDrop(player, activeStack);
