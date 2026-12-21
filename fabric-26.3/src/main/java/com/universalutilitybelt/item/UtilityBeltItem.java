@@ -86,9 +86,6 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
         // The belt provides storage and tool selection, not attribute bonuses.
     }
 
-    /** Persistent index of the pouch most recently changed by an insertion. */
-    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
-
     private static boolean isOwnBeltMenuSlot(ItemStack self, Slot slot, Player player) {
         if (!(player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer menu)
                 || self != menu.getBeltInventory().getOwnerStack()) return false;
