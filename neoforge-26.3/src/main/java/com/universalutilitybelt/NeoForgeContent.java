@@ -144,6 +144,80 @@ public final class NeoForgeContent {
             // Storage-only equipment: no attribute modifiers.
         }
 
+        /** Native bundle-style belt deposit and one-item extraction. */
+        @Override
+        public boolean overrideStackedOnOther(ItemStack self, net.minecraft.world.inventory.Slot slot,
+                net.minecraft.world.inventory.ClickAction action, net.minecraft.world.entity.player.Player player) {
+            if (!slot.isActive()) return false;
+            if (player.containerMenu instanceof NeoForgeBeltMenu menu
+                    && self == menu.getBeltInventory().getOwnerStack()) {
+                int menuSlot = player.containerMenu.slots.indexOf(slot);
+                if (menuSlot >= 0 && menuSlot < menu.getBeltInventory().getContainerSize()) return true;
+            }
+
+            NeoForgeBeltInventory inventory = new NeoForgeBeltInventory(self);
+            ItemStack source = slot.getItem();
+            if (source.isEmpty()) {
+                if (action != net.minecraft.world.inventory.ClickAction.SECONDARY) return false;
+                int pouch = -1;
+                var metadata = self.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                if (metadata != null) {
+                    int remembered = metadata.copyTag().getInt(NeoForgeBeltInventory.LAST_INSERTED_SLOT_KEY).orElse(-1);
+                    if (remembered >= 0 && remembered < inventory.getContainerSize()
+                            && !inventory.getItem(remembered).isEmpty()) pouch = remembered;
+                }
+                if (pouch < 0) {
+                    for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
+                        if (!inventory.getItem(i).isEmpty()) { pouch = i; break; }
+                    }
+                }
+                if (pouch < 0) return false;
+                ItemStack extracted = inventory.getItem(pouch).copyWithCount(1);
+                if (!slot.mayPlace(extracted) || !slot.safeInsert(extracted, 1).isEmpty()) return true;
+                ItemStack remaining = inventory.getItem(pouch).copy();
+                remaining.shrink(1);
+                inventory.setItem(pouch, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+                return true;
+            }
+
+            if (action != net.minecraft.world.inventory.ClickAction.PRIMARY
+                    && action != net.minecraft.world.inventory.ClickAction.SECONDARY) return false;
+            if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
+            var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
+                return true;
+            }
+
+            int remaining = action == net.minecraft.world.inventory.ClickAction.PRIMARY ? source.getCount() : 1;
+            int moved = 0;
+            for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
+                ItemStack existing = inventory.getItem(i);
+                if (existing.isEmpty() || !ItemStack.isSameItemSameComponents(existing, source)) continue;
+                int room = Math.min(inventory.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();
+                int transfer = Math.min(Math.max(0, room), remaining);
+                if (transfer > 0) {
+                    ItemStack updated = existing.copy();
+                    updated.grow(transfer);
+                    inventory.setItem(i, updated);
+                    moved += transfer;
+                    remaining -= transfer;
+                }
+            }
+            for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
+                if (!inventory.getItem(i).isEmpty() || !inventory.canPlaceItem(i, source)) continue;
+                int transfer = Math.min(remaining, Math.min(inventory.getMaxStackSize(), source.getMaxStackSize()));
+                inventory.setItem(i, source.copyWithCount(transfer));
+                moved += transfer;
+                remaining -= transfer;
+            }
+            if (moved > 0) {
+                source.shrink(moved);
+                if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+                else slot.setChanged();
+            }
+            return moved > 0;
+        }
+
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                     Consumer<Component> tooltip, TooltipFlag flag) {
