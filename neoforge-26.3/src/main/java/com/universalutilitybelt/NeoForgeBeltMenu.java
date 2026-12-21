@@ -5,6 +5,7 @@ import eu.pb4.trinkets.api.TrinketInventory;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -53,10 +54,24 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
 
     public NeoForgeBeltInventory getBeltInventory() { return belt; }
 
-    @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
+    @Override public boolean stillValid(Player player) {
+        return player.isAlive() && findBeltStack(player) == belt.getOwnerStack();
+    }
+
+    /** Refresh the exact belt before server-side clicks; preserve client prediction. */
+    @Override public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            belt.refreshFromOwner();
+        }
+        super.clicked(slotId, button, input, player);
+    }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        belt.refreshFromOwner();
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            belt.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
@@ -78,7 +93,6 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         }
         @Override public ItemStack getItem() {
             if (index >= ((NeoForgeBeltInventory) container).getContainerSize()) return ItemStack.EMPTY;
-            ((NeoForgeBeltInventory) container).refreshFromOwner();
             return super.getItem();
         }
         @Override public boolean mayPickup(Player player) {
