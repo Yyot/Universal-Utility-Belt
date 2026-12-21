@@ -142,7 +142,7 @@ public final class NeoForgeBeltUpdater {
                 String name = java.nio.file.Path.of(entry.getName()).getFileName().toString();
                 if (name.equals("SHA256SUMS")) {
                     manifest = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                } else if (name.startsWith(jarPrefix) && name.endsWith(".jar")) {
+                } else if (name.endsWith(".jar") && !name.endsWith("-sources.jar") && !name.endsWith("-javadoc.jar")) {
                     if (jarBytes != null) throw new IOException("Artifact contains multiple matching runtime JARs.");
                     jarName = name;
                     jarBytes = zip.readAllBytes();
