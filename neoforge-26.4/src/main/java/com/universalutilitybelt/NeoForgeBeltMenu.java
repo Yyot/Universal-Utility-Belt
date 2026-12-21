@@ -94,6 +94,13 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             // Reads must not refresh/replace stacks during vanilla's transfer logic.
             return super.getItem();
         }
+        @Override public ItemStack getItem() {
+            if (index >= ((NeoForgeBeltInventory) container).getContainerSize()) return ItemStack.EMPTY;
+            return super.getItem();
+        }
+        @Override public boolean mayPickup(Player player) {
+            return index < ((NeoForgeBeltInventory) container).getContainerSize() && super.mayPickup(player);
+        }
         @Override public boolean mayPlace(ItemStack stack) {
             return ((NeoForgeBeltInventory) container).canPlaceItem(index, stack);
         }
