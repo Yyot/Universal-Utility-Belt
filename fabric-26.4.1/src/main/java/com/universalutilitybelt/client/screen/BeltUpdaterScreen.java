@@ -64,7 +64,7 @@ public final class BeltUpdaterScreen extends Screen {
         button(g, x + buttonW + gap, buttonY, buttonW,
                 BeltUpdater.downloading() ? "Downloading…" : "Download Update",
                 BeltUpdater.downloading() || !BeltUpdater.updateReady() ? 0xFF555555 : 0xFF315B42);
-        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Open Mods Folder",
+        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Install & Restart",
                 BeltUpdater.canRestartThroughModrinth() ? 0xFF725A2A : 0xFF555555);
 
         line(g, "The downloaded JAR is SHA-256 verified and staged in this instance's mods folder.",
