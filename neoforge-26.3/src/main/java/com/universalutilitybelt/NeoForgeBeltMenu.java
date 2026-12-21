@@ -51,6 +51,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         return firstEmptyBelt;
     }
 
+    public NeoForgeBeltInventory getBeltInventory() { return belt; }
+
     @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
