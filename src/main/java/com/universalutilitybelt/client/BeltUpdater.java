@@ -49,6 +49,7 @@ public final class BeltUpdater {
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
     private static volatile Path stagedJar;
+    private static volatile String stagedDigest;
     private static volatile Path installedJar;
     private static volatile String assetName;
     private static volatile String assetUrl;
@@ -93,7 +94,7 @@ public final class BeltUpdater {
                     JsonObject release = releaseElement.getAsJsonObject();
                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
-                            .matches("review-[0-9]+")) continue;
+                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
                     if (!release.has("assets")) continue;
                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
                         JsonObject asset = assetElement.getAsJsonObject();
@@ -147,7 +148,7 @@ public final class BeltUpdater {
     }
 
     public static void downloadUpdate() {
-        if (!updateReady || downloading || checking || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
+        if (downloading || checking || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
         downloading = true;
         status = "Downloading";
         detail = "Downloading " + assetName;
@@ -176,6 +177,7 @@ public final class BeltUpdater {
                 Files.write(stage, bytes);
                 installedJar = current;
                 stagedJar = stage;
+                stagedDigest = expected;
                 updateReady = true;
                 status = "Downloaded and verified";
                 detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
@@ -216,18 +218,28 @@ public final class BeltUpdater {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return updateReady && stagedJar != null && Files.isRegularFile(stagedJar);
+        return stagedJar != null && installedJar != null
+                && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
 
-    /** Opens the active instance's mods folder; installation remains a deliberate manual step. */
+    /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
     public static void restartThroughModrinth() throws IOException {
         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
-        Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
-        if (!java.awt.Desktop.isDesktopSupported())
-            throw new IOException("This environment cannot open the mods folder automatically.");
-        java.awt.Desktop.getDesktop().open(modsDir.toFile());
-        status = "Update staged";
-        detail = "Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+        try {
+            ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
+        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
+            // Not a Windows/Modrinth profile: keep the verified file staged and
+            // let the player finish the swap by hand.
+            if (!java.awt.Desktop.isDesktopSupported())
+                throw new IOException(unsupported.getMessage()
+                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
+            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
+            status = "Update staged";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            return;
+        }
+        status = "Restarting";
+        detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
     }
 
     private static String safeMessage(Exception e) {
