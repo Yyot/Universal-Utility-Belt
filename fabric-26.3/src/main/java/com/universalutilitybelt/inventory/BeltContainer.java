@@ -1,6 +1,7 @@
 package com.universalutilitybelt.inventory;
 
 import com.universalutilitybelt.UniversalUtilityBelt;
+import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
