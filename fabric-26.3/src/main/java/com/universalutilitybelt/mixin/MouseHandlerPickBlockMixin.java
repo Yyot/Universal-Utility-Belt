@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +21,8 @@ abstract class MouseHandlerPickBlockMixin {
     private void universalutilitybelt$restoreCacheBeforePickBlock(
             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (buttonInfo.button() != 2 || action != 1 || client.player == null || client.gui.screen() != null) return;
+        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
+                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
         ci.cancel();
     }

@@ -35,7 +35,7 @@ verify packaging/configuration, not runtime click behavior.
 
 ## Updater behavior
 
-The updater checks the matching review-channel release and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
+The updater checks the matching review-channel release (tags of the form `review-<run number>`, published only from the `review` branch; other branches publish under `<branch>-<run number>` and are ignored) and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
 
 The **Open Mods Folder** action is deliberately launcher-neutral. It does not assume a particular Modrinth installation, profile ID, or Windows username. Close Minecraft, then rename the staged `universalutilitybelt.update` file to a `.jar` filename (or use it to replace the existing mod JAR) before relaunching. The staged file deliberately has no `.jar` extension, so Fabric and NeoForge cannot discover it as a second mod while the game is running. The running JAR is never overwritten.
 
