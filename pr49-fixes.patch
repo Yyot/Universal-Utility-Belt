@@ -1,0 +1,939 @@
+From c1f8fac8cc9484e788744f45387ca229926413d3 Mon Sep 17 00:00:00 2001
+From: claude <claude@example.invalid>
+Date: Sun, 20 Dec 2026 23:59:16 +0000
+Subject: [PATCH] Re-verify staged update SHA-256 at install time, add manual
+ fallback, clean up restart script
+
+---
+ .../client/BeltUpdater.java                   | 17 ++++++-
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ .../client/BeltUpdater.java                   | 17 ++++++-
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ .../client/NeoForgeBeltUpdater.java           | 16 ++++++-
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ .../client/NeoForgeBeltUpdater.java           | 16 ++++++-
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ .../client/NeoForgeBeltUpdater.java           | 16 ++++++-
+ .../client/BeltUpdater.java                   | 17 ++++++-
+ .../client/ModrinthRestartHelper.java         | 47 +++++++++++++++++--
+ 12 files changed, 342 insertions(+), 39 deletions(-)
+
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index bae9f44..4843530 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -49,6 +49,7 @@ public final class BeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class BeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
+@@ -223,8 +225,19 @@ public final class BeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(
+-                FabricLoader.getInstance().getGameDir(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index bae9f44..4843530 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -49,6 +49,7 @@ public final class BeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class BeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
+@@ -223,8 +225,19 @@ public final class BeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(
+-                FabricLoader.getInstance().getGameDir(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index 17158d9..9d7bb88 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -44,6 +44,7 @@ public final class NeoForgeBeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class NeoForgeBeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "Verified and staged. Restart will replace the old JAR after Minecraft exits.";
+@@ -197,7 +199,19 @@ public final class NeoForgeBeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index e24d7a6..f08b792 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -44,6 +44,7 @@ public final class NeoForgeBeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class NeoForgeBeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "Verified and staged. Restart will replace the old JAR after Minecraft exits.";
+@@ -200,7 +202,19 @@ public final class NeoForgeBeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+index 17158d9..9d7bb88 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltUpdater.java
+@@ -44,6 +44,7 @@ public final class NeoForgeBeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class NeoForgeBeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "Verified and staged. Restart will replace the old JAR after Minecraft exits.";
+@@ -197,7 +199,19 @@ public final class NeoForgeBeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/src/main/java/com/universalutilitybelt/client/BeltUpdater.java b/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+index bae9f44..4843530 100644
+--- a/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
++++ b/src/main/java/com/universalutilitybelt/client/BeltUpdater.java
+@@ -49,6 +49,7 @@ public final class BeltUpdater {
+     private static volatile boolean downloading;
+     private static volatile boolean updateReady;
+     private static volatile Path stagedJar;
++    private static volatile String stagedDigest;
+     private static volatile Path installedJar;
+     private static volatile String assetName;
+     private static volatile String assetUrl;
+@@ -176,6 +177,7 @@ public final class BeltUpdater {
+                 Files.write(stage, bytes);
+                 installedJar = current;
+                 stagedJar = stage;
++                stagedDigest = expected;
+                 updateReady = true;
+                 status = "Downloaded and verified";
+                 detail = "SHA-256 verified. Update staged; the running mod has not been replaced.";
+@@ -223,8 +225,19 @@ public final class BeltUpdater {
+     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
+     public static void restartThroughModrinth() throws IOException {
+         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
+-        ModrinthRestartHelper.installAndRestart(
+-                FabricLoader.getInstance().getGameDir(), stagedJar, installedJar);
++        try {
++            ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
++        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
++            // Not a Windows/Modrinth profile: keep the verified file staged and
++            // let the player finish the swap by hand.
++            if (!java.awt.Desktop.isDesktopSupported())
++                throw new IOException(unsupported.getMessage()
++                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
++            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
++            status = "Update staged";
++            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
++            return;
++        }
+         status = "Restarting";
+         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
+     }
+diff --git a/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java b/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+index d1cde85..7aa9db6 100644
+--- a/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
++++ b/src/main/java/com/universalutilitybelt/client/ModrinthRestartHelper.java
+@@ -3,6 +3,10 @@ package com.universalutilitybelt.client;
+ import net.minecraft.client.Minecraft;
+ 
+ import java.io.IOException;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HexFormat;
++import java.util.Locale;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -19,7 +23,8 @@ public final class ModrinthRestartHelper {
+                 [string]$Stage,
+                 [string]$Target,
+                 [string]$ProfileName,
+-                [string]$ModsDir
++                [string]$ModsDir,
++                [string]$ExpectedSha256
+             )
+             $ErrorActionPreference = 'Stop'
+             try {
+@@ -33,6 +38,11 @@ public final class ModrinthRestartHelper {
+                     throw "Installed mod JAR is missing: $Target"
+                 }
+ 
++                $actual = (Get-FileHash -LiteralPath $Stage -Algorithm SHA256).Hash
++                if ($actual -ine $ExpectedSha256) {
++                    throw "Staged update failed SHA-256 verification (expected $ExpectedSha256, found $actual). Nothing was installed."
++                }
++
+                 $backup = "$Target.previous"
+                 if (Test-Path -LiteralPath $backup) {
+                     $backup = "$Target.previous.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+@@ -90,14 +100,21 @@ public final class ModrinthRestartHelper {
+                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
+                     Start-Process explorer.exe -ArgumentList @($ModsDir)
+                 }
++            } finally {
++                Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+             }
+             """;
+ 
++    /** Thrown when automatic install-and-relaunch cannot apply here; the caller may fall back to a manual swap. */
++    public static final class UnsupportedEnvironmentException extends IOException {
++        public UnsupportedEnvironmentException(String message) { super(message); }
++    }
++
+     private ModrinthRestartHelper() {}
+ 
+-    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar) throws IOException {
++    public static void installAndRestart(Path gameDir, Path stagedJar, Path installedJar, String expectedSha256) throws IOException {
+         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
+-            throw new IOException("Automatic Modrinth restart is currently supported on Windows.");
++            throw new UnsupportedEnvironmentException("Automatic Modrinth restart is currently supported on Windows.");
+         }
+ 
+         Path profileDir = gameDir.toAbsolutePath().normalize();
+@@ -106,7 +123,7 @@ public final class ModrinthRestartHelper {
+         if (profilesDir == null || appDir == null
+                 || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
+                 || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
+-            throw new IOException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
++            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+         }
+ 
+         Path stage = stagedJar.toAbsolutePath().normalize();
+@@ -114,6 +131,13 @@ public final class ModrinthRestartHelper {
+         if (!Files.isRegularFile(stage)) throw new IOException("The verified update file is missing.");
+         if (!Files.isRegularFile(target)) throw new IOException("The installed Universal Utility Belt JAR could not be found.");
+ 
++        if (expectedSha256 == null || expectedSha256.isBlank())
++            throw new IOException("No verified SHA-256 is recorded for the staged update; download it again.");
++        String expected = expectedSha256.toLowerCase(Locale.ROOT);
++        String actual = sha256(stage);
++        if (!actual.equals(expected))
++            throw new IOException("The staged update no longer matches its verified SHA-256 and was not installed.");
++
+         String profileName = profileDir.getFileName().toString();
+         Path script = Files.createTempFile("uub-modrinth-restart-", ".ps1");
+         Files.writeString(script, POWERSHELL, StandardCharsets.UTF_8);
+@@ -126,7 +150,8 @@ public final class ModrinthRestartHelper {
+                 "-Stage", stage.toString(),
+                 "-Target", target.toString(),
+                 "-ProfileName", profileName,
+-                "-ModsDir", target.getParent().toString())
++                "-ModsDir", target.getParent().toString(),
++                "-ExpectedSha256", expected)
+                 .redirectErrorStream(true)
+                 .redirectOutput(log.toFile())
+                 .start();
+@@ -137,4 +162,16 @@ public final class ModrinthRestartHelper {
+ 
+         Minecraft.getInstance().stop();
+     }
++
++    private static String sha256(Path file) throws IOException {
++        try (InputStream in = Files.newInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[65536];
++            int read;
++            while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
++            return HexFormat.of().formatHex(digest.digest());
++        } catch (java.security.NoSuchAlgorithmException e) {
++            throw new IOException("SHA-256 is unavailable on this JVM.", e);
++        }
++    }
+ }
+-- 
+2.43.0
+
