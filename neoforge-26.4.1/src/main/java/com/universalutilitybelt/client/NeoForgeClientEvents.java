@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
-import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -157,7 +156,8 @@ public final class NeoForgeClientEvents {
         if (beltSlot >= 0 && beltSlot < NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(beltStack)
                 && mouseY >= railY) {
             event.setCanceled(true);
-            boolean shift = (event.getMouseButtonEvent().getModifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
+            boolean shift = InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_LSHIFT)
+                    || InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_RSHIFT);
             NeoForgeClientNetwork.clickInventoryBeltSlot(beltSlot, event.getButton(), shift);
             return;
         }
