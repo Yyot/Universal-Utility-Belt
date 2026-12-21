@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="universalutilitybelt"
+version="0.1.0-alpha-neoforge.26.4.1"
+displayName="Universal Utility Belt (Alpha)"
+description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.'''
+
+[[dependencies.universalutilitybelt]]
+modId="neoforge"
+type="required"
+versionRange="[26.4.1.0-beta,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.universalutilitybelt]]
+modId="minecraft"
+type="required"
+versionRange="[26.4.1,26.4.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.universalutilitybelt]]
+modId="trinkets_updated"
+type="optional"
+versionRange="[4.3.1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[mixins]]
+config="universalutilitybelt.mixins.json"
