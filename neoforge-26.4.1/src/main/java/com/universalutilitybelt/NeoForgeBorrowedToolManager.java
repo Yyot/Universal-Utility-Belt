@@ -428,6 +428,40 @@ public final class NeoForgeBorrowedToolManager {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
         if (selections != null) for (Selection s : new ArrayList<>(selections.values())) deactivate(player, s);
         completePending(player);
+        clearOrphanedMarkers(player);
+    }
+
+    /**
+     * Remove stale loan IDs from stacks that no longer have an active or pending
+     * return record. This mirrors Fabric's recovery pass and prevents an old
+     * marker from making an otherwise ordinary item look permanently borrowed.
+     */
+    private static void clearOrphanedMarkers(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            clearOrphanedMarker(player, inventory.getItem(slot));
+        }
+        if (player.containerMenu != null) {
+            clearOrphanedMarker(player, player.containerMenu.getCarried());
+        }
+    }
+
+    private static void clearOrphanedMarker(ServerPlayer player, ItemStack stack) {
+        if (!isMarked(stack)) return;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return;
+
+        boolean active = ACTIVE.getOrDefault(player.getUUID(), Map.of()).values().stream()
+                .anyMatch(selection -> selection.trackingId().equals(trackingId));
+        boolean pending = PENDING.getOrDefault(player.getUUID(), Map.of()).containsKey(trackingId);
+        if (!active && !pending) {
+            removeMark(stack);
+            com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.WARNING, "Recovery",
+                    "Cleared orphaned borrowed marker from " + stack.getHoverName().getString()
+                            + " trackingId=" + trackingId);
+        }
     }
 
     private static void deactivate(ServerPlayer player, Selection selection) {
