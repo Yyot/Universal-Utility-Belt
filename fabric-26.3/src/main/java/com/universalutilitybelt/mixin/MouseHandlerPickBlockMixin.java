@@ -21,7 +21,8 @@ abstract class MouseHandlerPickBlockMixin {
     private void universalutilitybelt$restoreCacheBeforePickBlock(
             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null\n                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
+        if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
+                || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
         ci.cancel();
     }
