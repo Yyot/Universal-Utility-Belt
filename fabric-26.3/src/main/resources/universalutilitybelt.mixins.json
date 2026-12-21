@@ -4,7 +4,8 @@
   "package": "com.universalutilitybelt.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ItemEntityMixin"
+    "ItemEntityMixin",
+    "CraftingResultSlotBeltUpgradeMixin"
   ],
   "client": [
     "MouseHandlerPickBlockMixin"
