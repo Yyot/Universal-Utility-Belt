@@ -19,7 +19,7 @@ public class BeltInventory extends SimpleContainer {
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "denied"));
     private ItemStack owner;
     private Runnable updateCallback;
-    private final int slotCount;
+    private int slotCount;
 
     public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; this.slotCount = UtilityBeltItem.SLOT_COUNT; }
 
