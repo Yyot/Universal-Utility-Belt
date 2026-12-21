@@ -64,16 +64,17 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         int x = left + 12, max = panelW - 24;
 
         line(g, "UTILITY BELT — NEOFORGE DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  Copy Logs: in-memory diagnostics  •  Copy Server Log: latest.log",
+        line(g, "F8 / Esc: close  •  Export ZIP saves diagnostics locally; nothing is uploaded.",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int gap = 5;
         int buttonY = top + 44;
-        int buttonW = (max - gap * 3) / 4;
+        int buttonW = (max - gap * 4) / 5;
         button(g, x, buttonY, buttonW, "Copy Logs", 0xFF424242);
         button(g, x + buttonW + gap, buttonY, buttonW, "Clear Logs", 0xFF613B38);
         button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
-        button(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Updater", 0xFF315B42);
+        button(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Export ZIP", 0xFF315B42);
+        button(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Updater", 0xFF315B42);
 
         Minecraft client = Minecraft.getInstance();
         Runtime runtime = Runtime.getRuntime();
@@ -140,6 +141,17 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
     }
 
+    private void exportLogs() {
+        try {
+            Path archive = NeoForgeBeltLogExporter.export();
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug",
+                    "Created local diagnostic archive: " + archive.getFileName());
+        } catch (Exception e) {
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.ERROR, "Debug",
+                    "Diagnostic export failed: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+        }
+    }
+
     private void copyServerLog() {
         Path latest = FMLPaths.GAMEDIR.get().resolve("logs").resolve("latest.log");
         try {
@@ -166,7 +178,8 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         if (relativeX >= 0 && relativeX < buttonW) copyLogs();
         else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) NeoForgeBeltDebugLog.clear();
         else if (relativeX >= (buttonW + gap) * 2 && relativeX < buttonW * 3 + gap * 2) copyServerLog();
-        else if (relativeX >= (buttonW + gap) * 3 && relativeX <= max)
+        else if (relativeX >= (buttonW + gap) * 3 && relativeX < (buttonW + gap) * 4) exportLogs();
+        else if (relativeX >= (buttonW + gap) * 4 && relativeX <= max)
             Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(this));
         else return super.mouseClicked(event, doubleClick);
         return true;
