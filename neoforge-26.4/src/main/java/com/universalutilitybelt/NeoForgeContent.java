@@ -37,7 +37,7 @@ public final class NeoForgeContent {
 
     // Keep the historical ID available for existing worlds and add the full tier progression.
     public static final net.neoforged.neoforge.registries.DeferredItem<NeoForgeUtilityBeltItem> UTILITY_BELT =
-            registerBelt("utility_belt", 2, false);
+            registerBelt("utility_belt", 9, false);
     public static final net.neoforged.neoforge.registries.DeferredItem<NeoForgeUtilityBeltItem> WORN_BELT =
             registerBelt("worn_utility_belt", 2, false);
     public static final net.neoforged.neoforge.registries.DeferredItem<NeoForgeUtilityBeltItem> REINFORCED_BELT =
