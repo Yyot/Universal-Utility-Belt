@@ -72,6 +72,22 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .rarity(Rarity.EPIC))
     );
 
+    public static final Item REINFORCED_COPPER_BELT = registerTierBelt("reinforced_utility_belt", 3, false);
+    public static final Item ADVANCED_IRON_BELT = registerTierBelt("advanced_utility_belt", 4, false);
+    public static final Item EXPERT_GOLD_BELT = registerTierBelt("expert_utility_belt", 5, false);
+    public static final Item MASTERWORK_DIAMOND_BELT = registerTierBelt("masterwork_utility_belt", 7, false);
+    public static final Item NETHERITE_BELT = registerTierBelt("specialist_utility_belt", 9, true);
+
+    private static Item registerTierBelt(String path, int slots, boolean fireResistant) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, path);
+        Item.Properties properties = new Item.Properties()
+                .setId(ResourceKey.create(Registries.ITEM, id))
+                .stacksTo(1)
+                .rarity(Rarity.EPIC);
+        if (fireResistant) properties.fireResistant();
+        return Registry.register(BuiltInRegistries.ITEM, id, new UtilityBeltItem(properties, slots));
+    }
+
     public static final MenuType<BeltContainer> BELT_MENU = Registry.register(
             BuiltInRegistries.MENU,
             Identifier.fromNamespaceAndPath(MOD_ID, "belt_menu"),
@@ -994,7 +1010,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     @Override
     public void onInitialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(output -> output.accept(UTILITY_BELT));
+                 .register(output -> { output.accept(UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
