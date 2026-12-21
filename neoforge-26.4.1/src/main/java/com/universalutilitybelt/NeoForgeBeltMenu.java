@@ -54,6 +54,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
                 Component.translatable("container.universalutilitybelt.belt")));
     }
 
+    public NeoForgeBeltInventory getBeltInventory() { return belt; }
+
     @Override public boolean stillValid(Player player) {
         return player.isAlive() && belt.isOwnerInInventory(player);
     }
