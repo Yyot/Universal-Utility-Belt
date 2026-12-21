@@ -99,10 +99,22 @@ public final class BeltItemDepositClient {
                 ItemStack carried = menu.getCarried();
                 Slot slot = slotAt(container, event.x(), event.y());
                 if (slot == null) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "ClickTrace",
+                            "MOUSE_CLICK action=" + (left ? "PICKUP_LEFT" : "PICKUP_RIGHT")
+                                    + " modifiers=not-captured screen=" + container.getClass().getName()
+                                    + " menu=" + menu.getClass().getName() + " id=" + menu.containerId
+                                    + " slot=-1 cursor=" + describe(carried) + " target=none");
                     recordDebugEvent((left ? "left" : "right") + "-click: no slot under cursor; vanilla handled it");
                     return true;
                 }
                 int index = menu.slots.indexOf(slot);
+                String clickAction = left ? "PICKUP_LEFT" : "PICKUP_RIGHT";
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "ClickTrace",
+                        "MOUSE_CLICK action=" + clickAction + " modifiers=not-captured"
+                                + " screen=" + container.getClass().getName()
+                                + " menu=" + menu.getClass().getName() + " id=" + menu.containerId
+                                + " slot=" + index + " cursor=" + describe(carried)
+                                + " target=" + describe(slot.getItem()));
                 boolean clickedTrinketsSlot = isTrinketsSlot(slot);
                 boolean clickedExpanded = !clickedTrinketsSlot || isExpandedTrinketsSlot(container, slot);
                 AbstractContainerScreenAccessor clickPos = (AbstractContainerScreenAccessor) container;
@@ -171,6 +183,12 @@ public final class BeltItemDepositClient {
                         && UniversalUtilityBelt.isBorrowedToolStack(carried)) {
                     recordDebugEvent((left ? "left" : "right") + "-click borrowed tool onto belt in menu slot " + index
                             + ": return request sent for original-belt validation");
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "ReturnTrace",
+                            "CLIENT_RETURN_REQUEST menu=" + menu.getClass().getName()
+                                    + " id=" + menu.containerId + " slot=" + index
+                                    + " action=" + (left ? "left" : "right")
+                                    + " cursor=" + describe(carried)
+                                    + " target=" + describe(slot.getItem()));
                     ClientPlayNetworking.send(new DepositOntoBeltPayload(menu.containerId, index, left));
                     return false;
                 }
