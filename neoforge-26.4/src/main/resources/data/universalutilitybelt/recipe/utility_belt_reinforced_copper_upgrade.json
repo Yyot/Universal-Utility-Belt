@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    " B ",
+    "C C"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "B": "universalutilitybelt:worn_utility_belt"
+  },
+  "result": {
+    "id": "universalutilitybelt:reinforced_utility_belt",
+    "count": 1
+  }
+}
