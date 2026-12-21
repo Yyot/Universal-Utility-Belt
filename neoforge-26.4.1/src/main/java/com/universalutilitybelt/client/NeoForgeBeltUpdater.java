@@ -44,6 +44,7 @@ public final class NeoForgeBeltUpdater {
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
     private static volatile Path stagedJar;
+    private static volatile String stagedDigest;
     private static volatile Path installedJar;
     private static volatile String assetName;
     private static volatile String assetUrl;
@@ -176,6 +177,7 @@ public final class NeoForgeBeltUpdater {
                 Files.write(stage, bytes);
                 installedJar = current;
                 stagedJar = stage;
+                stagedDigest = expected;
                 updateReady = true;
                 status = "Downloaded and verified";
                 detail = "Verified and staged. Restart will replace the old JAR after Minecraft exits.";
@@ -200,7 +202,19 @@ public final class NeoForgeBeltUpdater {
     /** Installs the verified update after shutdown, then relaunches this Modrinth profile. */
     public static void restartThroughModrinth() throws IOException {
         if (!canRestartThroughModrinth()) throw new IOException("Download and verify an update first.");
-        ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar);
+        try {
+            ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
+        } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
+            // Not a Windows/Modrinth profile: keep the verified file staged and
+            // let the player finish the swap by hand.
+            if (!java.awt.Desktop.isDesktopSupported())
+                throw new IOException(unsupported.getMessage()
+                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
+            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
+            status = "Update staged";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            return;
+        }
         status = "Restarting";
         detail = "Minecraft is closing. The verified JAR will be installed and this Modrinth profile will relaunch.";
     }
