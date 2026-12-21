@@ -91,10 +91,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             this.index = index;
         }
         @Override public ItemStack getItem() {
-            // Reads must not refresh/replace stacks during vanilla's transfer logic.
-            return super.getItem();
-        }
-        @Override public ItemStack getItem() {
+            // Reads stay side-effect free; the menu refreshes its authoritative inventory before clicks.
             if (index >= ((NeoForgeBeltInventory) container).getContainerSize()) return ItemStack.EMPTY;
             return super.getItem();
         }
