@@ -27,6 +27,7 @@ import java.util.function.BiConsumer;
 /** A data-driven Trinkets Updated item with no stat modifiers. */
 public class UtilityBeltItem extends Item implements TrinketCallback {
     public static final int SLOT_COUNT = 9;
+    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
     private final int slotCount;
 
     public UtilityBeltItem(Properties properties) { this(properties, SLOT_COUNT); }
