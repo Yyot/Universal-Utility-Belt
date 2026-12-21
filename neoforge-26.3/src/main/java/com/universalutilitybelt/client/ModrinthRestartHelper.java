@@ -119,11 +119,13 @@ public final class ModrinthRestartHelper {
 
         Path profileDir = gameDir.toAbsolutePath().normalize();
         Path profilesDir = profileDir.getParent();
-        Path appDir = profilesDir == null ? null : profilesDir.getParent();
-        if (profilesDir == null || appDir == null
-                || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())
-                || !"ModrinthApp".equalsIgnoreCase(appDir.getFileName().toString())) {
-            throw new UnsupportedEnvironmentException("This game directory is not inside the detected ModrinthApp/profiles folder: " + profileDir);
+        // Modrinth allows users to move its app directory. Validate the stable
+        // profiles/<instance> layout, not the parent directory's default name.
+        // Requiring the parent to be named "ModrinthApp" incorrectly disables
+        // automatic updates for every custom app-directory location.
+        if (profilesDir == null
+                || !"profiles".equalsIgnoreCase(profilesDir.getFileName().toString())) {
+            throw new UnsupportedEnvironmentException("This game directory is not inside a Modrinth profiles folder: " + profileDir);
         }
 
         Path stage = stagedJar.toAbsolutePath().normalize();
