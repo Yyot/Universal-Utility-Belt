@@ -241,4 +241,5 @@ public final class NeoForgeRadialScreen extends Screen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
-    }}
+    }
+}
