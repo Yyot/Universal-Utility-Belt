@@ -75,11 +75,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             this.index = index;
         }
         @Override public ItemStack getItem() {
-            ((NeoForgeBeltInventory) container).refreshFromOwner();
-            return super.getItem();
-        }
-        @Override public ItemStack getItem() {
             if (index >= ((NeoForgeBeltInventory) container).getContainerSize()) return ItemStack.EMPTY;
+            ((NeoForgeBeltInventory) container).refreshFromOwner();
             return super.getItem();
         }
         @Override public boolean mayPickup(Player player) {
