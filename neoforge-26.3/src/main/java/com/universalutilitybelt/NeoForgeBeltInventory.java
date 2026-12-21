@@ -35,11 +35,6 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         }
     }
 
-    @Override public ItemStack getItem(int slot) {
-        refreshFromOwner();
-        return super.getItem(slot);
-    }
-
     @Override public void setItem(int slot, ItemStack stack) {
         if (slot < 0 || slot >= slotCount) return;
         super.setItem(slot, stack);
