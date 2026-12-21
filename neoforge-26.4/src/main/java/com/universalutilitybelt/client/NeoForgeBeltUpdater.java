@@ -88,7 +88,7 @@ public final class NeoForgeBeltUpdater {
                     JsonObject release = releaseElement.getAsJsonObject();
                     if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
                     if (!release.has("tag_name") || !release.get("tag_name").getAsString()
-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
+                            .matches("review-[0-9]+")) continue;
                     if (!release.has("assets")) continue;
                     for (JsonElement assetElement : release.getAsJsonArray("assets")) {
                         JsonObject asset = assetElement.getAsJsonObject();
