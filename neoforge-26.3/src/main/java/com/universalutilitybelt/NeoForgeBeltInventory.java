@@ -11,6 +11,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class NeoForgeBeltInventory extends SimpleContainer {
     public static final int SIZE = 9;
+    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
     private final int slotCount;
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "denied"));
@@ -25,6 +26,8 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
 
     @Override public int getContainerSize() { return slotCount; }
 
+    public ItemStack getOwnerStack() { return owner; }
+
     public void refreshFromOwner() {
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
@@ -35,6 +38,18 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
     @Override public ItemStack getItem(int slot) {
         refreshFromOwner();
         return super.getItem(slot);
+    }
+
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        if (!owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
     }
 
     @Override public void setChanged() {
@@ -62,6 +77,18 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
                 || stack.is(Items.BRUSH) || stack.is(Items.SPYGLASS) || stack.is(Items.CARROT_ON_A_STICK)
                 || stack.is(Items.WARPED_FUNGUS_ON_A_STICK) || stack.getItem() instanceof net.minecraft.world.item.BucketItem
                 || stack.is(Items.MILK_BUCKET) || stack.is(Items.POWDER_SNOW_BUCKET);
+    }
+
+    /** True when the belt can accept at least part of the supplied stack. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
     }
 
     @Override public int getMaxStackSize() { return 64; }
