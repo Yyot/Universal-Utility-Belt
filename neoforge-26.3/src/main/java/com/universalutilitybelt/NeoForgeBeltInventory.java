@@ -11,6 +11,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class NeoForgeBeltInventory extends SimpleContainer {
     public static final int SIZE = 9;
+    private final int slotCount;
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "denied"));
     private final ItemStack owner;
@@ -18,6 +19,7 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
     public NeoForgeBeltInventory(ItemStack owner) {
         super(SIZE);
         this.owner = owner;
+        this.slotCount = NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(owner);
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
 
@@ -41,6 +43,7 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || stack.is(DENIED)) return false;
         if (stack.is(ALLOWED)) return true;
