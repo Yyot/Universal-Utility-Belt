@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 public class BeltContainer extends AbstractContainerMenu {
 
     private final BeltInventory beltInv;
+    private final net.minecraft.world.inventory.DataSlot unlockedBeltSlots = net.minecraft.world.inventory.DataSlot.standalone();
 
     public BeltContainer(int syncId, Inventory playerInv) {
         this(syncId, playerInv, new BeltInventory());
@@ -22,11 +23,13 @@ public class BeltContainer extends AbstractContainerMenu {
     public BeltContainer(int syncId, Inventory playerInv, BeltInventory beltInv) {
         super(UniversalUtilityBelt.BELT_MENU, syncId);
         this.beltInv = beltInv;
+        this.unlockedBeltSlots.set(beltInv.getContainerSize());
 
-        // Belt slots: row of 9, centered
-        for (int i = 0; i < 9; i++) {
-            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18));
+        // Keep all nine menu indexes stable across belt tiers.
+        for (int i = 0; i < UtilityBeltItem.SLOT_COUNT; i++) {
+            this.addSlot(new BeltSlot(beltInv, i, 8 + i * 18, 18, unlockedBeltSlots));
         }
+        this.addDataSlot(unlockedBeltSlots);
 
         // Player main inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
@@ -40,6 +43,8 @@ public class BeltContainer extends AbstractContainerMenu {
             this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108));
         }
     }
+
+    public int getUnlockedBeltSlots() { return unlockedBeltSlots.get(); }
 
     @Override
     public boolean stillValid(Player player) {
@@ -93,23 +98,32 @@ public class BeltContainer extends AbstractContainerMenu {
     /** Slot that enforces belt filtering rules. */
     static class BeltSlot extends Slot {
         private final int beltIndex;
+        private final net.minecraft.world.inventory.DataSlot unlockedSlots;
 
-        public BeltSlot(BeltInventory inv, int index, int x, int y) {
+        public BeltSlot(BeltInventory inv, int index, int x, int y, net.minecraft.world.inventory.DataSlot unlockedSlots) {
             super(inv, index, x, y);
             this.beltIndex = index;
+            this.unlockedSlots = unlockedSlots;
         }
 
         @Override
         public ItemStack getItem() {
             // Refresh when a belt slot is read. This catches external server
             // returns/deposits before any menu operation can act on stale data.
+            if (this.beltIndex >= this.unlockedSlots.get()) return ItemStack.EMPTY;
             ((BeltInventory) this.container).refreshFromOwner();
             return super.getItem();
         }
 
         @Override
+        public boolean mayPickup(Player player) {
+            return this.beltIndex < this.unlockedSlots.get() && super.mayPickup(player);
+        }
+
+        @Override
         public boolean mayPlace(ItemStack stack) {
-            return ((BeltInventory) this.container).canPlaceItem(this.beltIndex, stack);
+            return this.beltIndex < this.unlockedSlots.get()
+                    && ((BeltInventory) this.container).canPlaceItem(this.beltIndex, stack);
         }
     }
 }
