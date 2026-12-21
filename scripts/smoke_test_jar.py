@@ -150,7 +150,7 @@ def main() -> None:
                 "Fabric updater screen is packaged",
             )
             updater_bytes = archive.read("com/universalutilitybelt/client/BeltUpdater.class")
-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
+            require(b"review-[0-9]+" in updater_bytes,
                     "Fabric updater is scoped to the review build channel")
             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
                     "Fabric updater stages outside the loader-scanned .jar extension")
@@ -194,7 +194,7 @@ def main() -> None:
             for path in neo_features:
                 require(path in entries, f"packages feature parity class {path}")
             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
+            require(b"review-[0-9]+" in updater_bytes,
                     "NeoForge updater is scoped to the review build channel")
             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
                     "NeoForge updater stages outside the loader-scanned .jar extension")
