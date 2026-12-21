@@ -150,8 +150,16 @@ def main() -> None:
                 "Fabric updater screen is packaged",
             )
             updater_bytes = archive.read("com/universalutilitybelt/client/BeltUpdater.class")
-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
-                    "Fabric updater accepts the review build tag namespace")
+            require(b"actions/workflows/build.yml/runs" in updater_bytes,
+                    "Fabric updater searches GitHub Actions workflow runs across branches")
+            require(b"actions/runs/" in updater_bytes and b"archive_download_url" in updater_bytes,
+                    "Fabric updater downloads artifacts from the selected Actions run")
+            require(b"conclusion" in updater_bytes and b"success" in updater_bytes,
+                    "Fabric updater selects only successful completed builds")
+            require(b"SHA256SUMS" in updater_bytes,
+                    "Fabric updater verifies the Actions artifact SHA-256 manifest")
+            require(b"api.github.com/repos/Yyot/Universal-Utility-Belt/releases" not in updater_bytes,
+                    "Fabric updater no longer depends on published GitHub Releases")
             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
                     "Fabric updater stages outside the loader-scanned .jar extension")
             require(b"java/time/Duration" in updater_bytes and b"connectTimeout" in updater_bytes and b"timeout" in updater_bytes,
@@ -194,8 +202,16 @@ def main() -> None:
             for path in neo_features:
                 require(path in entries, f"packages feature parity class {path}")
             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
-            require(b"review-feature-in-game-mod-updater-current-" in updater_bytes,
-                    "NeoForge updater accepts the review build tag namespace")
+            require(b"actions/workflows/build.yml/runs" in updater_bytes,
+                    "NeoForge updater searches GitHub Actions workflow runs across branches")
+            require(b"actions/runs/" in updater_bytes and b"archive_download_url" in updater_bytes,
+                    "NeoForge updater downloads artifacts from the selected Actions run")
+            require(b"conclusion" in updater_bytes and b"success" in updater_bytes,
+                    "NeoForge updater selects only successful completed builds")
+            require(b"SHA256SUMS" in updater_bytes,
+                    "NeoForge updater verifies the Actions artifact SHA-256 manifest")
+            require(b"api.github.com/repos/Yyot/Universal-Utility-Belt/releases" not in updater_bytes,
+                    "NeoForge updater no longer depends on published GitHub Releases")
             require(b"universalutilitybelt.update" in updater_bytes and b"universalutilitybelt.update.jar" not in updater_bytes,
                     "NeoForge updater stages outside the loader-scanned .jar extension")
             require(b"java/time/Duration" in updater_bytes and b"connectTimeout" in updater_bytes and b"timeout" in updater_bytes,

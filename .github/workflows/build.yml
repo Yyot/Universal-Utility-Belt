@@ -71,9 +71,10 @@ jobs:
             exit 1
           fi
 
-          sha256sum "$runtime_jar" > "$runtime_jar.sha256"
+          (cd release && sha256sum *.jar > SHA256SUMS)
+          (cd release && sha256sum --check SHA256SUMS)
           ls -lh release/
-          cat "$runtime_jar.sha256"
+          cat release/SHA256SUMS
 
       - name: Upload verified Fabric runtime JAR
         uses: actions/upload-artifact@v6

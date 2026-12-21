@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -24,9 +26,6 @@ import java.net.http.HttpResponse;
 
 /** Checks and stages SHA-256 verified NeoForge builds without replacing a live JAR. */
 public final class NeoForgeBeltUpdater {
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
-    private static final String ASSET_PREFIX = "UniversalUtilityBelt-NeoForge-";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "UniversalUtilityBelt-NeoForge-Updater");
         thread.setDaemon(true);
@@ -60,88 +59,149 @@ public final class NeoForgeBeltUpdater {
     public static boolean downloading() { return downloading; }
     public static boolean updateReady() { return updateReady; }
 
+
+    private static volatile byte[] selectedJarBytes;
+
+    private static JsonObject getJson(String url) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header("User-Agent", "UniversalUtilityBelt-Updater")
+                .timeout(Duration.ofSeconds(30)).GET().build();
+        HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200)
+            throw new IOException("GitHub API returned HTTP " + response.statusCode());
+        return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
+    private static byte[] getBytes(String url) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "UniversalUtilityBelt-Updater")
+                .timeout(Duration.ofSeconds(90)).GET().build();
+        HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() != 200)
+            throw new IOException("GitHub artifact download returned HTTP " + response.statusCode());
+        return response.body();
+    }
+
+    /** Selects the newest successful Actions run across every branch, then requires its exact artifact. */
+    private static void loadLatestSuccessfulArtifact(String artifactName, String jarPrefix) throws Exception {
+        JsonObject selectedRun = null;
+        for (int page = 1; page <= 20 && selectedRun == null; page++) {
+            String runsUrl = "https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/workflows/build.yml/runs?status=completed&per_page=100&page=" + page;
+            JsonArray runs = getJson(runsUrl).getAsJsonArray("workflow_runs");
+            if (runs.size() == 0) break;
+            java.util.List<JsonObject> ordered = new java.util.ArrayList<>();
+            for (JsonElement element : runs) ordered.add(element.getAsJsonObject());
+            ordered.sort(java.util.Comparator.comparing(
+                    (JsonObject run) -> run.get("created_at").getAsString()).reversed());
+            for (JsonObject run : ordered) {
+                if ("completed".equals(run.get("status").getAsString())
+                        && "success".equals(run.get("conclusion").getAsString())) {
+                    selectedRun = run;
+                    break;
+                }
+            }
+        }
+        if (selectedRun == null)
+            throw new IOException("No successful completed build was found in the latest 2,000 Actions runs.");
+
+        long runId = selectedRun.get("id").getAsLong();
+        String branch = selectedRun.has("head_branch") ? selectedRun.get("head_branch").getAsString() : "unknown";
+        String runLabel = "#" + selectedRun.get("run_number").getAsString() + " (" + branch + ")";
+        JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"
+                + runId + "/artifacts?per_page=100").getAsJsonArray("artifacts");
+        JsonObject selectedArtifact = null;
+        for (JsonElement element : artifacts) {
+            JsonObject artifact = element.getAsJsonObject();
+            if (artifactName.equals(artifact.get("name").getAsString())) {
+                selectedArtifact = artifact;
+                break;
+            }
+        }
+        if (selectedArtifact == null)
+            throw new IOException("Newest successful build " + runLabel
+                    + " does not contain required artifact " + artifactName + ". No older build was substituted.");
+        if (selectedArtifact.get("expired").getAsBoolean())
+            throw new IOException("Required artifact " + artifactName + " from newest successful build "
+                    + runLabel + " has expired. No older build was substituted.");
+
+        byte[] archiveBytes = getBytes(selectedArtifact.get("archive_download_url").getAsString());
+        byte[] jarBytes = null;
+        String jarName = null;
+        String manifest = null;
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(archiveBytes))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                String name = java.nio.file.Path.of(entry.getName()).getFileName().toString();
+                if (name.equals("SHA256SUMS")) {
+                    manifest = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                } else if (name.endsWith(".jar") && !name.endsWith("-sources.jar") && !name.endsWith("-javadoc.jar")) {
+                    if (jarBytes != null) throw new IOException("Artifact contains multiple matching runtime JARs.");
+                    jarName = name;
+                    jarBytes = zip.readAllBytes();
+                }
+            }
+        }
+        if (jarBytes == null || manifest == null)
+            throw new IOException("Artifact " + artifactName + " is missing its runtime JAR or SHA256SUMS manifest.");
+        String digest = null;
+        for (String line : manifest.split("\\R")) {
+            String trimmed = line.trim();
+            if (trimmed.endsWith(jarName)) {
+                String candidate = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+                if (candidate.matches("[0-9a-f]{64}")) digest = candidate;
+                break;
+            }
+        }
+        if (digest == null)
+            throw new IOException("SHA256SUMS does not contain a valid SHA-256 entry for " + jarName + ".");
+        if (!sha256(jarBytes).equals(digest))
+            throw new IOException("Downloaded Actions artifact failed its SHA-256 manifest check.");
+        selectedJarBytes = jarBytes;
+        assetName = jarName;
+        assetDigest = digest;
+        assetUrl = selectedArtifact.get("archive_download_url").getAsString();
+        availableVersion = runLabel;
+    }
+
     public static void checkForUpdates() {
         if (checking || downloading) return;
         checking = true;
+        updateReady = false;
         status = "Checking";
-        detail = "Looking for a NeoForge " + SharedConstants.getCurrentVersion().name() + " release.";
+        detail = "Finding the newest successful GitHub Actions build across all branches.";
         WORKER.execute(() -> {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
                 installedJar = locateInstalledJar(modsDir);
                 installedVersion = installedJar == null ? "not found" : installedJar.getFileName().toString();
-                String expectedPrefix = ASSET_PREFIX + mcVersion + "__";
-
-                HttpRequest request = HttpRequest.newBuilder(URI.create(RELEASES_API))
-                        .header("Accept", "application/vnd.github+json")
-                        .header("User-Agent", "UniversalUtilityBelt-NeoForge-Updater")
-                        .timeout(Duration.ofSeconds(30))
-                        .GET().build();
-                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() != 200)
-                    throw new IOException("GitHub returned HTTP " + response.statusCode());
-
-                JsonArray releases = JsonParser.parseString(response.body()).getAsJsonArray();
-                JsonObject selectedAsset = null;
-                String selectedTag = null;
-                for (JsonElement releaseElement : releases) {
-                    JsonObject release = releaseElement.getAsJsonObject();
-                    if (release.has("draft") && release.get("draft").getAsBoolean()) continue;
-                    if (!release.has("tag_name") || !release.get("tag_name").getAsString()
-                            .startsWith("review-feature-in-game-mod-updater-current-")) continue;
-                    if (!release.has("assets")) continue;
-                    for (JsonElement assetElement : release.getAsJsonArray("assets")) {
-                        JsonObject asset = assetElement.getAsJsonObject();
-                        String name = asset.get("name").getAsString();
-                        if (name.startsWith(expectedPrefix) && name.endsWith(".jar")) {
-                            selectedAsset = asset;
-                            selectedTag = release.get("tag_name").getAsString();
-                            break;
-                        }
-                    }
-                    if (selectedAsset != null) break;
-                }
-                if (selectedAsset == null) {
-                    availableVersion = "none";
-                    updateReady = false;
-                    status = "No compatible build";
-                    detail = "No NeoForge " + mcVersion + " JAR was found in the latest 30 releases.";
-                    return;
-                }
-
-                assetName = selectedAsset.get("name").getAsString();
-                assetUrl = selectedAsset.get("browser_download_url").getAsString();
-                assetDigest = selectedAsset.has("digest") && !selectedAsset.get("digest").isJsonNull()
-                        ? selectedAsset.get("digest").getAsString() : "";
-                availableVersion = selectedTag;
-                if (assetDigest.isBlank()) {
-                    updateReady = false;
-                    status = "Cannot verify update";
-                    detail = assetName + " has no published SHA-256 digest; download is disabled.";
-                    return;
-                }
-
+                String artifactName = "UniversalUtilityBelt-NeoForge-" + mcVersion;
+                loadLatestSuccessfulArtifact(artifactName, "UniversalUtilityBelt-NeoForge-" + mcVersion);
                 if (installedJar == null) {
                     updateReady = false;
                     status = "Installed JAR not found";
                     detail = "Could not identify the NeoForge mod JAR in this profile's mods folder.";
                     return;
                 }
-                String expected = digestValue(assetDigest);
-                if (sha256(Files.readAllBytes(installedJar)).equals(expected)) {
+                if (sha256(Files.readAllBytes(installedJar)).equals(assetDigest)) {
                     updateReady = false;
                     status = "Up to date";
-                    detail = "The installed JAR already matches " + selectedTag + ".";
+                    detail = "Installed JAR already matches the newest successful Actions build " + availableVersion + ".";
                 } else {
                     updateReady = true;
                     status = "Update available";
-                    detail = assetName + " • published SHA-256 digest available.";
+                    detail = assetName + " from successful Actions build " + availableVersion + " • SHA-256 verified.";
                 }
             } catch (Exception e) {
+                selectedJarBytes = null;
+                updateReady = false;
                 status = "Check failed";
                 detail = safeMessage(e);
-                updateReady = false;
             } finally {
                 checking = false;
             }
@@ -149,30 +209,20 @@ public final class NeoForgeBeltUpdater {
     }
 
     public static void downloadUpdate() {
-        if (downloading || checking || !updateReady || assetUrl == null || assetDigest == null || assetDigest.isBlank()) return;
+        if (downloading || checking || !updateReady || selectedJarBytes == null || assetDigest == null) return;
         downloading = true;
         status = "Downloading";
-        detail = "Downloading " + assetName;
+        detail = "Staging " + assetName + " from Actions build " + availableVersion;
         WORKER.execute(() -> {
             try {
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
                 Files.createDirectories(modsDir);
                 Path current = locateInstalledJar(modsDir);
                 if (current == null) throw new IOException("Could not safely identify the installed NeoForge JAR.");
-
-                HttpRequest request = HttpRequest.newBuilder(URI.create(assetUrl))
-                        .header("User-Agent", "UniversalUtilityBelt-NeoForge-Updater")
-                        .timeout(Duration.ofSeconds(30))
-                        .GET().build();
-                HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
-                if (response.statusCode() != 200)
-                    throw new IOException("Download returned HTTP " + response.statusCode());
-
-                byte[] bytes = response.body();
-                String expected = digestValue(assetDigest);
+                byte[] bytes = selectedJarBytes;
+                String expected = assetDigest;
                 if (!sha256(bytes).equals(expected))
-                    throw new IOException("SHA-256 verification failed. The downloaded file was discarded.");
-
+                    throw new IOException("SHA-256 verification failed. The staged file was discarded.");
                 Path stage = modsDir.resolve("universalutilitybelt.update");
                 Files.write(stage, bytes);
                 installedJar = current;
@@ -180,14 +230,11 @@ public final class NeoForgeBeltUpdater {
                 stagedDigest = expected;
                 updateReady = true;
                 status = "Downloaded and verified";
-                detail = "Verified and staged. Restart will replace the old JAR after Minecraft exits.";
-                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Updater",
-                        "Downloaded and SHA-256 verified " + assetName);
+                detail = "Verified and staged from Actions build " + availableVersion + ". Restart will replace the old JAR after Minecraft exits.";
             } catch (Exception e) {
                 status = "Download failed";
                 detail = safeMessage(e);
                 updateReady = false;
-                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.ERROR, "Updater", detail);
             } finally {
                 downloading = false;
             }
