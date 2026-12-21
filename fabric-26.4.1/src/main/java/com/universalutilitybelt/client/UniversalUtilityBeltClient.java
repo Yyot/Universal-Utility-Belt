@@ -118,12 +118,23 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
         ItemStack equipped = AccessoryCompat.getEquippedBelt(client.player);
-        if (!equipped.isEmpty()) return UtilityBeltItem.getInventory(equipped);
+
+        // Prefer a belt that actually contains tools. An empty belt earlier in
+        // inventory order must not hide a stocked belt in a later slot.
+        ItemStack firstEmptyBelt = ItemStack.EMPTY;
+        if (equipped.getItem() instanceof UtilityBeltItem) {
+            BeltInventory equippedInventory = UtilityBeltItem.getInventory(equipped);
+            if (!equippedInventory.isEmpty()) return equippedInventory;
+            firstEmptyBelt = equipped;
+        }
         for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
             ItemStack stack = client.player.getInventory().getItem(i);
-            if (stack.getItem() instanceof UtilityBeltItem) return UtilityBeltItem.getInventory(stack);
+            if (!(stack.getItem() instanceof UtilityBeltItem)) continue;
+            if (firstEmptyBelt.isEmpty()) firstEmptyBelt = stack;
+            BeltInventory candidate = UtilityBeltItem.getInventory(stack);
+            if (!candidate.isEmpty()) return candidate;
         }
-        return null;
+        return firstEmptyBelt.isEmpty() ? null : UtilityBeltItem.getInventory(firstEmptyBelt);
     }
 
     /** Update the master power state from either the settings screen or keybind. */

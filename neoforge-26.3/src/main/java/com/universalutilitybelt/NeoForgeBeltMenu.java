@@ -26,18 +26,29 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     }
 
     public static ItemStack findBeltStack(Player player) {
+        ItemStack equipped = ItemStack.EMPTY;
         var attachment = TrinketsApi.getAttachment(player);
         if (attachment != null) {
             TrinketInventory slot = attachment.getInventory("legs/belt");
             if (slot != null && slot.getContainerSize() > 0
                     && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return slot.getItem(0);
+                equipped = slot.getItem(0);
+        }
+
+        // Prefer a belt that actually contains tools. An empty belt earlier in
+        // inventory order must not hide a stocked belt in a later slot.
+        ItemStack firstEmptyBelt = ItemStack.EMPTY;
+        if (!equipped.isEmpty()) {
+            if (!new NeoForgeBeltInventory(equipped).isEmpty()) return equipped;
+            firstEmptyBelt = equipped;
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return stack;
+            if (!(stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) continue;
+            if (firstEmptyBelt.isEmpty()) firstEmptyBelt = stack;
+            if (!new NeoForgeBeltInventory(stack).isEmpty()) return stack;
         }
-        return ItemStack.EMPTY;
+        return firstEmptyBelt;
     }
 
     @Override public boolean stillValid(Player player) { return player.isAlive() && !findBeltStack(player).isEmpty(); }

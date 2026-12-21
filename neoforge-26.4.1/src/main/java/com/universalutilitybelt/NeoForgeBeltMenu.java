@@ -29,13 +29,21 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
 
     public static ItemStack findBeltStack(Player player) {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
-        if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-            return equipped;
+
+        // Prefer a belt that actually contains tools. An empty belt earlier in
+        // inventory order must not hide a stocked belt in a later slot.
+        ItemStack firstEmptyBelt = ItemStack.EMPTY;
+        if (equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+            if (!new NeoForgeBeltInventory(equipped).isEmpty()) return equipped;
+            firstEmptyBelt = equipped;
+        }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return stack;
+            if (!(stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) continue;
+            if (firstEmptyBelt.isEmpty()) firstEmptyBelt = stack;
+            if (!new NeoForgeBeltInventory(stack).isEmpty()) return stack;
         }
-        return ItemStack.EMPTY;
+        return firstEmptyBelt;
     }
 
     public static void open(ServerPlayer player) {
