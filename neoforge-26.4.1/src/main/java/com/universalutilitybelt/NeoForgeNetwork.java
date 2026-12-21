@@ -74,6 +74,91 @@ public final class NeoForgeNetwork {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) returnBorrowedOnExit(player);
     }
 
+    private static boolean isBorrowedStack(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data != null && !data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+    }
+
+    /** Server-authoritative click handling for the inventory-screen pouch rail. */
+    private static void clickInventoryBeltSlot(ServerPlayer player, int slot, int button, boolean shift) {
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.InventoryMenu)
+                || slot < 0 || slot >= NeoForgeBeltInventory.SIZE || (button != 0 && button != 1)) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (slot >= belt.getContainerSize()) return;
+
+        ItemStack existing = belt.getItem(slot).copy();
+        if (shift && button == 0) {
+            if (existing.isEmpty()) return;
+            ItemStack remaining = existing.copy();
+            player.getInventory().add(remaining);
+            if (remaining.getCount() != existing.getCount()) {
+                belt.setItem(slot, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+                player.getInventory().setChanged();
+                player.containerMenu.broadcastChanges();
+            }
+            return;
+        }
+
+        ItemStack carried = player.containerMenu.getCarried().copy();
+        if (isBorrowedStack(carried) || (!carried.isEmpty()
+                && carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return;
+
+        if (button == 0) {
+            if (carried.isEmpty()) {
+                if (existing.isEmpty()) return;
+                player.containerMenu.setCarried(existing);
+                belt.setItem(slot, ItemStack.EMPTY);
+            } else if (existing.isEmpty()) {
+                if (!belt.canPlaceItem(slot, carried)) return;
+                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+                belt.setItem(slot, carried.copyWithCount(moved));
+                carried.shrink(moved);
+                player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+            } else if (ItemStack.isSameItemSameComponents(existing, carried)) {
+                int room = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();
+                int moved = Math.min(Math.max(0, room), carried.getCount());
+                if (moved <= 0) return;
+                existing.grow(moved);
+                carried.shrink(moved);
+                belt.setItem(slot, existing);
+                player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+            } else {
+                if (!belt.canPlaceItem(slot, carried) || carried.getCount() > belt.getMaxStackSize()) return;
+                belt.setItem(slot, carried);
+                player.containerMenu.setCarried(existing);
+            }
+        } else {
+            if (carried.isEmpty()) {
+                if (existing.isEmpty()) return;
+                int moved = (existing.getCount() + 1) / 2;
+                player.containerMenu.setCarried(existing.copyWithCount(moved));
+                existing.shrink(moved);
+                belt.setItem(slot, existing.isEmpty() ? ItemStack.EMPTY : existing);
+            } else if (existing.isEmpty()) {
+                if (!belt.canPlaceItem(slot, carried)) return;
+                belt.setItem(slot, carried.copyWithCount(1));
+                carried.shrink(1);
+                player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+            } else if (ItemStack.isSameItemSameComponents(existing, carried)) {
+                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
+                if (existing.getCount() >= limit) return;
+                existing.grow(1);
+                carried.shrink(1);
+                belt.setItem(slot, existing);
+                player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+            } else {
+                if (!belt.canPlaceItem(slot, carried) || carried.getCount() > belt.getMaxStackSize()) return;
+                belt.setItem(slot, carried);
+                player.containerMenu.setCarried(existing);
+            }
+        }
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
@@ -114,6 +199,11 @@ public final class NeoForgeNetwork {
         registrar.playToServer(NeoForgeOpenBeltPayload.TYPE, NeoForgeOpenBeltPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) openBelt(player);
+                });
+        registrar.playToServer(NeoForgeInventoryBeltClickPayload.TYPE, NeoForgeInventoryBeltClickPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player)
+                        clickInventoryBeltSlot(player, payload.slot(), payload.button(), payload.shift());
                 });
         registrar.playToServer(NeoForgeDepositCursorItemPayload.TYPE, NeoForgeDepositCursorItemPayload.CODEC,
                 (payload, context) -> {

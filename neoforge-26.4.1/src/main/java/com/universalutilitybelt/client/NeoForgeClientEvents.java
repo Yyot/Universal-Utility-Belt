@@ -111,12 +111,53 @@ public final class NeoForgeClientEvents {
             event.getGuiGraphics().text(client.font, Component.literal("+"),
                     beltButtonX(screen.width) + 12, beltButtonY(screen.height) + 1, 0xFFFF55, true);
         }
+
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(client.player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        int railX = (screen.width - 176) / 2 + 177;
+        int railY = (screen.height - 166) / 2 + 3;
+        for (int i = 0; i < belt.getContainerSize(); i++) {
+            int x = railX, y = railY + i * 18;
+            event.getGuiGraphics().fill(x, y, x + 18, y + 18, 0xFF241710);
+            event.getGuiGraphics().fill(x + 1, y + 1, x + 17, y + 17, 0xFF765037);
+            event.getGuiGraphics().fill(x + 2, y + 2, x + 16, y + 16, 0xFF3C2A20);
+            ItemStack stack = belt.getItem(i);
+            if (!stack.isEmpty()) {
+                event.getGuiGraphics().item(stack, x + 1, y + 1);
+                event.getGuiGraphics().itemDecorations(client.font, stack, x + 1, y + 1);
+            }
+        }
     }
 
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
+        if (event.getAction() != InputConstants.PRESS) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.gui.screen() != null) return;
+        if (client.player == null) return;
+
+        if (client.gui.screen() instanceof InventoryScreen screen && event.getButton() != 2) {
+            int mouseX = (int)(client.mouseHandler.xpos() * screen.width / client.getWindow().getScreenWidth());
+            int mouseY = (int)(client.mouseHandler.ypos() * screen.height / client.getWindow().getScreenHeight());
+            int railX = (screen.width - 176) / 2 + 177;
+            int railY = (screen.height - 166) / 2 + 3;
+            int beltSlot = (mouseX >= railX && mouseX < railX + 18)
+                    ? (mouseY - railY) / 18 : -1;
+            ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(client.player);
+            if (beltSlot >= 0 && beltSlot < NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(beltStack)
+                    && mouseY >= railY) {
+                event.setCanceled(true);
+                NeoForgeClientNetwork.clickInventoryBeltSlot(beltSlot, event.getButton(),
+                        Screen.hasShiftDown());
+                return;
+            }
+            if (client.player.isCreative()
+                    && client.player.containerMenu.getCarried().getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        if (event.getButton() != 2 || client.gui.screen() != null) return;
         event.setCanceled(true);
         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
     }
