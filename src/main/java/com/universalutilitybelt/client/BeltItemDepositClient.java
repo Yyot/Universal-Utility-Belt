@@ -11,7 +11,6 @@ import com.universalutilitybelt.network.StoreFromSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -99,20 +98,18 @@ public final class BeltItemDepositClient {
                 ItemStack carried = menu.getCarried();
                 Slot slot = slotAt(container, event.x(), event.y());
                 if (slot == null) {
-                    boolean shiftDown = Screen.hasShiftDown();
                     BeltDebugLog.add(BeltDebugLog.Level.INFO, "ClickTrace",
-                            "MOUSE_CLICK action=" + (shiftDown ? "QUICK_MOVE" : left ? "PICKUP_LEFT" : "PICKUP_RIGHT")
-                                    + " shift=" + shiftDown + " screen=" + container.getClass().getName()
+                            "MOUSE_CLICK action=" + (left ? "PICKUP_LEFT" : "PICKUP_RIGHT")
+                                    + " modifiers=not-captured screen=" + container.getClass().getName()
                                     + " menu=" + menu.getClass().getName() + " id=" + menu.containerId
                                     + " slot=-1 cursor=" + describe(carried) + " target=none");
                     recordDebugEvent((left ? "left" : "right") + "-click: no slot under cursor; vanilla handled it");
                     return true;
                 }
                 int index = menu.slots.indexOf(slot);
-                boolean shiftDown = Screen.hasShiftDown();
-                String clickAction = shiftDown ? "QUICK_MOVE" : left ? "PICKUP_LEFT" : "PICKUP_RIGHT";
+                String clickAction = left ? "PICKUP_LEFT" : "PICKUP_RIGHT";
                 BeltDebugLog.add(BeltDebugLog.Level.INFO, "ClickTrace",
-                        "MOUSE_CLICK action=" + clickAction + " shift=" + shiftDown
+                        "MOUSE_CLICK action=" + clickAction + " modifiers=not-captured"
                                 + " screen=" + container.getClass().getName()
                                 + " menu=" + menu.getClass().getName() + " id=" + menu.containerId
                                 + " slot=" + index + " cursor=" + describe(carried)
