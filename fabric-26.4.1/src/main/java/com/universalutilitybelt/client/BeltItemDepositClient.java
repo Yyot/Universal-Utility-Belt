@@ -99,6 +99,12 @@ public final class BeltItemDepositClient {
                 ItemStack carried = menu.getCarried();
                 Slot slot = slotAt(container, event.x(), event.y());
                 if (slot == null) {
+                    boolean shiftDown = Screen.hasShiftDown();
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "ClickTrace",
+                            "MOUSE_CLICK action=" + (shiftDown ? "QUICK_MOVE" : left ? "PICKUP_LEFT" : "PICKUP_RIGHT")
+                                    + " shift=" + shiftDown + " screen=" + container.getClass().getName()
+                                    + " menu=" + menu.getClass().getName() + " id=" + menu.containerId
+                                    + " slot=-1 cursor=" + describe(carried) + " target=none");
                     recordDebugEvent((left ? "left" : "right") + "-click: no slot under cursor; vanilla handled it");
                     return true;
                 }
