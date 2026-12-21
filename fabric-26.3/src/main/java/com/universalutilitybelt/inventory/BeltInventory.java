@@ -36,6 +36,20 @@ public class BeltInventory extends SimpleContainer {
 
     @Override public int getContainerSize() { return slotCount; }
 
+    public ItemStack getOwnerStack() { return owner; }
+
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        if (owner != null && !owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof UtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
+    }
+
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
     /** The menu remains valid only while its exact owner stack is in player storage. */
@@ -120,6 +134,18 @@ public class BeltInventory extends SimpleContainer {
                 || stack.is(net.minecraft.world.item.Items.CARROT_ON_A_STICK)
                 || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK)
                 || UniversalUtilityBelt.isBucketStack(stack);
+    }
+
+    /** True when the belt can accept at least part of the supplied stack. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
     }
 
     @Override public int getMaxStackSize() { return 64; }
