@@ -5,6 +5,7 @@ import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -52,13 +53,27 @@ public class BeltContainer extends AbstractContainerMenu {
         return player.isAlive() && beltInv.isOwnerInInventory(player);
     }
 
+    /**
+     * Refresh the authoritative owner before vanilla applies a click. Client
+     * prediction remains enabled because its menu has no owner-stack reference.
+     */
+    @Override
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            beltInv.refreshFromOwner();
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // The belt may have been moved out of player storage while this menu
-        // was open. Refuse any further transfer rather than acting on a stale
-        // snapshot or detached owner stack.
-        if (!stillValid(player)) return ItemStack.EMPTY;
-        beltInv.refreshFromOwner();
+        // The client menu has no owner stack. Let it predict the transfer;
+        // the server validates the owner and refreshes its authoritative view.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            beltInv.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
