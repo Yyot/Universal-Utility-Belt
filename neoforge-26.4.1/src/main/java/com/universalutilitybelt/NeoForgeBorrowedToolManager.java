@@ -104,6 +104,8 @@ public final class NeoForgeBorrowedToolManager {
                         NeoForgeNetwork.selectHotbarSlot(player, existing.hotbarSlot());
                         return;
                     }
+                    // A manually borrowed copy must be returned before the automatic
+                    // selection moves it into the configured working slot.
                     deactivate(player, existing);
                     break;
                 }
@@ -111,35 +113,99 @@ public final class NeoForgeBorrowedToolManager {
                 return;
             }
         }
+
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory initialBelt = new NeoForgeBeltInventory(beltStack);
+        if (beltSlot >= initialBelt.getContainerSize()) return;
 
-        boolean useAutoReturn = NeoForgeNetwork.autoReturnEnabled(player, beltSlot);
         boolean usePermanentSlot = automatic && NeoForgeNetwork.permanentSlotEnabled(player);
-        int target = usePermanentSlot ? NeoForgeNetwork.permanentSlotIndex(player) : player.getInventory().getSelectedSlot();
-        Selection previous = active.get(target);
-        if (previous != null && (automatic || useAutoReturn)) {
-            deactivate(player, previous);
-            target = player.getInventory().getSelectedSlot();
+        int target = usePermanentSlot
+                ? NeoForgeNetwork.permanentSlotIndex(player)
+                : player.getInventory().getSelectedSlot();
+        boolean returnThisItem = automatic || NeoForgeNetwork.autoReturnEnabled(player, beltSlot);
+
+        // Automatic tool changes must reuse the active working slot even when
+        // that belt pouch has Auto Return disabled. The per-pouch setting only
+        // controls manual hotbar changes.
+        Selection selected = active.get(target);
+        if (!usePermanentSlot && selected == null && returnThisItem) {
+            for (Selection candidate : active.values()) {
+                if (automatic || NeoForgeNetwork.autoReturnEnabled(player, candidate.beltSlot())) {
+                    selected = candidate;
+                    target = candidate.hotbarSlot();
+                    break;
+                }
+            }
         }
+
+        if (selected != null
+                && (automatic || (returnThisItem
+                    && NeoForgeNetwork.autoReturnEnabled(player, selected.beltSlot())))) {
+            target = selected.hotbarSlot();
+            deactivate(player, selected);
+            active = active(player);
+
+            // Returning the previous loan changes the belt's container. Re-resolve
+            // the belt and inventory view so the next withdrawal cannot overwrite it.
+            beltStack = NeoForgeBeltMenu.findBeltStack(player);
+            if (beltStack.isEmpty()) return;
+        }
+
+        // Manual multi-borrow mode remains available when Auto Return is disabled.
         if (active.containsKey(target)) {
             target = -1;
-            for (int i = 0; i < 9; i++) if (!active.containsKey(i) && player.getInventory().getItem(i).isEmpty()) { target = i; break; }
-            if (target < 0) for (int i = 0; i < 9; i++) if (!active.containsKey(i)) { target = i; break; }
-            if (target < 0) return;
+            for (int i = 0; i < 9; i++) {
+                if (!active.containsKey(i) && player.getInventory().getItem(i).isEmpty()) {
+                    target = i;
+                    break;
+                }
+            }
+            if (target < 0) {
+                for (int i = 0; i < 9; i++) {
+                    if (!active.containsKey(i)) {
+                        target = i;
+                        break;
+                    }
+                }
+            }
+            if (target < 0) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "All hotbar slots are already holding borrowed belt items."), true);
+                return;
+            }
         }
 
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
         ItemStack utility = belt.getItem(beltSlot);
         if (utility.isEmpty() || !belt.canPlaceItem(beltSlot, utility)) return;
-        ItemStack held = player.getInventory().getItem(target);
-        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
 
-        ItemStack cached = held.copy();
-        if (!useAutoReturn && !held.isEmpty() && moveToMainInventory(player, held.copy(), target)) {
+        ItemStack held = player.getInventory().getItem(target);
+        if (usePermanentSlot && !held.isEmpty()) {
+            // A permanent working slot never keeps a displaced stack in the
+            // hidden loan cache. Move it into ordinary inventory or do not borrow.
+            if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
+                    || !moveToMainInventory(player, held.copy(), target)) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Permanent Tool Slot is full: make room in your inventory before switching tools."), true);
+                return;
+            }
+            player.getInventory().setItem(target, ItemStack.EMPTY);
+            held = ItemStack.EMPTY;
+        }
+        if (held == beltStack) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Select a different slot than the belt."), true);
+            return;
+        }
+
+        ItemStack cached = usePermanentSlot ? ItemStack.EMPTY : held.copy();
+        if (!usePermanentSlot && !returnThisItem && !held.isEmpty()
+                && moveToMainInventory(player, held.copy(), target)) {
             player.getInventory().setItem(target, ItemStack.EMPTY);
             cached = ItemStack.EMPTY;
         }
+
         ItemStack borrowed;
         if (!wholeStack && isBucketStack(utility) && utility.getCount() > 1) {
             borrowed = utility.split(1);
@@ -148,12 +214,15 @@ public final class NeoForgeBorrowedToolManager {
             borrowed = utility.copy();
             belt.setItem(beltSlot, ItemStack.EMPTY);
         }
+
         ensureBeltIdentity(beltStack);
         String trackingId = UUID.randomUUID().toString();
         mark(borrowed, trackingId);
         player.getInventory().setItem(target, borrowed);
         player.getInventory().setSelectedSlot(target);
-        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, beltIdentity(beltStack), false));
+        NeoForgeNetwork.selectHotbarSlot(player, target);
+        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached,
+                automatic, trackingId, beltIdentity(beltStack), false));
         com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
                 com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
                 "Borrowed " + borrowed.getHoverName().getString() + " from belt slot " + (beltSlot + 1)
