@@ -12,6 +12,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class NeoForgeBeltInventory extends SimpleContainer {
     public static final int SIZE = 9;
+    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
     private final int slotCount;
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "denied"));
@@ -46,6 +47,18 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
                     .copyInto(getItems());
+        }
+    }
+
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        if (!owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(LAST_INSERTED_SLOT_KEY, insertedSlot));
         }
     }
 
