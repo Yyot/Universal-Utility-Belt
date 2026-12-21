@@ -48,6 +48,13 @@ public final class NeoForgeBeltToolUseHandler {
         boolean held = client.options.keyUse.isDown();
         ItemStack hand = client.player.getMainHandItem();
 
+        // Opening a container is a block interaction, not a request to borrow its mining tool.
+        // Chests are axe-mineable; do not pull an axe from the belt just to open one.
+        if (isMenuProviderBlockTarget(client)) {
+            reset();
+            return;
+        }
+
         if (client.player.isUsingItem()
                 || (hasNativeRightClickAction(hand) && !shouldUseBeltHoeForHeldCrop(client, hand, held))) {
             reset();
@@ -103,6 +110,15 @@ public final class NeoForgeBeltToolUseHandler {
         pendingTicks = 0;
         interactionSent = false;
         NeoForgeClientNetwork.toggleBeltSlot(slot, false, NeoForgeClientConfig.permanentToolSlotEnabled());
+    }
+
+    /** True when right-clicking this block opens or is handled by a container/menu. */
+    private static boolean isMenuProviderBlockTarget(Minecraft client) {
+        if (client.level == null || !(client.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
+        var pos = hit.getBlockPos();
+        return client.level.getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider
+                || client.level.getBlockState(pos).getBlock() instanceof net.minecraft.world.MenuProvider;
     }
 
     private static boolean shouldUseBeltHoeForHeldCrop(Minecraft client, ItemStack stack, boolean useHeld) {

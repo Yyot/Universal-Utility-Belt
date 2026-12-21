@@ -291,6 +291,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         boolean held = client.options.keyUse.isDown();
         ItemStack heldStack = client.player.getMainHandItem();
 
+        // Right-clicking a container is an interaction, not a request to borrow its mining tool.
+        // Chests are axe-mineable, so without this guard the tool-use helper can pull an axe
+        // out of the belt just to open the chest, then repeat that borrow after a hotbar change.
+        if (isMenuProviderBlockTarget(client)) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            pendingToolUseTicks = 0;
+            return;
+        }
+
         // Never swap in a belt tool when the held item owns right-click.
         // This check must happen client-side before borrowing the belt shears:
         // otherwise the server sees the borrowed shears instead of the bucket.
@@ -394,6 +406,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         pendingToolUseBorrowed = false;
         pendingToolUseInteractionSent = false;
         ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false, BeltClientConfig.permanentToolSlotEnabled()));
+    }
+
+    /** True when right-clicking this block opens or is handled by a container/menu. */
+    private static boolean isMenuProviderBlockTarget(Minecraft client) {
+        if (client.level == null || !(client.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
+        var pos = hit.getBlockPos();
+        return client.level.getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider
+                || client.level.getBlockState(pos).getBlock() instanceof net.minecraft.world.MenuProvider;
     }
 
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
