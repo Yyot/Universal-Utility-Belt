@@ -26,9 +26,6 @@ import java.net.http.HttpResponse;
 
 /** Checks and stages SHA-256 verified NeoForge builds without replacing a live JAR. */
 public final class NeoForgeBeltUpdater {
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
-    private static final String ASSET_PREFIX = "UniversalUtilityBelt-NeoForge-";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "UniversalUtilityBelt-NeoForge-Updater");
         thread.setDaemon(true);
@@ -234,13 +231,10 @@ public final class NeoForgeBeltUpdater {
                 updateReady = true;
                 status = "Downloaded and verified";
                 detail = "Verified and staged from Actions build " + availableVersion + ". Restart will replace the old JAR after Minecraft exits.";
-                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Updater",
-                        "Staged " + assetName + " from Actions build " + availableVersion + " with SHA-256 verification");
             } catch (Exception e) {
                 status = "Download failed";
                 detail = safeMessage(e);
                 updateReady = false;
-                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.ERROR, "Updater", safeMessage(e));
             } finally {
                 downloading = false;
             }
