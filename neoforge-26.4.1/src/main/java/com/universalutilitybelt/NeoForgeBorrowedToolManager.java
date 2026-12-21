@@ -336,6 +336,29 @@ public final class NeoForgeBorrowedToolManager {
         player.containerMenu.broadcastChanges();
     }
 
+    /** Permanently exchange an occupied belt pouch with the selected hotbar stack. */
+    public static void swapBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+        int selected = player.getInventory().getSelectedSlot();
+        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
+
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (beltSlot >= belt.getContainerSize()) return;
+
+        ItemStack pouch = belt.getItem(beltSlot);
+        ItemStack held = player.getInventory().getItem(selected);
+        if (pouch.isEmpty() || isMarked(pouch) || isMarked(held)
+                || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
+                || (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held))) return;
+
+        belt.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(selected, pouch.copy());
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void swapInventory(ServerPlayer player, int inventorySlot) {
         if (inventorySlot < 9 || inventorySlot >= 36) return;
         int selected = NeoForgeNetwork.permanentSlotEnabled(player)

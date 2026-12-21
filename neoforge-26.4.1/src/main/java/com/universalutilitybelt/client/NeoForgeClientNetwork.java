@@ -13,6 +13,7 @@ import com.universalutilitybelt.NeoForgeDepositToBeltSlotPayload;
 import com.universalutilitybelt.NeoForgeSelectBeltSlotPayload;
 import com.universalutilitybelt.NeoForgeSwapInventoryToolPayload;
 import com.universalutilitybelt.NeoForgeSwapHotbarToolPayload;
+import com.universalutilitybelt.NeoForgeSwapBeltSlotPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedItemPayload;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
@@ -26,6 +27,7 @@ public final class NeoForgeClientNetwork {
     public static void selectBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSelectBeltSlotPayload(slot)); }
     public static void swapInventoryTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapInventoryToolPayload(slot)); }
     public static void swapHotbarTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapHotbarToolPayload(slot)); }
+    public static void swapBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapBeltSlotPayload(slot)); }
     public static void recoverCached() { ClientPacketDistributor.sendToServer(new NeoForgeRecoverCachedItemPayload()); }
     public static void recoverCachedBeforePickBlock() { ClientPacketDistributor.sendToServer(new com.universalutilitybelt.NeoForgeRecoverCachedForPickPayload()); }
     public static void toggleBeltSlot(int slot, boolean wholeStack) { toggleBeltSlot(slot, wholeStack, false); }

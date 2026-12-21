@@ -76,11 +76,25 @@ public final class NeoForgeRadialScreen extends Screen {
         while (value < -Math.PI) value += (float)(2 * Math.PI);
         return value;
     }
+    private boolean canDepositIntoSlot(int slot, ItemStack carried) {
+        if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
+                || slot < 0 || slot >= inventory.getContainerSize()
+                || !inventory.canPlaceItem(slot, carried)) return false;
+        ItemStack existing = inventory.getItem(slot);
+        if (existing.isEmpty()) return true;
+        return ItemStack.isSameItemSameComponents(existing, carried)
+                && existing.getCount() < Math.min(inventory.getMaxStackSize(), existing.getMaxStackSize());
+    }
+
     private boolean canDeposit(ItemStack carried) {
-        return !carried.isEmpty()
-                && !(carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem);
+        if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (canDepositIntoSlot(i, carried)) return true;
+        }
+        return false;
     }
     private void updateLayout(ItemStack carried) {
+        inventory.refreshFromOwner();
         long now = System.nanoTime();
         float dt = lastNanos < 0 ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
@@ -88,8 +102,19 @@ public final class NeoForgeRadialScreen extends Screen {
 
         int dropSlot = -1;
         if (canDeposit(carried)) {
-            for (int i = 0; i < 8; i++) {
-                if (inventory.getItem(i).isEmpty()) { dropSlot = i; break; }
+            for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++) {
+                if (inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) {
+                    dropSlot = i;
+                    break;
+                }
+            }
+            boolean outerPouchesFull = inventory.getContainerSize() >= 8;
+            for (int i = 0; i < 8 && outerPouchesFull; i++) {
+                outerPouchesFull = !inventory.getItem(i).isEmpty();
+            }
+            if (dropSlot < 0 && outerPouchesFull && inventory.getContainerSize() > 8
+                    && inventory.getItem(8).isEmpty() && canDepositIntoSlot(8, carried)) {
+                dropSlot = 8;
             }
         }
         boolean[] wanted = new boolean[8];
@@ -178,28 +203,42 @@ public final class NeoForgeRadialScreen extends Screen {
         int mx = (int)event.x(), my = (int)event.y();
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
-            if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
-                Minecraft client = Minecraft.getInstance();
-                ItemStack carried = client.player == null ? ItemStack.EMPTY
-                        : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
-                if (i < 8 && inventory.getItem(i).isEmpty() && canDeposit(carried)) {
+            if (!clickable[i] || mx < x || mx >= x + BOX || my < y || my >= y + BOX) continue;
+
+            Minecraft client = Minecraft.getInstance();
+            ItemStack selected = client.player == null ? ItemStack.EMPTY
+                    : client.player.getInventory().getSelectedItem();
+            inventory.refreshFromOwner();
+
+            // Match Fabric's radial controls: right-click deposits into an empty
+            // pouch or permanently swaps an occupied pouch with the selected hand.
+            if (i < 8 && event.button() == 1) {
+                if (inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, selected)) {
                     NeoForgeClientNetwork.depositToBeltSlot(i);
-                    onClose();
-                    return true;
-                }
-                if (i < 8 && i == activeSlot) {
-                    NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
-                    activeSlot = -1;
-                    activeHotbarSlot = -1;
-                } else if (i < 8 && !inventory.getItem(i).isEmpty()) {
-                    NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
-                    activeSlot = i;
-                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                } else if (!inventory.getItem(i).isEmpty()) {
+                    NeoForgeClientNetwork.swapBeltSlot(i);
                 }
                 onClose();
                 return true;
             }
+
+            // The auxiliary radial action borrows the tool; Shift requests the
+            // whole stack. Auto Return remains governed by the pouch setting.
+            if (i < 8 && event.button() == 3 && !inventory.getItem(i).isEmpty()) {
+                NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
+                activeSlot = i;
+                activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
+                onClose();
+                return true;
+            }
+
+            if (i < 8 && i == activeSlot && event.button() == 0) {
+                NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
+                activeSlot = -1;
+                activeHotbarSlot = -1;
+            }
+            onClose();
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
-    }
-}
+    }}
