@@ -30,9 +30,6 @@ import java.net.http.HttpResponse;
  * version. The running classes are never replaced while the game is open.
  */
 public final class BeltUpdater {
-    private static final String RELEASES_API =
-            "https://api.github.com/repos/Yyot/Universal-Utility-Belt/releases?per_page=30";
-    private static final String ASSET_PREFIX = "UniversalUtilityBelt-Fabric-";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "UniversalUtilityBelt-Updater");
         thread.setDaemon(true);
