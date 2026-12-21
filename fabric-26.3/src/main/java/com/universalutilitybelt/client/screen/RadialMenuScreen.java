@@ -3,6 +3,7 @@ package com.universalutilitybelt.client.screen;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
+import com.universalutilitybelt.network.SwapBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -230,6 +231,11 @@ public class RadialMenuScreen extends Screen {
                 if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
+                    this.onClose();
+                    return true;
+                }
+                if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
+                    ClientPlayNetworking.send(new SwapBeltSlotPayload(i));
                     this.onClose();
                     return true;
                 }
