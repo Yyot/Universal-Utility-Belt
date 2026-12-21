@@ -19,8 +19,9 @@ public class BeltInventory extends SimpleContainer {
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "denied"));
     private ItemStack owner;
     private Runnable updateCallback;
+    private final int slotCount;
 
-    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; }
+    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; this.slotCount = UtilityBeltItem.SLOT_COUNT; }
 
     public BeltInventory(ItemStack owner) { this(owner, () -> {}); }
 
@@ -28,9 +29,12 @@ public class BeltInventory extends SimpleContainer {
         this();
         this.owner = Objects.requireNonNull(owner);
         this.updateCallback = Objects.requireNonNull(updateCallback);
+        this.slotCount = UtilityBeltItem.getSlotCount(owner);
         ItemContainerContents contents = owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         contents.copyInto(this.getItems());
     }
+
+    @Override public int getContainerSize() { return slotCount; }
 
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
 
@@ -70,6 +74,7 @@ public class BeltInventory extends SimpleContainer {
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
