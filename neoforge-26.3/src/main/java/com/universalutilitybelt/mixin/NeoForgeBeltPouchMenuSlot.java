@@ -2,6 +2,7 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
+import com.universalutilitybelt.NeoForgeBeltMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
