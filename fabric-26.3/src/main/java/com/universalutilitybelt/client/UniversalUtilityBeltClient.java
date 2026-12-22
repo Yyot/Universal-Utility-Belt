@@ -214,6 +214,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                         context.client().player.getInventory().setSelectedSlot(payload.slot());
                 }));
 
+        ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().gui.screen() instanceof RadialMenuScreen radial)
+                        radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
+                    BeltDebugLog.add(payload.movedCount() > 0 ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.WARNING,
+                            "Radial", "SERVER_DEPOSIT_RESULT pouch=" + (payload.slotIndex() + 1)
+                                    + " moved=" + payload.movedCount() + " container=" + payload.containerId());
+                }));
+
         ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().player != null && context.client().gui.screen() == null)
