@@ -239,7 +239,7 @@ public final class NeoForgeRadialScreen extends Screen {
                     beginClosing();
                     return true;
                 }
-                if (i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
+                if (i < 8 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
                     NeoForgeClientNetwork.swapBeltSlot(i);
                     beginClosing();
                     return true;
@@ -248,7 +248,7 @@ public final class NeoForgeRadialScreen extends Screen {
 
             // Right-click borrows the selected pouch tool. The server retains
             // ownership of the loan record and restores displaced hotbar items.
-            if (event.button() == 3 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
+            if (event.button() == 3 && i < 8 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
                 NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                 activeSlot = i;
                 activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
@@ -256,7 +256,7 @@ public final class NeoForgeRadialScreen extends Screen {
                 return true;
             }
 
-            if (i == activeSlot && i < inventory.getContainerSize()) {
+            if (i < 8 && i == activeSlot && i < inventory.getContainerSize()) {
                 NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                 activeSlot = -1;
                 activeHotbarSlot = -1;
