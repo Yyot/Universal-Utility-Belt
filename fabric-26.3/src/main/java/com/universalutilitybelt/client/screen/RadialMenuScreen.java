@@ -222,6 +222,13 @@ public class RadialMenuScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        Minecraft debugClient = Minecraft.getInstance();
+        ItemStack selected = debugClient.player == null ? ItemStack.EMPTY
+                : debugClient.player.getInventory().getSelectedItem();
+        BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial",
+                "CLICK button=" + event.button() + " selectedHotbar="
+                        + (debugClient.player == null ? -1 : debugClient.player.getInventory().getSelectedSlot())
+                        + " selectedItem=" + (selected.isEmpty() ? "empty" : selected.getHoverName().getString()));
         int mx = (int) event.x(), my = (int) event.y();
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
@@ -230,11 +237,13 @@ public class RadialMenuScreen extends Screen {
                         : Minecraft.getInstance().player.getInventory().getItem(Minecraft.getInstance().player.getInventory().getSelectedSlot());
                 if (inventory.getItem(i).isEmpty() && !carried.isEmpty()
                         && !(carried.getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem)) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "ACTION=deposit pouch=" + (i + 1));
                     ClientPlayNetworking.send(new DepositToBeltSlotPayload(i));
                     this.onClose();
                     return true;
                 }
                 if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "ACTION=permanent_swap pouch=" + (i + 1));
                     ClientPlayNetworking.send(new SwapBeltSlotPayload(i));
                     this.onClose();
                     return true;
@@ -245,6 +254,7 @@ public class RadialMenuScreen extends Screen {
                     activeHotbarSlot = -1;
                     activeStack = ItemStack.EMPTY;
                 } else if (!inventory.getItem(i).isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "Radial", "ACTION=borrow pouch=" + (i + 1) + " shift=" + event.hasShiftDown());
                     ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(i, event.hasShiftDown()));
                     ItemStack chosen = inventory.getItem(i);
                     // The selected item is now cached as the live held stack on the
