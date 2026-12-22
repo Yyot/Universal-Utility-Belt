@@ -46,3 +46,23 @@ The updater uses a 10-second connection timeout and a 30-second timeout for each
 The packaging smoke tests check that each built JAR contains the cursor-deposit payload, Pick Block recovery payloads, loader-specific updater and updater screen, and middle-click recovery implementation. Fabric builds additionally verify that the Pick Block mixin is registered as client-only. Updater bytecode is checked for the Actions artifact lookup and for absence of the previous machine-specific Modrinth path/profile ID.
 
 These are compilation and packaging checks. They do not replace in-game runtime testing on each loader/version combination, and they do not establish full feature parity by themselves.
+
+
+## Inventory rail, radial actions, and diagnostics
+
+The equipped-belt pouch rail is implemented as real menu slots, not a visual-only decoration. Fabric 26.3 and all three NeoForge targets append live pouch slots to the player's inventory menu, resolve the current equipped/carried belt, enforce tier capacity and item restrictions, and position the rail alongside the recipe book. The NeoForge targets also register the creative inventory/menu click guards so a belt cannot be duplicated or moved through creative slot transactions.
+
+The radial selector uses the same action model across the targets:
+- Left-click an eligible empty pouch to deposit the selected hotbar stack.
+- Left-click an occupied outer pouch to permanently swap it with the selected hotbar slot.
+- Right-click an occupied outer pouch to borrow it through the tracked-loan system.
+- The center buckle is a deposit target only after all eight outer pouches are full.
+- A deposit request is validated by the server. The radial selector waits for its acknowledgment and only closes after a successful deposit; rejected deposits leave the wheel open.
+
+F8 opens the non-pausing developer diagnostics screen on all six targets. The screen reports belt state and recent events, supports copying the in-memory diagnostics and latest server log, and links to the updater. NeoForge diagnostics retain borrow/return events and server-confirmed radial deposit outcomes. Fabric 26.3 now has its own diagnostics ring buffer and radial interaction events.
+
+## Validation boundary
+
+The packaging smoke test now verifies the inventory-rail mixin registrations and classes, NeoForge mixin configuration, diagnostics screens/logs, and server deposit-result payloads in the produced JARs. A passing packaging test proves those classes/resources are present; it does not prove the mixins apply correctly at runtime or that GUI interactions behave correctly in-game.
+
+All six targets still require live testing for rail click/drag and quick-move behavior, recipe-book layout, creative inventory protection, radial deposit acceptance/rejection, permanent swaps, borrowed-tool restoration, and the updater's Modrinth restart path.
