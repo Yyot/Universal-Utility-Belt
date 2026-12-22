@@ -1,34 +1,35 @@
 # Six-target feature parity
 
-The six supported artifacts are built independently. Fabric 26.4.1 is the behavioral reference; the other five targets are still being brought up to that standard.
+Fabric 26.4.1 remains the behavioral reference. The branch is still in progress; a green build is not a parity declaration.
 
-| Loader | Minecraft | Build + packaging | Runtime parity |
+| Loader | Minecraft | Latest branch build + packaging | Runtime parity |
 |---|---:|---|---|
-| Fabric | 26.4.1 | Passing on latest branch CI | Existing Fabric reference; user-tested features noted separately |
-| Fabric | 26.4 | Passing on latest branch CI | Not fully audited |
-| Fabric | 26.3 | Passing on latest branch CI | Significant source parity work remains |
-| NeoForge | 26.4.1 | Passing on latest branch CI | Native pouch-slot mixins are present; runtime application and behavior untested |
-| NeoForge | 26.4 | Passing on latest branch CI | Native pouch-slot mixins are present; runtime application and behavior untested |
-| NeoForge | 26.3 | Passing on latest branch CI | Legacy Slot API port compiles; runtime application and behavior untested |
+| Fabric | 26.4 | Passing | Not fully audited |
+| Fabric | 26.4.1 | Passing | Reference target; previously tested Fabric behavior remains the known baseline |
+| Fabric | 26.3 | Passing | Core borrowed-loan recovery improvements added; substantial feature port remains |
+| NeoForge | 26.4.1 | Passing | Native pouch slots and diagnostics implemented; runtime untested |
+| NeoForge | 26.4 | Passing | Native pouch slots and diagnostics implemented; runtime untested |
+| NeoForge | 26.3 | Passing | Legacy Slot mixins, native pouch slots, and diagnostics implemented; runtime untested |
 
-## Implemented parity work on this branch
+## Implemented on this branch
 
-- NeoForge 26.4.1, 26.4, and 26.3 have server-side borrowed-tool tracking fixes, radial pouch swap payloads, and native InventoryMenu pouch-slot mixins.
-- Fabric 26.3 has the local log exporter and expanded in-memory diagnostic log.
-- NeoForge 26.4.1 has the local ZIP exporter and developer diagnostic screen.
-- NeoForge 26.4.1/26.4/26.3 native pouch slots are real menu slots backed by the equipped belt inventory resolver. They are pouch-content slots only; no separate worn-belt equipment slot was introduced.
-- All six targets currently compile and pass their packaging smoke tests at commit `06b26e9df6bd6756e27bc937ad15ca7f4fe0685f` (Actions run #1851).
+- NeoForge 26.4.1, 26.4, and 26.3: borrowed-tool identity/lifecycle fixes, radial pouch swap payloads, and native InventoryMenu pouch-content slots.
+- NeoForge 26.4.1, 26.4, and 26.3: F8 developer diagnostic screen, in-memory log, Copy/Clear/Copy Server Log controls, and local ZIP export. The F8 key is registered on the older targets as well.
+- Fabric 26.3: local log exporter, expanded diagnostic ring buffer, borrowed-loan recovery helpers, orphaned marker cleanup, and belt-upgrade loan association transfer.
+- Fabric 26.4 and Fabric 26.4.1: current reference inventory, deposit, radial, and diagnostics implementation.
+- NeoForge pouch slots are real vanilla menu slots backed by the belt inventory resolver. They are pouch-content slots only; no separate worn-belt equipment slot was introduced.
+- Latest verified all-six build/packaging run: #1919, commit `e700c2e61c0de84a2d2d0cee7122215e6611478a`. All six target jobs passed.
 
 ## Remaining implementation gaps
 
-1. Finish the Fabric 26.3 gameplay, inventory, radial, and diagnostics port. Its source tree is still materially smaller than the Fabric 26.4.1 reference.
-2. Port the NeoForge 26.4.1 developer diagnostics, local ZIP exporter, live HUD/tracker behavior, and log controls to NeoForge 26.4 and 26.3.
-3. Port and validate the generic cursor-on-belt deposit behavior consistently across all targets; the modern Fabric menu-click path is not interchangeable with older Fabric/NeoForge implementations.
-4. Complete radial behavior parity, including server-confirmed deposit feedback, occupied-slot handling, merge/drop candidate rules, ninth-slot/buckle behavior, and close animation.
+1. Finish Fabric 26.3 gameplay, inventory, radial, and diagnostics parity. Its source tree remains materially smaller than the Fabric 26.4.1 reference.
+2. Add the live debug HUD and full inventory/slot visual tracker parity to NeoForge targets; the F8 screen and local exporter are now present.
+3. Port and validate generic cursor-on-belt deposit behavior consistently across all targets; modern Fabric menu-click handling is not interchangeable with older Fabric/NeoForge implementations.
+4. Complete radial parity, including server-confirmed deposit feedback, occupied-slot handling, merge/drop candidate rules, ninth-slot/buckle behavior, and close animation.
 5. Audit settings, keybinds, updater behavior, recipes/tier rules, payload registration, tool interactions, and optional Punchy compatibility across every target.
 6. Compare menu semantics for quick-move, pick-all, creative inventory, recipe-book layout transitions, and screen input guards.
-7. Verify that the updater selects the newest successful Actions run across branches, requires the exact loader/version artifact, verifies SHA-256, stages a non-JAR extension, and restarts the active Modrinth profile correctly.
-8. Run all six build/packaging checks after the remaining implementation, then perform loader/version-specific in-game validation. NeoForge runtime validation has not yet occurred.
+7. Verify updater Actions-artifact selection across branches, exact loader/version matching, SHA-256 verification, non-JAR staging, and active Modrinth profile restart.
+8. After implementation and all-six CI pass, perform loader/version-specific in-game validation. NeoForge runtime validation has not yet occurred.
 
 ## Updater behavior
 
