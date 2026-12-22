@@ -8,6 +8,7 @@ import com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -29,7 +30,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_UPDATER;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG;
     private static boolean powerEnabled = true;
 
     private NeoForgeClientEvents() {}
@@ -73,6 +74,7 @@ public final class NeoForgeClientEvents {
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
     public static boolean openUpdaterKeyDown() { return OPEN_UPDATER != null && OPEN_UPDATER.consumeClick(); }
+    public static boolean openDebugKeyDown() { return OPEN_DEBUG != null && OPEN_DEBUG.consumeClick(); }
     public static void openUpdater() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(null)); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
@@ -142,6 +144,7 @@ public final class NeoForgeClientEvents {
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
         OPEN_UPDATER = new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, category);
+        OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
@@ -149,5 +152,6 @@ public final class NeoForgeClientEvents {
         event.register(RECOVER_BORROWED);
         event.register(OPEN_SETTINGS);
         event.register(OPEN_UPDATER);
+        event.register(OPEN_DEBUG);
     }
 }
