@@ -104,7 +104,7 @@ public final class ScreenVisualDebugTracker {
     }
 
     /** Called at the end of InventoryScreen.extractRenderState. */
-    public static void render(InventoryScreen screen, GuiGraphicsExtractor graphics) {
+    public static void render(InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (!BeltClientConfig.visualScreenTracking() || !frameActive) {
             frameActive = false;
             return;
@@ -120,8 +120,6 @@ public final class ScreenVisualDebugTracker {
 
             List<SlotState> current = new ArrayList<>();
             List<Slot> slots = accessor.universalutilitybelt$getMenu().slots;
-            double mouseX = graphics.mouseX();
-            double mouseY = graphics.mouseY();
             int hoveredIndex = -1;
             for (int i = 0; i < slots.size(); i++) {
                 Slot slot = slots.get(i);
@@ -249,7 +247,7 @@ public final class ScreenVisualDebugTracker {
             graphics.text(Minecraft.getInstance().font,
                     Component.literal("UUB SCREEN TRACE  [F7 toggle]"), 10, 9, 0xFFFFD34E, true);
             graphics.text(Minecraft.getInstance().font,
-                    Component.literal("Mouse: " + graphics.mouseX() + "," + graphics.mouseY()
+                    Component.literal("Mouse: " + mouseX + "," + mouseY
                             + "  Hovered slot: " + hoveredIndex + " (Legs = #7)"),
                     10, 21, 0xFFFFFFFF, true);
             graphics.text(Minecraft.getInstance().font,

@@ -2,8 +2,6 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.client.ScreenVisualDebugTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,24 +19,6 @@ public abstract class GuiGraphicsExtractorScreenTraceMixin {
     private void universalutilitybelt$traceFill(int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
         ScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
                 "fill", x0, y0, x1 - x0, y1 - y0, "color=#" + Integer.toHexString(color));
-    }
-
-    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
-            at = @At("HEAD"), remap = false)
-    private void universalutilitybelt$traceSprite(GuiPipeline pipeline, Identifier texture,
-                                                    int x, int y, int width, int height, CallbackInfo ci) {
-        ScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
-                "sprite", x, y, width, height, texture.toString());
-    }
-
-    @Inject(method = "blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
-            at = @At("HEAD"), remap = false)
-    private void universalutilitybelt$traceBlit(GuiPipeline pipeline, Identifier texture,
-                                                 int x, int y, float u, float v,
-                                                 int width, int height, int textureWidth, int textureHeight,
-                                                 CallbackInfo ci) {
-        ScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
-                "blit", x, y, width, height, texture.toString());
     }
 
     @Inject(method = "item(Lnet/minecraft/world/item/ItemStack;II)V", at = @At("HEAD"), remap = false)

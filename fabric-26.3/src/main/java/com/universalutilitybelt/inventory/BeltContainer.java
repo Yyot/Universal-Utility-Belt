@@ -39,13 +39,13 @@ public class BeltContainer extends AbstractContainerMenu {
         // Player main inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 50 + row * 18, Slot.Section.INVENTORY));
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 50 + row * 18));
             }
         }
 
         // Player hotbar
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108, Slot.Section.HOTBAR));
+            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 108));
         }
     }
 
@@ -129,7 +129,7 @@ public class BeltContainer extends AbstractContainerMenu {
         private final DataSlot unlockedSlots;
 
         public BeltSlot(BeltInventory inv, int index, int x, int y, DataSlot unlockedSlots) {
-            super(inv, index, x, y, Slot.Section.CONTAINER);
+            super(inv, index, x, y);
             this.beltIndex = index;
             this.unlockedSlots = unlockedSlots;
         }

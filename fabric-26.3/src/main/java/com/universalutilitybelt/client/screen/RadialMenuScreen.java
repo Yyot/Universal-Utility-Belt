@@ -8,7 +8,7 @@ import com.universalutilitybelt.network.SwapBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import com.universalutilitybelt.UniversalUtilityBelt;
 import net.minecraft.client.gui.screens.Screen;
@@ -283,7 +283,7 @@ public class RadialMenuScreen extends Screen {
     }
 
     private static void draw(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size) {
-        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, size, size, size, size, size, size);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, size, size, size, size, size, size);
     }
 
     /** Dark leather tag behind text so it stays readable over any world. */
@@ -338,8 +338,8 @@ public class RadialMenuScreen extends Screen {
         }
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         Minecraft client = Minecraft.getInstance();
         // Refresh first so cursor-source eligibility uses the latest server snapshot.
         inventory.refreshFromOwner();

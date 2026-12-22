@@ -3,6 +3,7 @@ package com.universalutilitybelt.client;
 import com.universalutilitybelt.UniversalUtilityBelt;
 
 import com.universalutilitybelt.inventory.BeltDeposit;
+import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
@@ -13,6 +14,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -73,7 +75,7 @@ public final class BeltItemDepositClient {
                 // Let vanilla handle unrelated clicks, but stop belt swaps/deposits there; use
                 // the server-backed belt menu for belt transfers instead.
                 ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
-                    if (!event.isLeftMouse() && !event.isRightMouse()) return true;
+                    if (!event.button() == 0 && !event.button() == 1) return true;
                     Slot slot = slotAt(creative, event.x(), event.y());
                     if (slot == null) return true;
                     ItemStack carried = creative.getMenu().getCarried();
@@ -106,6 +108,11 @@ public final class BeltItemDepositClient {
                                     + " slot=-1 cursor=" + describe(carried) + " target=none");
                     recordDebugEvent((left ? "left" : "right") + "-click: no slot under cursor; vanilla handled it");
                     return true;
+                }
+                if (container instanceof InventoryScreen && slot instanceof BeltPouchMenuSlot
+                        && BeltScreenInputGuard.consumeIfArmed()) {
+                    recordDebugEvent("blocked pouch click during recipe-book layout transition");
+                    return false;
                 }
                 int index = menu.slots.indexOf(slot);
                 String clickAction = left ? "PICKUP_LEFT" : "PICKUP_RIGHT";
@@ -213,7 +220,7 @@ public final class BeltItemDepositClient {
                 return true;
             });
 
-            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics) -> {
+            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics, mouseX, mouseY, partialTick) -> {
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
                 AbstractContainerScreenAccessor pos = (AbstractContainerScreenAccessor) container;

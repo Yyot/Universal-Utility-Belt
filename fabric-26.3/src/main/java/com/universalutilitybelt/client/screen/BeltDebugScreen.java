@@ -127,8 +127,8 @@ public final class BeltDebugScreen extends Screen {
         };
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
         int left = panelLeft(), top = panelTop(), panelW = panelWidth(), panelH = panelHeight();
         g.fill(left, top, left + panelW, top + panelH, 0xE8141110);
         g.fill(left, top, left + panelW, top + 2, 0xFFB87232);
@@ -380,7 +380,7 @@ public final class BeltDebugScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.isLeftMouse() && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
+        if (event.button() == 0 && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
             int x = panelLeft() + 12;
             int max = panelWidth() - 24;
             int gap = 5, buttonW = (max - gap * 5) / 6;
