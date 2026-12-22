@@ -5,8 +5,6 @@ import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.client.screen.BeltUpdaterScreen;
 import com.universalutilitybelt.inventory.BeltInventory;
-import com.universalutilitybelt.item.UtilityBeltItem;
-import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.client.Minecraft;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -53,11 +51,10 @@ public final class BeltDebugScreen extends Screen {
         Player p=c.player;
         if(p==null)line(g,"No player is connected.",x,t+98,max,0xFFFF7777);
         else {
-            ItemStack belt=AccessoryCompat.getEquippedBelt(p);
-            if(belt.isEmpty())for(int i=0;i<p.getInventory().getContainerSize();i++)if(p.getInventory().getItem(i).getItem() instanceof UtilityBeltItem){belt=p.getInventory().getItem(i);break;}
             line(g,"Cursor: "+describe(p.containerMenu.getCarried())+" • Main hand: "+describe(p.getMainHandItem())+" • Hotbar "+(p.getInventory().getSelectedSlot()+1),x,t+98,max,0xFFFFFFFF);
-            if(belt.isEmpty())line(g,"Belt: not found in equipment or player inventory.",x,t+116,max,0xFFFF7777);
-            else { BeltInventory inv=UtilityBeltItem.getInventory(belt);line(g,"Belt: "+belt.getHoverName().getString()+" • Capacity "+inv.getContainerSize()+"/9 • Power "+(BeltClientConfig.beltEnabled()?"ON":"OFF"),x,t+116,max,0xFF8DFF9B);
+            BeltInventory inv=UniversalUtilityBeltClient.findBelt(c);
+            if(inv==null)line(g,"Belt: not found in equipment or player inventory.",x,t+116,max,0xFFFF7777);
+            else { ItemStack belt=inv.getOwnerStack();line(g,"Belt: "+belt.getHoverName().getString()+" • Capacity "+inv.getContainerSize()+"/9 • Power "+(BeltClientConfig.beltEnabled()?"ON":"OFF"),x,t+116,max,0xFF8DFF9B);
                 int cw=(max-12)/3;for(int i=0;i<9;i++){int col=i%3,row=i/3;boolean unlocked=i<inv.getContainerSize();ItemStack s=unlocked?inv.getItem(i):ItemStack.EMPTY;line(g,(i+1)+": "+(unlocked?describe(s):"LOCKED"),x+col*(cw+6),t+134+row*14,cw,!unlocked?0xFF777777:s.isEmpty()?0xFFAAAAAA:0xFFFFFFFF);}}
         }
         List<BeltDebugLog.Entry> entries=BeltDebugLog.snapshot();int logY=t+190;
