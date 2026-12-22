@@ -55,8 +55,8 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         return stack.isEmpty() ? "empty" : stack.getHoverName().getString() + " x" + stack.getCount();
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
         int left = panelLeft(), top = panelTop(), panelW = panelWidth(), panelH = panelHeight();
         g.fill(left, top, left + panelW, top + panelH, 0xE8141110);
         g.fill(left, top, left + panelW, top + 2, 0xFFB87232);
@@ -153,7 +153,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (!event.isLeftMouse()) return super.mouseClicked(event, doubleClick);
+        if (event.button() != 1) return super.mouseClicked(event, doubleClick);
         int left = panelLeft() + 12;
         int top = panelTop() + 44;
         int max = panelWidth() - 24;
