@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.universalutilitybelt.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "NeoForgeAbstractContainerMenuInvoker",
+    "NeoForgeInventoryMenuBeltSlotsMixin"
+  ],
+  "client": [
+    "NeoForgeAbstractContainerScreenAccessor",
+    "NeoForgeAbstractRecipeBookScreenAccessor",
+    "NeoForgeSlotPositionAccessor",
+    "NeoForgeInventoryScreenBeltSlotsMixin",
+    "NeoForgeAbstractContainerScreenBeltSlotsMixin",
+    "NeoForgeCreativeModeInventoryScreenBeltClickMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
