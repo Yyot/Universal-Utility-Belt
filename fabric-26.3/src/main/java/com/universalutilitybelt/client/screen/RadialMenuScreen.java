@@ -236,7 +236,7 @@ public class RadialMenuScreen extends Screen {
             // Only show contents/number once the pouch has mostly popped out.
             if (i < 8 && prog[i] < CLICKABLE_AT) continue;
             // Always render the belt snapshot: remaining items must stay visible after a one-item withdrawal.
-            ItemStack stack = inventory.getItem(i);
+            ItemStack stack = i < inventory.getContainerSize() ? inventory.getItem(i) : ItemStack.EMPTY;
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 13);
                 graphics.itemDecorations(this.font, stack, x + 11, y + 13);
