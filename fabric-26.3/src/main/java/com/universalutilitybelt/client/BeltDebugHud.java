@@ -17,7 +17,7 @@ public final class BeltDebugHud {
     public static void register() {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "debug_live_log"),
-                graphics -> {
+                (graphics, tickCounter) -> {
                     Minecraft client = Minecraft.getInstance();
                     if (!enabled || client.player == null || client.gui.screen() != null) return;
 
