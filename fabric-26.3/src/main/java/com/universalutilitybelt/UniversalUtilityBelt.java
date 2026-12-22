@@ -70,7 +70,7 @@ public class UniversalUtilityBelt implements ModInitializer {
             new UtilityBeltItem(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, UTILITY_BELT_ID))
                     .stacksTo(1)
-                    .rarity(Rarity.EPIC))
+                    .rarity(Rarity.EPIC), 2)
     );
 
     public static final Item WORN_UTILITY_BELT = registerTierBelt("worn_utility_belt", 2, false);
@@ -1153,7 +1153,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     @Override
     public void onInitialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                 .register(output -> { output.accept(WORN_UTILITY_BELT); output.accept(UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
+                 .register(output -> { output.accept(WORN_UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
