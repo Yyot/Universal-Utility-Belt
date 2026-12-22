@@ -156,8 +156,7 @@ public final class NeoForgeClientEvents {
         if (beltSlot >= 0 && beltSlot < NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(beltStack)
                 && mouseY >= railY) {
             event.setCanceled(true);
-            boolean shift = InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_LSHIFT)
-                    || InputConstants.isKeyDown(client.getWindow().getWindow(), InputConstants.KEY_RSHIFT);
+            boolean shift = client.options.keyShift.isDown();
             NeoForgeClientNetwork.clickInventoryBeltSlot(beltSlot, event.getButton(), shift);
             return;
         }

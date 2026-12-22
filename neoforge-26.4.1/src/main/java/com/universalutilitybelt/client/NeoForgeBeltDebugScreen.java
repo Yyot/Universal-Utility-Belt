@@ -170,17 +170,16 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         int top = panelTop() + 44;
         int max = panelWidth() - 24;
         int gap = 5;
-        int buttonW = (max - gap * 3) / 4;
+        int buttonW = (max - gap * 4) / 5;
         int relativeX = (int) event.x() - left;
-        if (event.y() < top || event.y() >= top + 23)
+        if (event.y() < top || event.y() >= top + 23 || relativeX < 0 || relativeX >= max)
             return super.mouseClicked(event, doubleClick);
 
-        if (relativeX >= 0 && relativeX < buttonW) copyLogs();
+        if (relativeX < buttonW) copyLogs();
         else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) NeoForgeBeltDebugLog.clear();
         else if (relativeX >= (buttonW + gap) * 2 && relativeX < buttonW * 3 + gap * 2) copyServerLog();
-        else if (relativeX >= (buttonW + gap) * 3 && relativeX < (buttonW + gap) * 4) exportLogs();
-        else if (relativeX >= (buttonW + gap) * 4 && relativeX <= max)
-            Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(this));
+        else if (relativeX >= (buttonW + gap) * 3 && relativeX < buttonW * 4 + gap * 3) exportLogs();
+        else if (relativeX >= (buttonW + gap) * 4) Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(this));
         else return super.mouseClicked(event, doubleClick);
         return true;
     }

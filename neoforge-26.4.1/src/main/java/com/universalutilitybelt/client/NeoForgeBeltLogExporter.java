@@ -34,9 +34,11 @@ public final class NeoForgeBeltLogExporter {
             addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
             addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
             if (modrinth != null) {
-                addRecentLogs(zip, modrinth.resolve("logs"), "modrinth-app/logs", 10, included);
-                addRecentLogs(zip, modrinth, "modrinth-app/root-logs", 10, included);
+                Path appLogs = modrinth.resolve("logs");
+                addRecentLogs(zip, appLogs, "modrinth-app/logs", 10, included);
+                addRecentLogs(zip, modrinth, "modrinth-app/root-logs", 10, included, appLogs);
             }
+            addDebugLog(zip, included);
             String info = "Universal Utility Belt diagnostic export\n"
                     + "Created: " + LocalDateTime.now() + "\n"
                     + "Minecraft game directory: " + gameDir + "\n"
@@ -63,17 +65,26 @@ public final class NeoForgeBeltLogExporter {
         Path home = Path.of(System.getProperty("user.home"));
         List<Path> candidates = List.of(
                 local == null ? home.resolve("AppData/Local/Modrinth App") : Path.of(local, "Modrinth App"),
-                roaming == null ? home.resolve("AppData/Roaming/ModrinthApp") : Path.of(roaming, "ModrinthApp"),
+                roaming == null ? home.resolve("AppData/Roaming/Modrinth App") : Path.of(roaming, "Modrinth App"),
+                home.resolve(".local/share/Modrinth App"),
                 home.resolve(".local/share/ModrinthApp"),
+                home.resolve("Library/Application Support/Modrinth App"),
                 home.resolve("Library/Application Support/com.modrinth.theseus"));
         return candidates.stream().filter(Files::isDirectory).findFirst().orElse(null);
     }
 
     private static void addRecentLogs(ZipOutputStream zip, Path directory, String prefix,
                                       int limit, AtomicInteger included) throws IOException {
+        addRecentLogs(zip, directory, prefix, limit, included, null);
+    }
+
+    private static void addRecentLogs(ZipOutputStream zip, Path directory, String prefix,
+                                      int limit, AtomicInteger included, Path excludedDirectory) throws IOException {
         if (!Files.isDirectory(directory)) return;
+        Path excluded = excludedDirectory == null ? null : excludedDirectory.toAbsolutePath().normalize();
         try (var paths = Files.walk(directory, 3)) {
             List<Path> files = paths.filter(Files::isRegularFile)
+                    .filter(path -> excluded == null || !path.toAbsolutePath().normalize().startsWith(excluded))
                     .filter(NeoForgeBeltLogExporter::isTextLog)
                     .sorted(Comparator.comparingLong(NeoForgeBeltLogExporter::modified).reversed())
                     .limit(limit).toList();
@@ -83,6 +94,17 @@ public final class NeoForgeBeltLogExporter {
             }
         }
     }
+    private static void addDebugLog(ZipOutputStream zip, AtomicInteger included) throws IOException {
+        StringBuilder text = new StringBuilder("Universal Utility Belt in-memory diagnostics\n");
+        for (NeoForgeBeltDebugLog.Entry entry : NeoForgeBeltDebugLog.snapshot()) {
+            text.append(NeoForgeBeltDebugLog.format(entry)).append('\n');
+        }
+        zip.putNextEntry(new ZipEntry("universal-utility-belt/debug-log.txt"));
+        zip.write(text.toString().getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+        included.incrementAndGet();
+    }
+
     private static boolean isTextLog(Path path) {
         String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
         return name.endsWith(".log") || name.endsWith(".txt");
