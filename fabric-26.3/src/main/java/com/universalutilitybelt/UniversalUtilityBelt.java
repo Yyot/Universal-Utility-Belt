@@ -518,7 +518,11 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     /** Server-authoritative return request; never redirects a loan to another belt. */
-        public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt,
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        return tryReturnBorrowedTool(player, targetBelt, borrowedStack, "unspecified");
+    }
+
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt,
                                                  ItemStack borrowedStack, String returnPath) {
         if (player == null || targetBelt == null || targetBelt.isEmpty()
                 || !(targetBelt.getItem() instanceof UtilityBeltItem)
@@ -531,27 +535,6 @@ public class UniversalUtilityBelt implements ModInitializer {
                 active = PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).get(trackingId);
             }
         }
-        String targetIdentity = beltIdentity(targetBelt);
-        if (active == null || targetIdentity.isEmpty()
-                || !targetIdentity.equals(beltIdentity(active.beltStack()))
-                || findCarriedBelt(player, targetIdentity) == null
-                || !hasAccessibleTrackedStack(player, active.trackingId())) {
-            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=loan_or_original_belt_not_resolvable trackingPresent={} targetUuid={}",
-                    returnPath, isBorrowedStack(borrowedStack), shortDiagnosticId(targetIdentity));
-            return false;
-        }
-        deactivateBeltItem(player, active);
-        LOGGER.info("[Belt/ReturnDiag] SUCCESS path={} trackingId={} beltUuid={}",
-                returnPath, shortDiagnosticId(active.trackingId()), shortDiagnosticId(targetIdentity));
-        return true;
-    }
-
-    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt,
-                                                 ItemStack borrowedStack, String returnPath) {
-        if (player == null || targetBelt == null || targetBelt.isEmpty()
-                || !(targetBelt.getItem() instanceof UtilityBeltItem)
-                || borrowedStack == null || borrowedStack.isEmpty()) return false;
-        ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
         String targetIdentity = beltIdentity(targetBelt);
         if (active == null || targetIdentity.isEmpty()
                 || !targetIdentity.equals(beltIdentity(active.beltStack()))
