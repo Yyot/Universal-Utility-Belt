@@ -190,8 +190,8 @@ public final class NeoForgeBorrowedToolManager {
         }
     }
 
-    public static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+    public static boolean depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return false;
 
         int selectedSlot = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selectedSlot);
@@ -207,17 +207,17 @@ public final class NeoForgeBorrowedToolManager {
             deactivate(player, selection);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
-            return;
+            return true;
         }
 
         // Ordinary held tools/items can also be deposited directly into the
         // empty radial slot. Validate again on the server; the client view may
         // be stale or a forged payload may target an occupied/invalid slot.
-        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
-        if (beltStack.isEmpty()) return;
+        if (beltStack.isEmpty()) return false;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
-        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return;
+        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return false;
 
         belt.setItem(beltSlot, held.copy());
         player.getInventory().setItem(selectedSlot, ItemStack.EMPTY);
@@ -225,6 +225,7 @@ public final class NeoForgeBorrowedToolManager {
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+        return true;
     }
 
     /** Permanently swaps an occupied pouch with the selected hotbar slot. */
