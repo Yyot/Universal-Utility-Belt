@@ -180,6 +180,13 @@ def main() -> None:
                     "Fabric updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "Fabric updater contains no machine-specific Modrinth path or profile ID")
+            restart_helper_path = "com/universalutilitybelt/client/ModrinthRestartHelper.class"
+            require(restart_helper_path in entries, "Fabric active-instance Modrinth restart helper is packaged")
+            restart_helper_bytes = archive.read(restart_helper_path)
+            require(b"profiles" in restart_helper_bytes and b"--launch" in restart_helper_bytes,
+                    "Fabric restart helper resolves and relaunches the active Modrinth profile")
+            require(b"TheCraft" not in restart_helper_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in restart_helper_bytes,
+                    "Fabric restart helper contains no machine-specific path or profile ID")
 
         else:
             metadata_path = "META-INF/neoforge.mods.toml"
@@ -250,6 +257,13 @@ def main() -> None:
                     "NeoForge updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "NeoForge updater contains no machine-specific Modrinth path or profile ID")
+            restart_helper_path = "com/universalutilitybelt/client/ModrinthRestartHelper.class"
+            require(restart_helper_path in entries, "NeoForge active-instance Modrinth restart helper is packaged")
+            restart_helper_bytes = archive.read(restart_helper_path)
+            require(b"profiles" in restart_helper_bytes and b"--launch" in restart_helper_bytes,
+                    "NeoForge restart helper resolves and relaunches the active Modrinth profile")
+            require(b"TheCraft" not in restart_helper_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in restart_helper_bytes,
+                    "NeoForge restart helper contains no machine-specific path or profile ID")
 
 
     print(f"SMOKE TEST PASSED: {jar_path.name}")
