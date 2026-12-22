@@ -35,12 +35,21 @@ verify packaging/configuration, not runtime click behavior.
 
 ## Updater behavior
 
-The updater checks the matching review-channel release (tags of the form `review-<run number>`, published only from the `review` branch; other branches publish under `<branch>-<run number>` and are ignored) and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
+The updater queries completed successful GitHub Actions workflow runs across branches, sorts them newest-first, and requires the exact artifact name for the installed loader and Minecraft version. It does not substitute an older artifact when the newest successful run lacks the required target. The downloaded archive must contain exactly one matching runtime JAR and a `SHA256SUMS` entry that verifies before the update can be staged.
 
-The **Open Mods Folder** action is deliberately launcher-neutral. It does not assume a particular Modrinth installation, profile ID, or Windows username. Close Minecraft, then rename the staged `universalutilitybelt.update` file to a `.jar` filename (or use it to replace the existing mod JAR) before relaunching. The staged file deliberately has no `.jar` extension, so Fabric and NeoForge cannot discover it as a second mod while the game is running. The running JAR is never overwritten.
+The verified file is staged as `universalutilitybelt.update` in the active instance's `mods` directory. It deliberately has no `.jar` extension while Minecraft is running, so it cannot be discovered as a second mod. The running JAR is never overwritten. On supported Modrinth profiles, the restart helper installs the staged file after Minecraft exits and relaunches the active instance; other launchers keep the verified file staged for manual installation.
 
+The network client uses a 10-second connection timeout, a 30-second metadata request timeout, and a 90-second artifact download timeout. The Actions-artifact download path still requires live in-game testing on each loader/version combination.
+
+## Current source-audit status (not a parity declaration)
+
+Fabric 26.4.1 is the reference implementation. The current branch is still in progress:
+- Fabric 26.3 is missing multiple current inventory, diagnostic, radial, and borrowed-tool features.
+- NeoForge 26.4.1 has a custom-rendered pouch rail rather than full vanilla menu-slot interactions, and its radial and diagnostic behavior still have gaps.
+- NeoForge 26.4 and 26.3 are missing newer 26.4.1 inventory, diagnostics, and interaction features.
+- NeoForge runtime parity has not been validated in-game.
 ## Validation
 
-The updater uses a 10-second connection timeout and a 30-second timeout on each HTTP request. The packaging smoke test checks that each built JAR contains the cursor-deposit payload, Pick Block recovery payloads, loader-specific updater and updater screen, and the middle-click recovery implementation. Fabric builds additionally verify that the Pick Block mixin is registered as client-only. Updater bytecode is checked for the expected review-channel tag filter and for absence of the previous machine-specific Modrinth path/profile ID.
+The updater implementation queries completed successful GitHub Actions runs across branches, selects the newest run, requires the matching loader/version artifact, and verifies the JAR against `SHA256SUMS`. HTTP requests use a 10-second connection timeout, a 30-second metadata timeout, and a 90-second artifact-download timeout. These source-level properties do not prove that the Actions artifact download or launcher restart works in a live game.
 
-These are packaging and compilation checks. They do not replace in-game runtime testing on each loader/version combination.
+Packaging smoke tests verify required classes, payloads, resources, and manifests. Compilation and packaging checks do not prove feature parity or runtime behavior. All six targets must pass their build and packaging checks, followed by loader/version-specific in-game testing, before the project can be declared feature-complete.

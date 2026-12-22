@@ -263,6 +263,26 @@ public final class NeoForgeBorrowedToolManager {
         player.containerMenu.broadcastChanges();
     }
 
+    /** Permanently exchange an occupied belt pouch with the selected hotbar stack. */
+    public static void swapBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+        int selected = player.getInventory().getSelectedSlot();
+        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (beltSlot >= belt.getContainerSize()) return;
+        ItemStack pouch = belt.getItem(beltSlot);
+        ItemStack held = player.getInventory().getItem(selected);
+        if (pouch.isEmpty() || isMarked(pouch) || isMarked(held)
+                || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
+                || (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held))) return;
+        belt.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(selected, pouch.copy());
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void swapInventory(ServerPlayer player, int inventorySlot) {
         if (inventorySlot < 9 || inventorySlot >= 36) return;
         int selected = NeoForgeNetwork.permanentSlotEnabled(player)
@@ -550,6 +570,25 @@ public final class NeoForgeBorrowedToolManager {
             }
         }
         completePending(player);
+    }
+
+    /** Clear stale borrowed markers which no longer have an active or pending loan record. */
+    private static void clearOrphanedMarkers(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            clearOrphanedMarker(player, inventory.getItem(slot));
+        if (player.containerMenu != null) clearOrphanedMarker(player, player.containerMenu.getCarried());
+    }
+
+    private static void clearOrphanedMarker(ServerPlayer player, ItemStack stack) {
+        if (!isMarked(stack)) return;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return;
+        boolean active = ACTIVE.getOrDefault(player.getUUID(), Map.of()).values().stream()
+                .anyMatch(selection -> selection.trackingId().equals(trackingId));
+        boolean pending = PENDING.getOrDefault(player.getUUID(), Map.of()).containsKey(trackingId);
+        if (!active && !pending) removeMark(stack);
     }
 
     private static boolean repairBucket(ServerPlayer player, Selection selection, ItemStack current) {

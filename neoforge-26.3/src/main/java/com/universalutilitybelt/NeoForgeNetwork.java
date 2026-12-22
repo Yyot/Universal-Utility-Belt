@@ -142,6 +142,11 @@ public final class NeoForgeNetwork {
                     if (context.player() instanceof ServerPlayer player)
                         NeoForgeBorrowedToolManager.returnBorrowed(player, payload.force());
                 });
+        registrar.playToServer(NeoForgeSwapBeltSlotPayload.TYPE, NeoForgeSwapBeltSlotPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player)
+                        NeoForgeBorrowedToolManager.swapBeltSlot(player, payload.slot());
+                });
         registrar.playToServer(NeoForgeSwapInventoryToolPayload.TYPE, NeoForgeSwapInventoryToolPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player)

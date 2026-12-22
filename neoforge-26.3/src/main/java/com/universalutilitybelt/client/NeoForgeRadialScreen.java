@@ -182,8 +182,19 @@ public final class NeoForgeRadialScreen extends Screen {
                 Minecraft client = Minecraft.getInstance();
                 ItemStack carried = client.player == null ? ItemStack.EMPTY
                         : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
-                if (i < 8 && inventory.getItem(i).isEmpty() && canDeposit(carried)) {
-                    NeoForgeClientNetwork.depositToBeltSlot(i);
+                inventory.refreshFromOwner();
+                if (i < 8 && event.button() == 1) {
+                    if (inventory.getItem(i).isEmpty() && canDeposit(carried))
+                        NeoForgeClientNetwork.depositToBeltSlot(i);
+                    else if (!inventory.getItem(i).isEmpty())
+                        NeoForgeClientNetwork.swapBeltSlot(i);
+                    onClose();
+                    return true;
+                }
+                if (i < 8 && event.button() == 3 && !inventory.getItem(i).isEmpty()) {
+                    NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
+                    activeSlot = i;
+                    activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                     onClose();
                     return true;
                 }
