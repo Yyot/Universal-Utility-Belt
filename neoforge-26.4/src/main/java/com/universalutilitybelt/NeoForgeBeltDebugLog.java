@@ -9,7 +9,7 @@ import java.util.List;
 public final class NeoForgeBeltDebugLog {
     public enum Level { INFO, WARNING, ERROR, SUCCESS }
     public record Entry(String time, Level level, String system, String message) {}
-    private static final int LIMIT = 300;
+    private static final int LIMIT = 1200;
     private static final ArrayDeque<Entry> ENTRIES = new ArrayDeque<>();
     private NeoForgeBeltDebugLog() {}
     public static synchronized void add(Level level, String system, String message) {
