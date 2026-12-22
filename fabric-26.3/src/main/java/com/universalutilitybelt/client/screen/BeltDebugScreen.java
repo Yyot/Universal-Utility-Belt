@@ -8,6 +8,7 @@ import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -67,7 +68,7 @@ public final class BeltDebugScreen extends Screen {
     }
     private void button(GuiGraphicsExtractor g,int x,int y,int w,String label,int fill){g.fill(x,y,x+w,y+23,fill);g.fill(x,y,x+w,y+1,0xFFB87232);line(g,label,x+6,y+7,w-12,0xFFFFFFFF);}
     private void copyLogs(){String s=BeltDebugLog.snapshot().stream().map(BeltDebugLog::format).collect(Collectors.joining("\n"));Minecraft.getInstance().keyboardHandler.setClipboard(s.isBlank()?"No Universal Utility Belt diagnostics yet.":s);}
-    private void copyServerLog(){try{Path p=Minecraft.getInstance().gameDirectory.toPath().resolve("logs/latest.log");if(!Files.isRegularFile(p))throw new IllegalStateException("logs/latest.log was not found.");Minecraft.getInstance().keyboardHandler.setClipboard(Files.readString(p));}catch(Exception e){BeltDebugLog.add(BeltDebugLog.Level.ERROR,"Debug",e.getMessage()==null?e.getClass().getSimpleName():e.getMessage());}}
+    private void copyServerLog(){try{Path p=FabricLoader.getInstance().getGameDir().resolve("logs/latest.log");if(!Files.isRegularFile(p))throw new IllegalStateException("logs/latest.log was not found.");Minecraft.getInstance().keyboardHandler.setClipboard(Files.readString(p));}catch(Exception e){BeltDebugLog.add(BeltDebugLog.Level.ERROR,"Debug",e.getMessage()==null?e.getClass().getSimpleName():e.getMessage());}}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){if(!e.isLeftMouse())return super.mouseClicked(e,dbl);int x=left()+12,y=top()+44,max=panelWidth()-24,gap=5,bw=(max-gap*3)/4,rx=(int)e.x()-x;if(e.y()<y||e.y()>=y+23)return super.mouseClicked(e,dbl);if(rx>=0&&rx<bw)copyLogs();else if(rx>=bw+gap&&rx<bw*2+gap)BeltDebugLog.clear();else if(rx>=(bw+gap)*2&&rx<bw*3+gap*2)copyServerLog();else if(rx>=(bw+gap)*3&&rx<=max)Minecraft.getInstance().gui.setScreen(new BeltUpdaterScreen(this));else return super.mouseClicked(e,dbl);return true;}
     @Override public boolean keyPressed(KeyEvent e){if(e.key()==InputConstants.KEY_ESCAPE||e.key()==InputConstants.KEY_F8){onClose();return true;}if(e.key()==InputConstants.KEY_C&&e.hasControlDown()){copyLogs();return true;}return super.keyPressed(e);}
 }
