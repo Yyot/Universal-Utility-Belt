@@ -35,12 +35,14 @@ verify packaging/configuration, not runtime click behavior.
 
 ## Updater behavior
 
-The updater checks the matching review-channel release (tags of the form `review-<run number>`, published only from the `review` branch; other branches publish under `<branch>-<run number>` and are ignored) and verifies the downloaded JAR against its published SHA-256 digest. It stages the verified file as `universalutilitybelt.update` in the active instance's `mods` directory.
+All six updater implementations query the GitHub Actions `build.yml` workflow, not GitHub Releases. They search completed runs across all branches, keep only runs with `conclusion=success`, and select the newest run containing the exact, unexpired artifact for the installed loader and Minecraft version. Successful runs for other targets, runs without the requested artifact, and expired artifacts are skipped while searching older runs.
 
-The **Open Mods Folder** action is deliberately launcher-neutral. It does not assume a particular Modrinth installation, profile ID, or Windows username. Close Minecraft, then rename the staged `universalutilitybelt.update` file to a `.jar` filename (or use it to replace the existing mod JAR) before relaunching. The staged file deliberately has no `.jar` extension, so Fabric and NeoForge cannot discover it as a second mod while the game is running. The running JAR is never overwritten.
+The downloaded Actions artifact must contain exactly one runtime JAR and a `SHA256SUMS` manifest. The updater verifies the JAR digest before staging it as `universalutilitybelt.update` in the active instance's `mods` directory. The staged file deliberately has no `.jar` extension, so it cannot be discovered as a duplicate mod while Minecraft is running. The running JAR is never overwritten.
+
+The updater uses a 10-second connection timeout and a 30-second timeout for each HTTP request. It does not depend on release tags, a specific branch, a hardcoded profile ID, or a machine-specific installation path.
 
 ## Validation
 
-The updater uses a 10-second connection timeout and a 30-second timeout on each HTTP request. The packaging smoke test checks that each built JAR contains the cursor-deposit payload, Pick Block recovery payloads, loader-specific updater and updater screen, and the middle-click recovery implementation. Fabric builds additionally verify that the Pick Block mixin is registered as client-only. Updater bytecode is checked for the expected review-channel tag filter and for absence of the previous machine-specific Modrinth path/profile ID.
+The packaging smoke tests check that each built JAR contains the cursor-deposit payload, Pick Block recovery payloads, loader-specific updater and updater screen, and middle-click recovery implementation. Fabric builds additionally verify that the Pick Block mixin is registered as client-only. Updater bytecode is checked for the Actions artifact lookup and for absence of the previous machine-specific Modrinth path/profile ID.
 
-These are packaging and compilation checks. They do not replace in-game runtime testing on each loader/version combination.
+These are compilation and packaging checks. They do not replace in-game runtime testing on each loader/version combination, and they do not establish full feature parity by themselves.
