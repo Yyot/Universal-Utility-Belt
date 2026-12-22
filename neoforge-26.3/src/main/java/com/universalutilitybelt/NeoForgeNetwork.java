@@ -105,6 +105,7 @@ public final class NeoForgeNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC);
         registrar.playToClient(NeoForgeDepositResultPayload.TYPE, NeoForgeDepositResultPayload.CODEC);
+        registrar.playToClient(NeoForgeDepositResultPayload.TYPE, NeoForgeDepositResultPayload.CODEC);
         registrar.playToServer(NeoForgeDepositCursorItemPayload.TYPE, NeoForgeDepositCursorItemPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player) depositCursorItem(player); });
         registrar.playToClient(NeoForgeRecoverCachedForPickResultPayload.TYPE, NeoForgeRecoverCachedForPickResultPayload.CODEC);
