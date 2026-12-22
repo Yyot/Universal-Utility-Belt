@@ -100,3 +100,71 @@ Fabric 26.4.1 remains the behavioral reference. This audit distinguishes source-
 ### Validation boundary
 
 A successful build and packaging smoke test proves compilation and packaging checks only. It does not prove in-game behavior. In particular, cursor-click deposits, visual popup tracing, live HUD parity, inventory tracking, menu slot behavior, borrowed-tool restoration, and launcher restart behavior need target-specific runtime verification. No target is declared fully feature-parity complete by this audit entry.
+
+
+## Packaged-artifact forensic comparison — Actions run #1945
+
+Artifacts were downloaded from the successful six-target Actions run for commit `57532c430ef498153913dec5bd15443b1f4616a1` and the JARs were inspected directly (not inferred from source-tree counts). The table reports the actual runtime JAR byte length and the sum of uncompressed ZIP entry sizes inside each JAR. The six build jobs in run #1945 all completed successfully; this is compile/package validation only.
+
+| Target | JAR bytes | Uncompressed entries | Entries | Class bytes / classes | Asset bytes / files | Delta uncompressed vs Fabric 26.4.1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fabric 26.4.1 (reference) | 1,902,253 | 2,289,885 | 199 | 515,322 / 89 | 1,767,979 / 64 | 0 |
+| Fabric 26.4 | 1,898,875 | 2,282,103 | 199 | 507,544 / 89 | 1,767,979 / 64 | 7,782 |
+| Fabric 26.3 | 1,836,301 | 2,085,028 | 164 | 397,777 / 70 | 1,681,225 / 48 | 204,857 |
+| NeoForge 26.4.1 | 1,821,514 | 2,061,716 | 157 | 369,902 / 70 | 1,686,430 / 48 | 228,169 |
+| NeoForge 26.4 | 1,818,514 | 2,056,017 | 154 | 364,179 / 67 | 1,686,459 / 48 | 233,868 |
+| NeoForge 26.3 | 1,813,754 | 2,046,560 | 151 | 354,313 / 65 | 1,686,929 / 48 | 243,325 |
+
+**Important correction to the reported 600–700 KB gap:** the current successful run's actual reference JAR is about 1.90 MB compressed. Its largest uncompressed delta among these targets is 243,325 bytes (NeoForge 26.3), not 600–700 KB. The compressed JAR size delta is about 88.5 KB for NeoForge 26.3. Therefore the claimed 600–700 KB is not reproduced by the artifacts from this run. If that figure came from a different pair of JARs or a different measurement (for example, filesystem folder size, stale artifacts, or source checkout size), those exact files are needed to explain that separate comparison. This finding does not prove functional parity.
+
+### Where the measured deltas come from
+
+- Fabric 26.4 has the exact same 199 entry paths and same resource totals as Fabric 26.4.1. Its uncompressed difference is 7,782 bytes, entirely within class/metadata byte-size differences; this is a strong packaging-level match, not a behavioral proof.
+- Fabric 26.3 is 204,857 bytes smaller uncompressed: 117,545 fewer class bytes and 86,754 fewer asset bytes, plus small metadata/data differences. It packages 36 fewer paths than the reference (19 class paths and 17 resource paths) and one legacy atlas resource under a different name.
+- NeoForge 26.4.1 is 228,169 bytes smaller uncompressed: 145,420 fewer class bytes, while its assets are only 81,549 bytes lower. It has 70 classes versus 89 in Fabric reference, but many NeoForge classes are platform-specific replacements and must be mapped by behavior rather than filename. It has 17 fewer resource paths and one differently named atlas texture.
+- NeoForge 26.4 is 233,868 bytes smaller uncompressed; NeoForge 26.3 is 243,325 bytes smaller. These include both fewer class bytes and the same 17 missing/differently named resource paths relative to Fabric 26.4.1.
+
+The 17 reference resource paths absent by exact name from NeoForge (also absent from Fabric 26.3) are:
+
+- `assets/universalutilitybelt/items/utility_belt_advanced_iron.json`
+- `assets/universalutilitybelt/items/utility_belt_expert_gold.json`
+- `assets/universalutilitybelt/items/utility_belt_masterwork_diamond.json`
+- `assets/universalutilitybelt/items/utility_belt_netherite.json`
+- `assets/universalutilitybelt/items/utility_belt_reinforced_copper.json`
+- `assets/universalutilitybelt/models/item/utility_belt_advanced_iron.json`
+- `assets/universalutilitybelt/models/item/utility_belt_advanced_worn.json`
+- `assets/universalutilitybelt/models/item/utility_belt_expert_gold.json`
+- `assets/universalutilitybelt/models/item/utility_belt_expert_worn.json`
+- `assets/universalutilitybelt/models/item/utility_belt_masterwork_diamond.json`
+- `assets/universalutilitybelt/models/item/utility_belt_masterwork_worn.json`
+- `assets/universalutilitybelt/models/item/utility_belt_netherite.json`
+- `assets/universalutilitybelt/models/item/utility_belt_reinforced_copper.json`
+- `assets/universalutilitybelt/models/item/utility_belt_reinforced_worn.json`
+- `assets/universalutilitybelt/models/item/utility_belt_specialist_worn.json`
+- `assets/universalutilitybelt/textures/item/utility_belt_specialist_atlas.png`
+- `assets/universalutilitybelt/trinkets/legacy_utility_belt.json`
+
+NeoForge instead packages `utility_belt_netherite_atlas.png` (13,500 bytes) where the reference uses `utility_belt_specialist_atlas.png` (13,500 bytes). That appears to be a naming/asset mapping difference, not a size loss. The 16 other exact-path omissions require checking item registrations, model references, and legacy compatibility before porting; copying unused legacy models would inflate JARs without adding functionality.
+
+### Source checkout measurements
+
+At the same commit, the recursive Git tree contained these tracked source/resource byte totals (all tracked files beneath each target root, not compiled class sizes):
+
+| Source set | Files | Tracked bytes |
+|---|---:|---:|
+| Fabric 26.4.1 | 147 | 2,200,696 |
+| Fabric 26.4 (`src/`) | 143 | 2,188,997 |
+| Fabric 26.3 | 117 | 1,994,733 |
+| NeoForge 26.4.1 | 118 | 1,938,113 |
+| NeoForge 26.4 | 117 | 1,939,441 |
+| NeoForge 26.3 | 115 | 1,933,993 |
+
+These source totals also do not show a 600–700 KB shortfall. They do show that older/platform-specific source sets are smaller, which warrants semantic code review. Binary JAR measurements are the better basis for the specific packaging-size question.
+
+### Validation and remaining work
+
+- Actions run #1945: all six target build jobs succeeded. The Chrome-friendly release job was skipped; no release was created by that job.
+- All six downloaded JARs were opened and their entry paths, entry sizes, class counts, class byte totals, asset byte totals, and uncompressed totals were measured.
+- This pass establishes artifact-size facts and identifies resource-path differences. It does **not** finish the method-level semantic audit, prove that every target's behavior matches Fabric 26.4.1, or establish in-game runtime behavior.
+- The next parity work must map the reference's missing client-side classes (cursor deposit client, visual screen tracker/render hooks, belt deposit/withdraw helpers, input guard, and related payloads) to equivalent implementations in each platform target, then verify registration and server validation. Do not blindly copy Fabric classes or legacy JSON assets into NeoForge.
+- Runtime verification remains outstanding for all six targets, especially the borrowed-tool chest/container restoration case, cursor-to-belt transfers, screen visual tracking, inventory rail interactions, and launcher restart.
