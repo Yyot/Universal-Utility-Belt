@@ -2,6 +2,7 @@ package com.universalutilitybelt.client.screen;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
+import com.universalutilitybelt.client.BeltDebugLog;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SwapBeltSlotPayload;
 import com.universalutilitybelt.network.DepositToBeltSlotPayload;
