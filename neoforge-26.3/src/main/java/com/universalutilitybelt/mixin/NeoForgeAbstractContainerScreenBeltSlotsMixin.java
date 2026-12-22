@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,12 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class NeoForgeAbstractContainerScreenBeltSlotsMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
-            SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+            Slot slot, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player != null && player.isCreative()) {
             boolean beltOnCursor = !player.containerMenu.getCarried().isEmpty()
                     && player.containerMenu.getCarried().getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem;
-            Slot slot = slotWidget == null ? null : slotWidget.slot();
             boolean clickedBelt = slot != null && !slot.getItem().isEmpty()
                     && slot.getItem().getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem;
             if (beltOnCursor || clickedBelt) {
@@ -42,7 +40,6 @@ public abstract class NeoForgeAbstractContainerScreenBeltSlotsMixin {
             }
         }
         if (!((Object) this instanceof InventoryScreen)) return;
-        Slot slot = slotWidget == null ? null : slotWidget.slot();
         if (!(slot instanceof NeoForgeBeltPouchMenuSlot)) return;
         if (NeoForgeBeltScreenInputGuard.consumeIfArmed()) ci.cancel();
     }
