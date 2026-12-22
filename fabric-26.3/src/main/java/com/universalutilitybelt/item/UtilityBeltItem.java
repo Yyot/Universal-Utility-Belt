@@ -1,6 +1,8 @@
 package com.universalutilitybelt.item;
 
 import com.universalutilitybelt.inventory.BeltInventory;
+import com.universalutilitybelt.inventory.BeltDeposit;
+import com.universalutilitybelt.UniversalUtilityBelt;
 import eu.pb4.trinkets.api.callback.TrinketCallback;
 import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.minecraft.core.Holder;
@@ -88,10 +90,10 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
     }
 
     private static boolean isOwnBeltMenuSlot(ItemStack self, Slot slot, Player player) {
-        if (!(player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer menu)
-                || self != menu.getBeltInventory().getOwnerStack()) return false;
+        if (!(player.containerMenu instanceof com.universalutilitybelt.inventory.BeltContainer beltMenu)
+                || self != beltMenu.getBeltInventory().getOwnerStack()) return false;
         int menuSlot = player.containerMenu.slots.indexOf(slot);
-        return menuSlot >= 0 && menuSlot < menu.getBeltInventory().getContainerSize();
+        return menuSlot >= 0 && menuSlot < beltMenu.getBeltInventory().getContainerSize();
     }
 
     /**
@@ -101,73 +103,87 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
     @Override
     public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
         if (!slot.isActive()) return false;
+
+        // Prevent a second view from mutating the carried belt's own pouch component.
         if (isOwnBeltMenuSlot(self, slot, player)) return true;
 
         ItemStack source = slot.getItem();
-        BeltInventory inventory = getInventory(self);
-
         if (source.isEmpty()) {
             if (action != ClickAction.SECONDARY) return false;
-            int pouch = -1;
-            var metadata = self.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+
+            BeltInventory inventory = getInventory(self);
+            // Prefer the explicit last-insertion marker. Older belts fall back
+            // to the legacy highest-occupied-slot behavior.
+            int pouchIndex = -1;
+            net.minecraft.world.item.component.CustomData metadata =
+                    self.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
             if (metadata != null) {
                 int remembered = metadata.copyTag().getInt(LAST_INSERTED_SLOT_KEY).orElse(-1);
                 if (remembered >= 0 && remembered < inventory.getContainerSize()
-                        && !inventory.getItem(remembered).isEmpty()) pouch = remembered;
+                        && !inventory.getItem(remembered).isEmpty()) pouchIndex = remembered;
             }
-            if (pouch < 0) {
+            if (pouchIndex < 0) {
                 for (int i = inventory.getContainerSize() - 1; i >= 0; i--) {
-                    if (!inventory.getItem(i).isEmpty()) { pouch = i; break; }
+                    if (!inventory.getItem(i).isEmpty()) { pouchIndex = i; break; }
                 }
             }
-            if (pouch < 0) return false;
-            ItemStack stored = inventory.getItem(pouch);
+            if (pouchIndex < 0) return false;
+
+            ItemStack stored = inventory.getItem(pouchIndex);
             ItemStack extracted = stored.copyWithCount(1);
-            if (!slot.mayPlace(extracted) || !slot.safeInsert(extracted, 1).isEmpty()) return true;
-            ItemStack remaining = stored.copy();
-            remaining.shrink(1);
-            inventory.setItem(pouch, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+            if (!slot.mayPlace(extracted)) return true;
+
+            // Ask the target slot to accept exactly one item before changing the
+            // belt component. A rejected slot consumes this right-click without
+            // allowing vanilla to fall through and place/swap the belt itself.
+            ItemStack remainder = slot.safeInsert(extracted, 1);
+            if (!remainder.isEmpty()) return true;
+
+            ItemStack remainingInPouch = stored.copy();
+            remainingInPouch.shrink(1);
+            inventory.setItem(pouchIndex, remainingInPouch.isEmpty() ? ItemStack.EMPTY : remainingInPouch);
             return true;
         }
 
+        // The belt is the carried stack and the clicked slot is the source.
+        // Handle this in the same native item-click transaction as bundle
+        // extraction; a second custom packet races vanilla's slot processing.
         if (action != ClickAction.PRIMARY && action != ClickAction.SECONDARY) return false;
-        if (source.getItem() instanceof UtilityBeltItem || !slot.mayPickup(player)) return false;
 
-        // Never move a borrowed tool out of its working slot through this
-        // generic handler; its dedicated loan-return path owns that stack.
-        var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
-            return true;
-        }
-
-        int remaining = action == ClickAction.PRIMARY ? source.getCount() : 1;
-        int moved = 0;
-        for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
-            ItemStack existing = inventory.getItem(i);
-            if (existing.isEmpty() || !ItemStack.isSameItemSameComponents(existing, source)) continue;
-            int room = Math.min(inventory.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();
-            int transfer = Math.min(Math.max(0, room), remaining);
-            if (transfer > 0) {
-                ItemStack updated = existing.copy();
-                updated.grow(transfer);
-                inventory.setItem(i, updated);
-                moved += transfer;
-                remaining -= transfer;
+        // A borrowed tool must be returned through its loan path first; storing
+        // it here would orphan the active tracking record.
+        if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
+            // A valid loan must return through its issuing belt. If its record
+            // no longer exists, clear only the orphan marker and let this
+            // ordinary deposit continue instead of trapping the tool forever.
+            if (player instanceof ServerPlayer serverPlayer) {
+                boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source, "native_item_handler");
+                if (returned) return true;
+                if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(serverPlayer, source)) return true;
+            } else {
+                return true;
             }
         }
-        for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
-            if (!inventory.getItem(i).isEmpty() || !inventory.canPlaceItem(i, source)) continue;
-            int transfer = Math.min(remaining, Math.min(inventory.getMaxStackSize(), source.getMaxStackSize()));
-            inventory.setItem(i, source.copyWithCount(transfer));
-            moved += transfer;
-            remaining -= transfer;
+        if (!BeltDeposit.canDeposit(self, source)) return false;
+
+        // A belt's own pouch slots are views of the same component. Do not
+        // deposit a pouch into its owning belt while that belt is carried.
+        if (isOwnBeltMenuSlot(self, slot, player)) return true;
+        if (!slot.mayPickup(player)) return true;
+
+        int moved;
+        if (action == ClickAction.PRIMARY) {
+            moved = BeltDeposit.deposit(self, slot::setChanged, source);
+        } else {
+            ItemStack one = source.copyWithCount(1);
+            moved = BeltDeposit.deposit(self, () -> {}, one);
+            if (moved > 0) source.shrink(moved);
         }
         if (moved > 0) {
-            source.shrink(moved);
             if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
             else slot.setChanged();
         }
-        return moved > 0;
+        return true;
     }
 
     @Override

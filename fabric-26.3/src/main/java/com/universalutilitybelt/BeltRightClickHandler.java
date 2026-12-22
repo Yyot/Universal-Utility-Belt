@@ -191,6 +191,12 @@ public final class BeltRightClickHandler {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player) || !isShearableTarget(entity))
                 return InteractionResult.PASS;
             ItemStack heldStack = player.getItemInHand(hand);
+            // Wheat and bowls have meaningful animal interactions even when the
+            // animal cannot currently accept them. Never fall through to belt
+            // shears after vanilla declines one of these interactions.
+            ItemStack offhand = player.getOffhandItem();
+            if (heldStack.is(Items.WHEAT) || heldStack.is(Items.BOWL)
+                    || offhand.is(Items.WHEAT) || offhand.is(Items.BOWL)) return InteractionResult.PASS;
             // Preserve vanilla item use on entity targets too: food, buckets,
             // projectiles, shields, and other native actions always win.
             if (player.isUsingItem() || hasNativeRightClickAction(heldStack)) return InteractionResult.PASS;

@@ -195,29 +195,15 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     /** Deposits the authoritative cursor stack without changing the inventory screen layout. */
-    private static void depositCursorItem(ServerPlayer player) {
+        private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return;
+        clearOrphanedBorrowedTracking(player, carried);
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
-        BeltInventory belt = new BeltInventory(location.stack(), location.update());
-        for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
-            ItemStack existing = belt.getItem(slot);
-            if (!existing.isEmpty()) {
-                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
-                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
-                int moved = Math.min(carried.getCount(), limit - existing.getCount());
-                if (moved <= 0) continue;
-                existing.grow(moved);
-                belt.setChanged();
-            } else if (belt.canPlaceItem(slot, carried)) {
-                int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
-                ItemStack inserted = carried.copy();
-                inserted.setCount(moved);
-                belt.setItem(slot, inserted);
-                carried.shrink(moved);
-            }
-        }
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.deposit(
+                location.stack(), location.update(), carried);
+        if (moved <= 0) return;
         player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
@@ -328,45 +314,42 @@ public class UniversalUtilityBelt implements ModInitializer {
         player.containerMenu.broadcastChanges();
     }
 
-    private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return 0;
-        ItemStack held = player.getInventory().getItem(player.getInventory().getSelectedSlot());
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return 0;
+        private static int depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        var inventory = player.getInventory();
+        int selected = inventory.getSelectedSlot();
+        ItemStack held = inventory.getItem(selected);
+        clearOrphanedBorrowedTracking(player, held);
+        if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT || held.isEmpty()) return 0;
 
-        // Radial return is deliberately just an entry point into the shared
-        // return handler. The clicked empty slot is not the destination.
+        BeltLocation location = findBelt(player);
+        if (location == null || location.stack().isEmpty()) return 0;
+        BeltInventory belt = new BeltInventory(location.stack(), location.update());
+        if (beltSlot >= belt.getContainerSize()) return 0;
+
         ActiveBeltSelection borrowed = findActiveSelection(player, held);
         if (borrowed == null) {
-            ActiveBeltSelection selected = ACTIVE_BELT_SELECTIONS
-                    .getOrDefault(player.getUUID(), Map.of())
-                    .get(player.getInventory().getSelectedSlot());
-            if (selected != null && repairTransformedBucketTracking(player, selected, held)) borrowed = selected;
+            ActiveBeltSelection selectedActive = ACTIVE_BELT_SELECTIONS
+                    .getOrDefault(player.getUUID(), Map.of()).get(selected);
+            if (selectedActive != null && repairTransformedBucketTracking(player, selectedActive, held))
+                borrowed = selectedActive;
         }
         if (borrowed != null) {
-            int returnedCount = held.getCount();
+            int returned = held.getCount();
             deactivateBeltItem(player, borrowed);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
-            return returnedCount;
+            return returned;
         }
 
-        // Ordinary held tools/items can also be deposited directly into the
-        // empty radial slot. Validate again on the server; the client view may
-        // be stale or a forged payload may target an occupied/invalid slot.
-        if (held.isEmpty() || held.getItem() instanceof UtilityBeltItem) return 0;
-        BeltLocation beltLocation = findBelt(player);
-        if (beltLocation == null || beltLocation.stack().isEmpty()) return 0;
-        BeltInventory beltInventory = new BeltInventory(beltLocation.stack(), beltLocation.update());
-        if (!beltInventory.getItem(beltSlot).isEmpty()
-                || !beltInventory.canPlaceItem(beltSlot, held)) return 0;
-
-        beltInventory.setItem(beltSlot, held.copy());
-        player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
-        player.getInventory().setChanged();
+        int moved = com.universalutilitybelt.inventory.BeltDeposit.depositIntoSlot(
+                location.stack(), beltSlot, location.update(), held);
+        if (moved <= 0) return 0;
+        inventory.setItem(selected, held.isEmpty() ? ItemStack.EMPTY : held);
+        inventory.setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
-        return held.getCount();
+        return moved;
     }
 
     private static void depositHeldItem(ServerPlayer player) {
