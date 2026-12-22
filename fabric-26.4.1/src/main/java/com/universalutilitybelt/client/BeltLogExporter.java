@@ -17,8 +17,6 @@ import java.util.zip.ZipOutputStream;
 
 /** Creates a user-reviewed diagnostic bundle; it never uploads or sends files. */
 public final class BeltLogExporter {
-    private static final Path MODRINTH_APP = Path.of(
-            "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App");
     private static volatile String status = "No export created";
 
     private BeltLogExporter() {}
@@ -39,13 +37,10 @@ public final class BeltLogExporter {
             addFile(zip, gameDir.resolve("logs/latest.log"), "minecraft/logs/latest.log", included);
             addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
             addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
-            addRecentLogs(zip, MODRINTH_APP.resolve("logs"), "modrinth-app/logs", 10, included);
-            addRecentLogs(zip, MODRINTH_APP, "modrinth-app/root-logs", 10, included);
 
             String info = "Universal Utility Belt diagnostic export\n"
                     + "Created: " + LocalDateTime.now() + "\n"
                     + "Minecraft game directory: " + gameDir + "\n"
-                    + "Modrinth App log directory: " + MODRINTH_APP + "\n"
                     + "Minecraft version: " + net.minecraft.SharedConstants.getCurrentVersion().name() + "\n"
                     + "Java version: " + System.getProperty("java.version") + "\n"
                     + "Files included: " + included.get() + "\n"
