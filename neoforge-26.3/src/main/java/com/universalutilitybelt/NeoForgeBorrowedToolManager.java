@@ -228,6 +228,27 @@ public final class NeoForgeBorrowedToolManager {
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
     }
 
+    /** Permanently swaps an occupied pouch with the selected hotbar slot. */
+    public static void swapBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
+                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (beltSlot >= belt.getContainerSize()) return;
+        ItemStack stored = belt.getItem(beltSlot);
+        if (stored.isEmpty() || isMarked(stored)) return;
+        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
+        ItemStack toHand = stored.copy();
+        belt.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(selected, toHand);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return null;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
