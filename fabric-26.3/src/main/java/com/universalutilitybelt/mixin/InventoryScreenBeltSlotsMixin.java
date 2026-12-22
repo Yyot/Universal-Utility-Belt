@@ -73,7 +73,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), remap = false)
-    private void universalutilitybelt$drawBeltPanelExtension(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    private void universalutilitybelt$drawBeltPanelExtension(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Player player = Minecraft.getInstance().player;
         if (player == null || !(player.containerMenu instanceof InventoryMenu menu)) return;
 
