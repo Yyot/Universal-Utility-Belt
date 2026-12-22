@@ -66,3 +66,12 @@ F8 opens the non-pausing developer diagnostics screen on all six targets. The sc
 The packaging smoke test now verifies the inventory-rail mixin registrations and classes, NeoForge mixin configuration, diagnostics screens/logs, and server deposit-result payloads in the produced JARs. A passing packaging test proves those classes/resources are present; it does not prove the mixins apply correctly at runtime or that GUI interactions behave correctly in-game.
 
 All six targets still require live testing for rail click/drag and quick-move behavior, recipe-book layout, creative inventory protection, radial deposit acceptance/rejection, permanent swaps, borrowed-tool restoration, and the updater's Modrinth restart path.
+
+
+## Follow-up parity implementation: live diagnostics
+
+A follow-up comparison found that the compact live diagnostic HUD was not wired to a key even in the 26.4.1 Fabric client. The S key is now registered and consumes a key press to toggle that overlay on the Fabric 26.4 and 26.4.1 reference modules. Fabric 26.3 now has the same HUD class, S key binding, translation, and client registration.
+
+Fabric 26.3 also now runs the shared inventory/borrowed-item snapshot tracker each client tick. It records player inventory, cursor, belt pouch contents, menu slot changes, and borrowed-item locations into the diagnostics model.
+
+This follow-up is intentionally not described as six-target completion: the equivalent live HUD toggle and full inventory/borrowed-item snapshot tracker are still outstanding on NeoForge. The visual inventory popup tracker and belt-item cursor-click deposit workflow also remain subject to a separate loader-by-loader implementation and runtime audit.
