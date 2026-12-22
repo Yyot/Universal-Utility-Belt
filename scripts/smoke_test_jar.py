@@ -101,6 +101,20 @@ def main() -> None:
                 class_path = f"{mixin_package.replace('.', '/')}/{mixin_name}.class"
                 require(class_path in entries, f"Fabric mixin class {mixin_name} is packaged")
 
+            if "InventoryMenuBeltSlotsMixin" in mixins.get("mixins", []):
+                require(
+                    "com/universalutilitybelt/inventory/EquippedBeltSlot.class" in entries,
+                    "Fabric equipped-belt rail slot implementation is packaged",
+                )
+            require(
+                "com/universalutilitybelt/client/screen/BeltDebugScreen.class" in entries,
+                "Fabric developer diagnostics screen is packaged",
+            )
+            require(
+                "com/universalutilitybelt/client/BeltDebugLog.class" in entries,
+                "Fabric developer diagnostics log is packaged",
+            )
+
             # The modern Fabric cursor-to-belt click path uses a server-side
             # guard to cancel vanilla's competing menu transaction. Older
             # targets use different deposit/return paths and do not ship this
@@ -201,6 +215,24 @@ def main() -> None:
             ]
             for path in neo_features:
                 require(path in entries, f"packages feature parity class {path}")
+
+            neo_mixins_path = "universalutilitybelt.mixins.json"
+            neo_mixins = read_json(archive, entries, neo_mixins_path)
+            require(
+                any(mixin.get("config") == neo_mixins_path for mixin in metadata.get("mixins", [])),
+                "NeoForge metadata registers the inventory/creative mixin configuration",
+            )
+            for mixin_name in neo_mixins.get("mixins", []) + neo_mixins.get("client", []):
+                class_path = f"com/universalutilitybelt/mixin/{mixin_name}.class"
+                require(class_path in entries, f"NeoForge mixin class {mixin_name} is packaged")
+            for path in [
+                "com/universalutilitybelt/mixin/NeoForgeEquippedBeltSlot.class",
+                "com/universalutilitybelt/mixin/NeoForgeBeltPouchMenuSlot.class",
+                "com/universalutilitybelt/NeoForgeDepositResultPayload.class",
+                "com/universalutilitybelt/NeoForgeBeltDebugLog.class",
+                "com/universalutilitybelt/client/NeoForgeBeltDebugScreen.class",
+            ]:
+                require(path in entries, f"NeoForge inventory/diagnostics parity class {path} is packaged")
             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
             require(b"actions/workflows/build.yml/runs" in updater_bytes,
                     "NeoForge updater searches GitHub Actions workflow runs across branches")
