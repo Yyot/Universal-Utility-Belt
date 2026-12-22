@@ -325,8 +325,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // A held BlockItem owns right-click priority, including crop/seed items.
-        // Automatic belt tools must not pre-empt a placement attempt.
+        // A normal block/item placement always takes priority over belt hoeing.
+        // CropBlock items are the exception: seeds aimed at untilled soil must
+        // still allow the belt hoe to be borrowed before the seed is planted.
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
@@ -428,9 +429,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        // A held BlockItem owns right-click while the player is attempting to
-        // place blocks. Do not predict placement and allow a belt tool to steal
-        // the click when the simulated placement context differs from vanilla.
+        // A held BlockItem owns right-click while the player is trying to place
+        // blocks. Do not predict placement with BlockPlaceContext here: its
+        // simulated result can differ from the actual vanilla placement path,
+        // allowing the belt selector to swap in a hoe/shovel during placement.
         return heldStack.getItem() instanceof BlockItem;
     }
 
