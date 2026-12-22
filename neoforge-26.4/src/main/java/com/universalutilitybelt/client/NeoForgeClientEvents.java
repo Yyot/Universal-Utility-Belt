@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG;
     private static boolean powerEnabled = true;
     private static final DependentDeferredRegister.MenuScreen SCREENS =
             DependentDeferredRegister.createMenuScreens("universalutilitybelt");
@@ -79,6 +79,7 @@ public final class NeoForgeClientEvents {
     public static boolean returnBorrowedToolKeyDown() { return RETURN_BORROWED_TOOL != null && RETURN_BORROWED_TOOL.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
     public static boolean openUpdaterKeyDown() { return OPEN_UPDATER != null && OPEN_UPDATER.consumeClick(); }
+    public static boolean openDebugKeyDown() { return OPEN_DEBUG != null && OPEN_DEBUG.consumeClick(); }
     public static void openUpdater() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(null)); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
@@ -164,6 +165,7 @@ public final class NeoForgeClientEvents {
         RETURN_BORROWED_TOOL = new KeyMapping("key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
         OPEN_UPDATER = new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, category);
+        OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
@@ -172,5 +174,6 @@ public final class NeoForgeClientEvents {
         event.register(RETURN_BORROWED_TOOL);
         event.register(OPEN_SETTINGS);
         event.register(OPEN_UPDATER);
+        event.register(OPEN_DEBUG);
     }
 }
