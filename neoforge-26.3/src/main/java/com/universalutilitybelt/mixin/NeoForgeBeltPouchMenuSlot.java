@@ -2,7 +2,6 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
-import com.universalutilitybelt.compat.AccessoryCompat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -21,7 +20,7 @@ final class NeoForgeBeltInventoryResolver {
     NeoForgeBeltInventory getInventory() {
         int tick = owner.tickCount;
         if (tick != resolvedTick) {
-            ItemStack equipped = AccessoryCompat.getEquippedBelt(owner);
+            ItemStack equipped = NeoForgeBeltMenu.findBeltStack(owner);
             if (equipped != resolvedStack) {
                 resolvedStack = equipped;
                 inventory = !equipped.isEmpty()
