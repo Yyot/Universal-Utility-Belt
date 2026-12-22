@@ -251,7 +251,7 @@ public final class NeoForgeRadialScreen extends Screen {
                 NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                 activeSlot = i;
                 activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
-                onClose();
+                beginClosing("radial_action");
                 return true;
             }
 
@@ -260,7 +260,7 @@ public final class NeoForgeRadialScreen extends Screen {
                 activeSlot = -1;
                 activeHotbarSlot = -1;
             }
-            onClose();
+            beginClosing("radial_action");
             return true;
         }
         return super.mouseClicked(event, doubleClick);

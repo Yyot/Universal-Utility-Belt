@@ -27,6 +27,9 @@ public final class NeoForgeRadialScreen extends Screen {
     private long lastNanos = -1L;
     private final long openedNanos = System.nanoTime();
     private double pointerX = -1, pointerY = -1;
+    private boolean closing;
+
+    private void beginClosing() { closing = true; }
 
     private static final Identifier WHEEL = texture("radial_wheel");
     private static final Identifier POUCH = texture("radial_pouch");
@@ -48,7 +51,7 @@ public final class NeoForgeRadialScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean keyReleased(KeyEvent event) {
         if (NeoForgeClientEvents.radialMenuMatches(event)) {
-            Minecraft.getInstance().gui.setScreen(null);
+            beginClosing();
             return true;
         }
         return super.keyReleased(event);
@@ -96,7 +99,7 @@ public final class NeoForgeRadialScreen extends Screen {
         int[] rank = new int[8];
         int count = 0;
         for (int i = 0; i < 8; i++) {
-            wanted[i] = !inventory.getItem(i).isEmpty() || i == dropSlot;
+            wanted[i] = !closing && (!inventory.getItem(i).isEmpty() || i == dropSlot);
             rank[i] = wanted[i] ? count++ : -1;
         }
         for (int i = 0; i < 8; i++) {
@@ -120,7 +123,7 @@ public final class NeoForgeRadialScreen extends Screen {
         }
         drawX[8] = centerX() - BOX / 2;
         drawY[8] = centerY() - BOX / 2;
-        clickable[8] = true;
+        clickable[8] = !closing && inventory.getContainerSize() > 8;
     }
 
     @Override public void mouseMoved(double mouseX, double mouseY) {
@@ -134,6 +137,14 @@ public final class NeoForgeRadialScreen extends Screen {
         ItemStack carried = client.player == null ? ItemStack.EMPTY
                 : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
         updateLayout(carried);
+        if (closing) {
+            boolean collapsed = true;
+            for (float value : progress) if (value > 0.001f) { collapsed = false; break; }
+            if (collapsed) {
+                client.gui.setScreen(null);
+                return;
+            }
+        }
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
         // Draw pouches first and the buckle last so they emerge from beneath the hub.
         for (int i = 0; i < 8; i++) {
@@ -153,6 +164,13 @@ public final class NeoForgeRadialScreen extends Screen {
         boolean buckleHovered = pointerX >= bx && pointerX < bx + BOX
                 && pointerY >= by && pointerY < by + BOX;
         draw(graphics, buckleHovered ? BUCKLE_HOVER : BUCKLE, bx, by, BOX);
+        if (inventory.getContainerSize() > 8) {
+            ItemStack buckleStack = inventory.getItem(8);
+            if (!buckleStack.isEmpty()) {
+                graphics.item(buckleStack, bx + 11, by + 13);
+                graphics.itemDecorations(font, buckleStack, bx + 11, by + 13);
+            }
+        }
 
         Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
         int titleWidth = font.width(header), titleY = centerY() - RADIUS - 42;
@@ -175,6 +193,7 @@ public final class NeoForgeRadialScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (closing) return true;
         int mx = (int)event.x(), my = (int)event.y();
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
@@ -188,14 +207,14 @@ public final class NeoForgeRadialScreen extends Screen {
                         NeoForgeClientNetwork.depositToBeltSlot(i);
                     else if (!inventory.getItem(i).isEmpty())
                         NeoForgeClientNetwork.swapBeltSlot(i);
-                    onClose();
+                    beginClosing();
                     return true;
                 }
                 if (i < 8 && event.button() == 3 && !inventory.getItem(i).isEmpty()) {
                     NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                     activeSlot = i;
                     activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
-                    onClose();
+                    beginClosing();
                     return true;
                 }
                 if (i < 8 && i == activeSlot) {
@@ -207,7 +226,7 @@ public final class NeoForgeRadialScreen extends Screen {
                     activeSlot = i;
                     activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 }
-                onClose();
+                beginClosing();
                 return true;
             }
         }
