@@ -53,6 +53,7 @@ public final class NeoForgeClientEvents {
 
     private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(com.universalutilitybelt.NeoForgeDepositResultPayload.TYPE, (payload, context) ->
+                NeoForgeRadialScreen.onDepositResult(payload.slot(), payload.success());
                 com.universalutilitybelt.NeoForgeBeltDebugLog.add(payload.success() ? com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS : com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING,
                         "Radial", "SERVER_DEPOSIT slot=" + (payload.slot() + 1)
                                 + " result=" + (payload.success() ? "accepted" : "rejected")));
