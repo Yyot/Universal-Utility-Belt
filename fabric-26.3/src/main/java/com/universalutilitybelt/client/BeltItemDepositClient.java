@@ -75,7 +75,7 @@ public final class BeltItemDepositClient {
                 // Let vanilla handle unrelated clicks, but stop belt swaps/deposits there; use
                 // the server-backed belt menu for belt transfers instead.
                 ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
-                    if (!event.button() == 0 && !event.button() == 1) return true;
+                    if (event.button() != 0 && event.button() != 1) return true;
                     Slot slot = slotAt(creative, event.x(), event.y());
                     if (slot == null) return true;
                     ItemStack carried = creative.getMenu().getCarried();
@@ -94,8 +94,8 @@ public final class BeltItemDepositClient {
             if (!(screen instanceof AbstractContainerScreen<?> container)) return;
 
             ScreenMouseEvents.allowMouseClick(screen).register((clickedScreen, event) -> {
-                boolean left = event.isLeftMouse();
-                boolean right = event.isRightMouse();
+                boolean left = event.button() == 0;
+                boolean right = event.button() == 1;
                 if (!left && !right) return true;
                 AbstractContainerMenu menu = container.getMenu();
                 ItemStack carried = menu.getCarried();
