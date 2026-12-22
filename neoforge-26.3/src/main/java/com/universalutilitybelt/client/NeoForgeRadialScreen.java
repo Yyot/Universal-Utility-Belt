@@ -97,6 +97,7 @@ public final class NeoForgeRadialScreen extends Screen {
     private void beginClosing() { closing = true; }
 
     private void updateLayout(ItemStack carried) {
+        inventory.refreshFromOwner();
         long now = System.nanoTime();
         float dt = lastNanos < 0 ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
@@ -202,6 +203,7 @@ public final class NeoForgeRadialScreen extends Screen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (closing) return true;
+        inventory.refreshFromOwner();
         int mx = (int)event.x(), my = (int)event.y();
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
