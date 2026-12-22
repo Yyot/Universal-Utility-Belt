@@ -23,6 +23,7 @@ public final class NeoForgeClientNetwork {
     public static void openBelt() { ClientPacketDistributor.sendToServer(new NeoForgeOpenBeltPayload()); }
     public static void depositHeld() { ClientPacketDistributor.sendToServer(new NeoForgeDepositHeldPayload()); }
     public static void depositCursorItem() { ClientPacketDistributor.sendToServer(new NeoForgeDepositCursorItemPayload()); }
+    public static void swapBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new com.universalutilitybelt.NeoForgeSwapBeltSlotPayload(slot)); }
     public static void depositToBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeDepositToBeltSlotPayload(slot)); }
     public static void selectBeltSlot(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSelectBeltSlotPayload(slot)); }
     public static void swapInventoryTool(int slot) { ClientPacketDistributor.sendToServer(new NeoForgeSwapInventoryToolPayload(slot)); }
