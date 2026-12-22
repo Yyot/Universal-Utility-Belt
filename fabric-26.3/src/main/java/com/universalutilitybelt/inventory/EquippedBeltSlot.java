@@ -12,7 +12,7 @@ public final class EquippedBeltSlot extends Slot implements BeltPouchMenuSlot {
     private final int beltIndex;
 
     public EquippedBeltSlot(BeltInventoryResolver resolver, int beltIndex, int x, int y) {
-        super(new SimpleContainer(UtilityBeltItem.SLOT_COUNT), beltIndex, x, y, Slot.Section.INVENTORY);
+        super(new SimpleContainer(UtilityBeltItem.SLOT_COUNT), beltIndex, x, y);
         this.resolver = resolver;
         this.beltIndex = beltIndex;
     }
