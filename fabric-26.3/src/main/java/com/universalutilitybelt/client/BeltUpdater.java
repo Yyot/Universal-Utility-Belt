@@ -93,45 +93,46 @@ public final class BeltUpdater {
     /** Selects the newest successful Actions run across every branch, then requires its exact artifact. */
     private static void loadLatestSuccessfulArtifact(String artifactName, String jarPrefix) throws Exception {
         JsonObject selectedRun = null;
-        for (int page = 1; page <= 20 && selectedRun == null; page++) {
+        JsonObject selectedArtifact = null;
+
+        // Select the newest successful run that actually contains this exact
+        // loader/version artifact. Other targets' successful runs are skipped.
+        for (int page = 1; page <= 20 && selectedArtifact == null; page++) {
             String runsUrl = "https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/workflows/build.yml/runs?status=completed&per_page=100&page=" + page;
             JsonArray runs = getJson(runsUrl).getAsJsonArray("workflow_runs");
             if (runs.size() == 0) break;
+
             java.util.List<JsonObject> ordered = new java.util.ArrayList<>();
             for (JsonElement element : runs) ordered.add(element.getAsJsonObject());
             ordered.sort(java.util.Comparator.comparing(
                     (JsonObject run) -> run.get("created_at").getAsString()).reversed());
+
             for (JsonObject run : ordered) {
-                if ("completed".equals(run.get("status").getAsString())
-                        && "success".equals(run.get("conclusion").getAsString())) {
-                    selectedRun = run;
-                    break;
+                if (!"completed".equals(run.get("status").getAsString())
+                        || !"success".equals(run.get("conclusion").getAsString())) continue;
+
+                long runId = run.get("id").getAsLong();
+                JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"
+                        + runId + "/artifacts?per_page=100").getAsJsonArray("artifacts");
+                for (JsonElement element : artifacts) {
+                    JsonObject artifact = element.getAsJsonObject();
+                    if (artifactName.equals(artifact.get("name").getAsString())
+                            && !artifact.get("expired").getAsBoolean()) {
+                        selectedRun = run;
+                        selectedArtifact = artifact;
+                        break;
+                    }
                 }
+                if (selectedArtifact != null) break;
             }
         }
-        if (selectedRun == null)
-            throw new IOException("No successful completed build was found in the latest 2,000 Actions runs.");
 
-        long runId = selectedRun.get("id").getAsLong();
+        if (selectedRun == null || selectedArtifact == null)
+            throw new IOException("No unexpired " + artifactName
+                    + " artifact was found in the latest 2,000 completed successful Actions runs.");
+
         String branch = selectedRun.has("head_branch") ? selectedRun.get("head_branch").getAsString() : "unknown";
         String runLabel = "#" + selectedRun.get("run_number").getAsString() + " (" + branch + ")";
-        JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"
-                + runId + "/artifacts?per_page=100").getAsJsonArray("artifacts");
-        JsonObject selectedArtifact = null;
-        for (JsonElement element : artifacts) {
-            JsonObject artifact = element.getAsJsonObject();
-            if (artifactName.equals(artifact.get("name").getAsString())) {
-                selectedArtifact = artifact;
-                break;
-            }
-        }
-        if (selectedArtifact == null)
-            throw new IOException("Newest successful build " + runLabel
-                    + " does not contain required artifact " + artifactName + ". No older build was substituted.");
-        if (selectedArtifact.get("expired").getAsBoolean())
-            throw new IOException("Required artifact " + artifactName + " from newest successful build "
-                    + runLabel + " has expired. No older build was substituted.");
-
         byte[] archiveBytes = getBytes(selectedArtifact.get("archive_download_url").getAsString());
         byte[] jarBytes = null;
         String jarName = null;
@@ -173,7 +174,7 @@ public final class BeltUpdater {
         availableVersion = runLabel;
     }
 
-    public static void checkForUpdates() {
+public static void checkForUpdates() {
         if (checking || downloading) return;
         checking = true;
         updateReady = false;
