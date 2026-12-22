@@ -10,7 +10,7 @@ final class NeoForgeEquippedBeltSlot extends Slot implements NeoForgeBeltPouchMe
     private final NeoForgeBeltInventoryResolver resolver;
     private final int beltIndex;
     NeoForgeEquippedBeltSlot(NeoForgeBeltInventoryResolver resolver,int beltIndex,int x,int y) {
-        super(new SimpleContainer(9),beltIndex,x,y,Slot.Section.INVENTORY);
+        super(new SimpleContainer(9),beltIndex,x,y);
         this.resolver=resolver; this.beltIndex=beltIndex;
     }
     @Override public int universalutilitybelt$getBeltIndex(){return beltIndex;}
