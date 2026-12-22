@@ -28,6 +28,8 @@ public final class NeoForgeRadialScreen extends Screen {
     private final long openedNanos = System.nanoTime();
     private double pointerX = -1, pointerY = -1;
     private boolean closing;
+    private boolean pendingDeposit;
+    private int pendingDepositSlot = -1;
 
     private static final Identifier WHEEL = texture("radial_wheel");
     private static final Identifier POUCH = texture("radial_pouch");
@@ -92,6 +94,25 @@ public final class NeoForgeRadialScreen extends Screen {
         for (int i = 0; i < inventory.getContainerSize(); i++)
             if (canDepositIntoSlot(i, carried)) return true;
         return false;
+    }
+
+    public static void onDepositResult(int slot, boolean success) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.gui.screen() instanceof NeoForgeRadialScreen screen)
+            screen.handleDepositResult(slot, success);
+    }
+
+    private void handleDepositResult(int slot, boolean success) {
+        if (!pendingDeposit || pendingDepositSlot != slot) return;
+        pendingDeposit = false;
+        pendingDepositSlot = -1;
+        inventory.refreshFromOwner();
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                success ? com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS
+                        : com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING,
+                "Radial", "SERVER_DEPOSIT_RESULT pouch=" + (slot + 1)
+                        + " result=" + (success ? "accepted" : "rejected"));
+        if (success) beginClosing();
     }
 
     private void beginClosing() { closing = true; }
@@ -214,8 +235,15 @@ public final class NeoForgeRadialScreen extends Screen {
             boolean empty = i < inventory.getContainerSize() && inventory.getItem(i).isEmpty();
             if (event.button() == 1) {
                 if (empty && canDepositIntoSlot(i, carried)) {
-                    NeoForgeClientNetwork.depositToBeltSlot(i);
-                    beginClosing();
+                    if (!pendingDeposit) {
+                        pendingDeposit = true;
+                        pendingDepositSlot = i;
+                        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Radial",
+                                "ACTION=deposit request pouch=" + (i + 1) + " item=" + carried.getHoverName().getString()
+                                        + " selectedHotbar=" + client.player.getInventory().getSelectedSlot());
+                        NeoForgeClientNetwork.depositToBeltSlot(i);
+                    }
                     return true;
                 }
                 if (i < 8 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
