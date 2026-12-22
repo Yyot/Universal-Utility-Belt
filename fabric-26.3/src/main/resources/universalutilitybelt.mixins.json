@@ -6,10 +6,16 @@
   "mixins": [
     "ItemEntityMixin",
     "AbstractContainerMenuAddSlotInvoker",
+    "AbstractContainerMenuCreativeBeltClickMixin",
+    "BorrowedToolBeltClickGuardMixin",
+    "CraftingResultSlotBeltUpgradeMixin",
     "InventoryMenuBeltSlotsMixin"
   ],
   "client": [
     "MouseHandlerPickBlockMixin",
+    "CreativeModeInventoryScreenBeltClickMixin",
+    "GuiGraphicsExtractorScreenTraceMixin",
+    "InventoryScreenVisualDebugMixin",
     "AbstractContainerScreenAccessor",
     "SlotPositionAccessor",
     "AbstractRecipeBookScreenAccessor",

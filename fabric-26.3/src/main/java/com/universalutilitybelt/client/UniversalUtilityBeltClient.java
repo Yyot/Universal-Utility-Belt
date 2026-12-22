@@ -77,7 +77,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG, TOGGLE_DEBUG_HUD;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG, VISUAL_DEBUG, TOGGLE_DEBUG_HUD;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -154,6 +154,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         MenuScreens.register(UniversalUtilityBelt.BELT_MENU, BeltScreen::new);
         BeltClientConfig.load();
+        BeltItemDepositClient.register();
         enabled = BeltClientConfig.beltEnabled();
         // Add a compact belt-access icon inside the vanilla inventory panel,
         // mirrored toward the right side to balance the recipe-book control.
@@ -208,6 +209,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
         OPEN_UPDATER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, CATEGORY));
         OPEN_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
+        VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
         TOGGLE_DEBUG_HUD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_debug_hud", InputConstants.KEY_S, CATEGORY));
 
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
@@ -218,6 +220,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotResultPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
+                    BeltItemDepositClient.recordServerDepositResult(payload.slotIndex(), payload.movedCount());
                     if (context.client().gui.screen() instanceof RadialMenuScreen radial)
                         radial.onDepositResult(payload.containerId(), payload.slotIndex(), payload.movedCount());
                     BeltDebugLog.add(payload.movedCount() > 0 ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.WARNING,
@@ -261,6 +264,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             while (RETURN_BORROWED_TOOL.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
             while (OPEN_UPDATER.consumeClick()) client.gui.setScreen(new BeltUpdaterScreen(client.gui.screen()));
+            while (VISUAL_DEBUG.consumeClick()) {
+                boolean enabledVisualTrace = !BeltClientConfig.visualScreenTracking();
+                BeltClientConfig.setVisualScreenTracking(enabledVisualTrace);
+                ScreenVisualDebugTracker.reset();
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                        enabledVisualTrace ? "Visual screen tracing enabled." : "Visual screen tracing disabled.");
+            }
             while (TOGGLE_DEBUG_HUD.consumeClick()) BeltDebugHud.toggle();
             while (OPEN_DEBUG.consumeClick()) {
                 if (client.gui.screen() instanceof com.universalutilitybelt.client.screen.BeltDebugScreen debug)

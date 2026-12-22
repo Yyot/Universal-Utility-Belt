@@ -388,6 +388,40 @@ public class UniversalUtilityBelt implements ModInitializer {
         // can be returned through this action.
     }
 
+    /**
+     * Rebind outstanding loans when an upgrade recipe replaces a belt stack.
+     * The upgraded stack carries the old belt's identity and pouch component.
+     */
+    public static void onBeltUpgradeCrafted(ServerPlayer player, ItemStack oldBelt, ItemStack upgradedBelt) {
+        if (player == null || oldBelt == null || oldBelt.isEmpty()
+                || upgradedBelt == null || upgradedBelt.isEmpty()
+                || !(upgradedBelt.getItem() instanceof UtilityBeltItem)) return;
+        boolean changed = false;
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null) {
+            for (Map.Entry<Integer, ActiveBeltSelection> entry : new java.util.ArrayList<>(active.entrySet())) {
+                ActiveBeltSelection selection = entry.getValue();
+                if (!beltIdentity(selection.beltStack()).equals(beltIdentity(oldBelt))) continue;
+                active.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt.copy(), selection.beltSlot(),
+                        selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
+                        selection.automaticToolSelection(), selection.trackingId()));
+                changed = true;
+            }
+        }
+        Map<String, ActiveBeltSelection> pending = PENDING_BORROWED_RETURNS.get(player.getUUID());
+        if (pending != null) {
+            for (Map.Entry<String, ActiveBeltSelection> entry : new java.util.ArrayList<>(pending.entrySet())) {
+                ActiveBeltSelection selection = entry.getValue();
+                if (!beltIdentity(selection.beltStack()).equals(beltIdentity(oldBelt))) continue;
+                pending.put(entry.getKey(), new ActiveBeltSelection(upgradedBelt.copy(), selection.beltSlot(),
+                        selection.hotbarSlot(), selection.borrowedItem(), selection.previousStack(),
+                        selection.automaticToolSelection(), selection.trackingId()));
+                changed = true;
+            }
+        }
+        if (changed) saveSelections(player);
+    }
+
     private static final String BELT_IDENTITY_KEY = "universalutilitybelt_belt_id";
 
     /** A persistent identity survives ItemStack wrapper replacement during transfers. */
@@ -452,6 +486,65 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (stack.isEmpty()) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+    }
+
+    /** Public transfer guard shared by menu and screen click paths. */
+    public static boolean isBorrowedToolStack(ItemStack stack) {
+        return isBorrowedStack(stack);
+    }
+
+    /** True only while the server still owns an active record for this exact loan. */
+    public static boolean hasActiveBorrowedLoan(ServerPlayer player, ItemStack stack) {
+        return player != null && stack != null && !stack.isEmpty()
+                && findActiveSelection(player, stack) != null;
+    }
+
+    /** Remove stale metadata only when neither active nor pending state owns its tracking ID. */
+    public static boolean clearOrphanedBorrowedTracking(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty() || !isBorrowedStack(stack)) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+        if (trackingId.isEmpty()) return false;
+        if (findActiveSelection(player, stack) != null
+                || PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).containsKey(trackingId)) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(BORROWED_TRACKING_KEY));
+        LOGGER.warn("[Belt/ReturnDiag] RECOVERED orphaned borrowed marker trackingId={} item={}", trackingId, stack.getItem());
+        return true;
+    }
+
+    /** Server-authoritative return request; never redirects a loan to another belt. */
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        return tryReturnBorrowedTool(player, targetBelt, borrowedStack, "unspecified");
+    }
+
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt,
+                                                 ItemStack borrowedStack, String returnPath) {
+        if (player == null || targetBelt == null || targetBelt.isEmpty()
+                || !(targetBelt.getItem() instanceof UtilityBeltItem)
+                || borrowedStack == null || borrowedStack.isEmpty()) return false;
+        ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
+        String targetIdentity = beltIdentity(targetBelt);
+        if (active == null || targetIdentity.isEmpty()
+                || !targetIdentity.equals(beltIdentity(active.beltStack()))
+                || findCarriedBelt(player, targetIdentity) == null
+                || !hasAccessibleTrackedStack(player, active.trackingId())) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=loan_or_original_belt_not_resolvable trackingPresent={} targetUuid={}",
+                    returnPath, isBorrowedStack(borrowedStack), shortDiagnosticId(targetIdentity));
+            return false;
+        }
+        deactivateBeltItem(player, active);
+        LOGGER.info("[Belt/ReturnDiag] SUCCESS path={} trackingId={} beltUuid={}",
+                returnPath, shortDiagnosticId(active.trackingId()), shortDiagnosticId(targetIdentity));
+        return true;
+    }
+
+    public static String describeBeltIdentityForDiagnostics(ItemStack belt) {
+        return shortDiagnosticId(beltIdentity(belt));
+    }
+
+    private static String shortDiagnosticId(String value) {
+        if (value == null || value.isEmpty()) return "missing";
+        return value.length() <= 8 ? value : value.substring(0, 8);
     }
 
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
@@ -1044,6 +1137,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositToBeltSlotPayload.TYPE, DepositToBeltSlotPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, com.universalutilitybelt.network.DepositOntoBeltPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, com.universalutilitybelt.network.WithdrawFromBeltPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, com.universalutilitybelt.network.StoreFromSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, com.universalutilitybelt.network.SwapBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SelectBeltSlotPayload.TYPE, SelectBeltSlotPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapInventoryToolPayload.TYPE, SwapInventoryToolPayload.CODEC);
@@ -1069,6 +1165,27 @@ public class UniversalUtilityBelt implements ModInitializer {
                     int moved = depositToBeltSlot(context.player(), payload.slot());
                     ServerPlayNetworking.send(context.player(), new StoreFromSlotResultPayload(
                             context.player().containerMenu.containerId, payload.slot(), moved));
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.DepositOntoBeltPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltDeposit.handle(
+                            context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack());
+                    ServerPlayNetworking.send(context.player(), new StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.WithdrawFromBeltPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltWithdraw.handle(
+                            context.player(), payload.containerId(), payload.slotIndex());
+                    ServerPlayNetworking.send(context.player(), new StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
+                }));
+        ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.StoreFromSlotPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> {
+                    int moved = com.universalutilitybelt.inventory.BeltDeposit.handleFromSlot(
+                            context.player(), payload.containerId(), payload.slotIndex(), payload.takeWholeStack());
+                    ServerPlayNetworking.send(context.player(), new StoreFromSlotResultPayload(
+                            payload.containerId(), payload.slotIndex(), moved));
                 }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.SwapBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> swapWithBeltSlot(context.player(), payload.slot())));

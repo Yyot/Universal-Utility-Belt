@@ -16,6 +16,7 @@ public final class BeltClientConfig {
     private static boolean spyglass = true;
     private static boolean dirtRightClickShovel = false;
     private static boolean protectGrowingCrops = false;
+    private static boolean visualScreenTracking = false;
     private static boolean permanentToolSlotEnabled = false;
     private static int permanentToolSlot = 8;
     private static int spyglassDelayTicks = 8;
@@ -36,6 +37,8 @@ public final class BeltClientConfig {
     public static boolean spyglass() { return spyglass; }
     public static boolean dirtRightClickShovel() { return dirtRightClickShovel; }
     public static boolean protectGrowingCrops() { return protectGrowingCrops; }
+    public static boolean visualScreenTracking() { return visualScreenTracking; }
+    public static void setVisualScreenTracking(boolean enabled) { visualScreenTracking = enabled; save(); }
     public static int spyglassDelayTicks() { return spyglassDelayTicks; }
     public static boolean permanentToolSlotEnabled() { return permanentToolSlotEnabled; }
     public static int permanentToolSlot() { return permanentToolSlot; }
@@ -57,6 +60,7 @@ public final class BeltClientConfig {
         spyglass = true;
         dirtRightClickShovel = false;
         protectGrowingCrops = false;
+        visualScreenTracking = false;
         permanentToolSlotEnabled = false;
         permanentToolSlot = 8;
         spyglassDelayTicks = 8;
@@ -69,6 +73,7 @@ public final class BeltClientConfig {
             spyglass = Boolean.parseBoolean(p.getProperty("spyglass", "true"));
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
             protectGrowingCrops = Boolean.parseBoolean(p.getProperty("protectGrowingCrops", "false"));
+            visualScreenTracking = Boolean.parseBoolean(p.getProperty("visualScreenTracking", "false"));
             permanentToolSlotEnabled = Boolean.parseBoolean(p.getProperty("permanentToolSlotEnabled", "false"));
             try { permanentToolSlot = Math.max(0, Math.min(8, Integer.parseInt(p.getProperty("permanentToolSlot", "8")))); }
             catch (NumberFormatException ignored) { permanentToolSlot = 8; }
@@ -86,6 +91,7 @@ public final class BeltClientConfig {
         p.setProperty("spyglass", Boolean.toString(spyglass));
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
         p.setProperty("protectGrowingCrops", Boolean.toString(protectGrowingCrops));
+        p.setProperty("visualScreenTracking", Boolean.toString(visualScreenTracking));
         p.setProperty("permanentToolSlotEnabled", Boolean.toString(permanentToolSlotEnabled));
         p.setProperty("permanentToolSlot", Integer.toString(permanentToolSlot));
         p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
