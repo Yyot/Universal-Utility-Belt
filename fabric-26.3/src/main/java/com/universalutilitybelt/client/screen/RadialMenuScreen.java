@@ -110,9 +110,12 @@ public class RadialMenuScreen extends Screen {
     }
 
     private boolean canDeposit(ItemStack carried) {
-        for (int i = 0; i < inventory.getContainerSize(); i++)
+        for (int i = 0; i < Math.min(8, inventory.getContainerSize()); i++)
             if (inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) return true;
-        return false;
+        boolean outerFull = inventory.getContainerSize() >= 8;
+        for (int i = 0; i < 8 && outerFull; i++) outerFull = !inventory.getItem(i).isEmpty();
+        return outerFull && inventory.getContainerSize() > 8
+                && inventory.getItem(8).isEmpty() && canDepositIntoSlot(8, carried);
     }
 
     private void beginClosing() { closing = true; }
