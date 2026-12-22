@@ -104,6 +104,8 @@ public final class NeoForgeNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC);
+        registrar.playToClient(NeoForgeDepositResultPayload.TYPE, NeoForgeDepositResultPayload.CODEC);
+        registrar.playToClient(NeoForgeDepositResultPayload.TYPE, NeoForgeDepositResultPayload.CODEC);
         registrar.playToServer(NeoForgeDepositCursorItemPayload.TYPE, NeoForgeDepositCursorItemPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player) depositCursorItem(player); });
         registrar.playToClient(NeoForgeRecoverCachedForPickResultPayload.TYPE, NeoForgeRecoverCachedForPickResultPayload.CODEC);
@@ -115,10 +117,17 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.depositHeld(player);
                 });
-        registrar.playToServer(NeoForgeDepositToBeltSlotPayload.TYPE, NeoForgeDepositToBeltSlotPayload.CODEC,
+        registrar.playToServer(NeoForgeSwapBeltSlotPayload.TYPE, NeoForgeSwapBeltSlotPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player)
-                        NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
+                        NeoForgeBorrowedToolManager.swapBeltSlot(player, payload.slot());
+                });
+        registrar.playToServer(NeoForgeDepositToBeltSlotPayload.TYPE, NeoForgeDepositToBeltSlotPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        boolean success = NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
+                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(payload.slot(), success));
+                    }
                 });
         registrar.playToServer(NeoForgeSelectBeltSlotPayload.TYPE, NeoForgeSelectBeltSlotPayload.CODEC,
                 (payload, context) -> {

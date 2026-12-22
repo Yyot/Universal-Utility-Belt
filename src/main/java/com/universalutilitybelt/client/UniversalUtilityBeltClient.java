@@ -77,7 +77,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG, TOGGLE_DEBUG_HUD;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -177,6 +177,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
         DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
         VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
+        TOGGLE_DEBUG_HUD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_debug_hud", InputConstants.KEY_S, CATEGORY));
 
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
@@ -247,6 +248,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 BeltDebugLog.add(tracking ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.INFO,
                         "ScreenTrace", tracking ? "Visual inventory screen tracking enabled." : "Visual inventory screen tracking disabled.");
             }
+            while (TOGGLE_DEBUG_HUD.consumeClick()) BeltDebugHud.toggle();
             while (DEBUG_WINDOW.consumeClick()) {
                 if (client.gui.screen() instanceof BeltDebugScreen debug) {
                     client.gui.setScreen(debug.parent());
@@ -323,8 +325,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        // A held BlockItem owns right-click priority, including crop/seed items.
-        // Automatic belt tools must not pre-empt a placement attempt.
+        // A normal block/item placement always takes priority over belt hoeing.
+        // CropBlock items are the exception: seeds aimed at untilled soil must
+        // still allow the belt hoe to be borrowed before the seed is planted.
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
@@ -426,9 +429,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
                                                            net.minecraft.world.level.Level level,
                                                            BlockHitResult hit, ItemStack heldStack) {
-        // A held BlockItem owns right-click while the player is attempting to
-        // place blocks. Do not predict placement and allow a belt tool to steal
-        // the click when the simulated placement context differs from vanilla.
+        // A held BlockItem owns right-click while the player is trying to place
+        // blocks. Do not predict placement with BlockPlaceContext here: its
+        // simulated result can differ from the actual vanilla placement path,
+        // allowing the belt selector to swap in a hoe/shovel during placement.
         return heldStack.getItem() instanceof BlockItem;
     }
 

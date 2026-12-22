@@ -19,8 +19,9 @@ public class BeltInventory extends SimpleContainer {
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "denied"));
     private ItemStack owner;
     private Runnable updateCallback;
+    private int slotCount;
 
-    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; }
+    public BeltInventory() { super(UtilityBeltItem.SLOT_COUNT); this.owner = ItemStack.EMPTY; this.updateCallback = () -> {}; this.slotCount = UtilityBeltItem.SLOT_COUNT; }
 
     public BeltInventory(ItemStack owner) { this(owner, () -> {}); }
 
@@ -28,8 +29,25 @@ public class BeltInventory extends SimpleContainer {
         this();
         this.owner = Objects.requireNonNull(owner);
         this.updateCallback = Objects.requireNonNull(updateCallback);
+        this.slotCount = UtilityBeltItem.getSlotCount(owner);
         ItemContainerContents contents = owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         contents.copyInto(this.getItems());
+    }
+
+    @Override public int getContainerSize() { return slotCount; }
+
+    public ItemStack getOwnerStack() { return owner; }
+
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        if (owner != null && !owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof UtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(UtilityBeltItem.LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
     }
 
     public ItemContainerContents toComponentContents() { return ItemContainerContents.fromItems(this.getItems()); }
@@ -42,6 +60,10 @@ public class BeltInventory extends SimpleContainer {
             TrinketInventory equipped = attachment.getInventory("legs/belt");
             if (equipped != null && equipped.getContainerSize() > 0 && equipped.getItem(0) == owner) return true;
         }
+        // The player may pick the belt up while its menu is open. Keep the menu
+        // attached to that exact stack while it is carried instead of closing
+        // the menu and letting vanilla restore the belt to its former slot.
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (inventory.getItem(i) == owner) return true;
@@ -70,6 +92,7 @@ public class BeltInventory extends SimpleContainer {
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof UtilityBeltItem) return false;
         if (stack.is(DENIED)) return false;
@@ -115,6 +138,18 @@ public class BeltInventory extends SimpleContainer {
                 || stack.is(net.minecraft.world.item.Items.CARROT_ON_A_STICK)
                 || stack.is(net.minecraft.world.item.Items.WARPED_FUNGUS_ON_A_STICK)
                 || UniversalUtilityBelt.isBucketStack(stack);
+    }
+
+    /** True when the belt can accept at least part of the supplied stack. */
+    public boolean canAccept(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !canPlaceItem(0, stack)) return false;
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack existing = getItem(i);
+            if (existing.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(existing, stack)
+                    && existing.getCount() < Math.min(getMaxStackSize(), existing.getMaxStackSize())) return true;
+        }
+        return false;
     }
 
     @Override public int getMaxStackSize() { return 64; }

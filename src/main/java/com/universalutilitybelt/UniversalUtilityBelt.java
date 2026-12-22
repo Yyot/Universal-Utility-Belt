@@ -273,6 +273,13 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
             if (trackingId.equals(candidate.trackingId())) return candidate;
         }
+        // Unequipping or moving the issuing belt can transition a loan into the
+        // pending map while its borrowed stack remains accessible. A manual
+        // return must resolve that same loan instead of treating its tracking
+        // marker as an orphan and allowing a normal inventory swap.
+        for (ActiveBeltSelection candidate : PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
         return null;
     }
 
@@ -601,18 +608,107 @@ public class UniversalUtilityBelt implements ModInitializer {
      * location are all checked again on the server before restoring the loan.
      */
     public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        return tryReturnBorrowedTool(player, targetBelt, borrowedStack, "unspecified");
+    }
+
+    /** Same authoritative validation with the originating click path attached to diagnostics. */
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack, String returnPath) {
         if (player == null || targetBelt == null || targetBelt.isEmpty()
                 || !(targetBelt.getItem() instanceof UtilityBeltItem)
-                || borrowedStack == null || borrowedStack.isEmpty()) return false;
+                || borrowedStack == null || borrowedStack.isEmpty()) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=invalid_arguments", returnPath);
+            return false;
+        }
+
+        CustomData borrowedData = borrowedStack.get(DataComponents.CUSTOM_DATA);
+        String trackingId = borrowedData == null ? "" :
+                borrowedData.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
         ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
+        boolean activeLoan = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()
+                .stream().anyMatch(entry -> entry.trackingId().equals(trackingId));
+        boolean pendingLoan = PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()
+                .stream().anyMatch(entry -> entry.trackingId().equals(trackingId));
         String targetIdentity = beltIdentity(targetBelt);
-        if (active == null || targetIdentity.isEmpty()
-                || !targetIdentity.equals(beltIdentity(active.beltStack()))
-                || findCarriedBelt(player, targetIdentity) == null
-                || !hasAccessibleTrackedStack(player, active.trackingId())) return false;
+        String originalIdentity = active == null ? "" : beltIdentity(active.beltStack());
+        boolean hasTracking = !trackingId.isEmpty();
+        boolean loanFound = active != null;
+        boolean targetHasIdentity = !targetIdentity.isEmpty();
+        boolean identityMatches = loanFound && targetHasIdentity && targetIdentity.equals(originalIdentity);
+        String beltLocations = describeBeltIdentityLocations(player, targetIdentity);
+        boolean beltCarried = findCarriedBelt(player, targetIdentity) != null;
+        String trackedLocations = describeTrackedStackLocations(player, trackingId);
+        boolean trackedAccessible = hasTracking && hasAccessibleTrackedStack(player, trackingId);
+
+        LOGGER.info("[Belt/ReturnDiag] CHECK path={} trackingId={} active={} pending={} targetUuid={} originalUuid={} " +
+                        "loanFound={} targetHasUuid={} uuidMatches={} beltCarried={} trackedAccessible={} beltLocations=[{}] trackedLocations=[{}]",
+                returnPath, shortDiagnosticId(trackingId), activeLoan, pendingLoan, shortDiagnosticId(targetIdentity),
+                shortDiagnosticId(originalIdentity), loanFound, targetHasIdentity, identityMatches,
+                beltCarried, trackedAccessible, beltLocations, trackedLocations);
+
+        if (!loanFound) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=no_active_or_pending_loan trackingId={}", returnPath, shortDiagnosticId(trackingId));
+            return false;
+        }
+        if (!targetHasIdentity) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=clicked_belt_missing_uuid", returnPath);
+            return false;
+        }
+        if (!identityMatches) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=belt_uuid_mismatch targetUuid={} originalUuid={}", returnPath,
+                    shortDiagnosticId(targetIdentity), shortDiagnosticId(originalIdentity));
+            return false;
+        }
+        if (!beltCarried) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=original_belt_not_uniquely_found locations=[{}]", returnPath, beltLocations);
+            return false;
+        }
+        if (!trackedAccessible) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=borrowed_tracking_id_not_accessible trackingId={} locations=[{}]", returnPath,
+                    shortDiagnosticId(trackingId), trackedLocations);
+            return false;
+        }
 
         deactivateBeltItem(player, active);
+        LOGGER.info("[Belt/ReturnDiag] SUCCESS path={} trackingId={} beltUuid={}", returnPath,
+                shortDiagnosticId(trackingId), shortDiagnosticId(targetIdentity));
         return true;
+    }
+
+    /** Short belt UUID for correlated client/server return diagnostics. */
+    public static String describeBeltIdentityForDiagnostics(ItemStack belt) {
+        return shortDiagnosticId(beltIdentity(belt));
+    }
+
+    private static String shortDiagnosticId(String value) {
+        if (value == null || value.isEmpty()) return "<missing>";
+        return value.length() <= 8 ? value : value.substring(0, 8);
+    }
+
+    private static String describeBeltIdentityLocations(ServerPlayer player, String identity) {
+        if (identity == null || identity.isEmpty()) return "none:missing-uuid";
+        List<String> locations = new java.util.ArrayList<>();
+        ItemStack cursor = player.containerMenu == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
+        if (beltIdentity(cursor).equals(identity)) locations.add("cursor");
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (beltIdentity(equipped).equals(identity)) locations.add("equipped");
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (beltIdentity(inventory.getItem(slot)).equals(identity)) locations.add("inventory:" + slot);
+        }
+        return locations.isEmpty() ? "none" : String.join(",", locations);
+    }
+
+    private static String describeTrackedStackLocations(ServerPlayer player, String trackingId) {
+        if (trackingId == null || trackingId.isEmpty()) return "none:missing-tracking-id";
+        List<String> locations = new java.util.ArrayList<>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (hasTrackingId(inventory.getItem(slot), trackingId)) locations.add("inventory:" + slot);
+        }
+        if (player.containerMenu != null && hasTrackingId(player.containerMenu.getCarried(), trackingId)) {
+            locations.add("cursor");
+        }
+        return locations.isEmpty() ? "none" : String.join(",", locations);
     }
 
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {

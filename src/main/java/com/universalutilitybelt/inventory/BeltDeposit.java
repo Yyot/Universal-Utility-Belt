@@ -117,11 +117,22 @@ public final class BeltDeposit {
     /** Server side of DepositOntoBeltPayload. */
     public static int handle(ServerPlayer player, int containerId, int slotIndex, boolean takeWholeStack) {
         AbstractContainerMenu menu = player.containerMenu;
-        if (menu.containerId != containerId || !menu.stillValid(player)) return 0;
-        if (slotIndex < 0 || slotIndex >= menu.slots.size()) return 0;
+        if (menu.containerId != containerId || !menu.stillValid(player)) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=menu_invalid requestedContainer={} actualContainer={} stillValid={}",
+                    containerId, menu.containerId, menu.stillValid(player));
+            return 0;
+        }
+        if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=slot_index_out_of_range slot={} slotCount={}",
+                    slotIndex, menu.slots.size());
+            return 0;
+        }
         Slot slot = menu.slots.get(slotIndex);
         ItemStack carried = menu.getCarried();
-        if (carried.isEmpty()) return 0;
+        if (carried.isEmpty()) {
+            UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=empty_cursor slot={}", slotIndex);
+            return 0;
+        }
 
         // Returning a tracked loan does not remove or take the clicked belt
         // from its slot. Handle this before mayPickup: accessory/equipment
@@ -130,9 +141,30 @@ public final class BeltDeposit {
         // active loan ID, and that the borrowed stack is still accessible.
         if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
             ItemStack target = slot.getItem();
-            if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) return 0;
-            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried)) return 1;
-            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, carried)) return 0;
+            if (target.isEmpty() || !(target.getItem() instanceof UtilityBeltItem)) {
+                UniversalUtilityBelt.LOGGER.warn("[Belt/ReturnDiag] deposit_reject reason=target_not_belt slot={} targetItem={} cursorItem={}",
+                        slotIndex, target.isEmpty() ? "empty" : target.getItem(), carried.getItem());
+                menu.broadcastChanges();
+                return 0;
+            }
+            String path = "deposit_payload slot=" + slotIndex + " slotClass=" + slot.getClass().getName();
+            UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] deposit_attempt slot={} slotClass={} targetItem={} targetUuid={} cursorItem={} trackingPresent={}",
+                    slotIndex, slot.getClass().getName(), target.getItem(),
+                    UniversalUtilityBelt.describeBeltIdentityForDiagnostics(target), carried.getItem(),
+                    UniversalUtilityBelt.isBorrowedToolStack(carried));
+            boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(player, target, carried, path);
+            UniversalUtilityBelt.LOGGER.info("[Belt/ReturnDiag] deposit_path result={} slot={} targetUuid={} cursorTrackingPresent={}",
+                    returned ? "SUCCESS" : "REJECTED", slotIndex,
+                    target.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA),
+                    UniversalUtilityBelt.isBorrowedToolStack(carried));
+            if (returned) return 1;
+
+            // If no active or pending record owns this marker, it is stale.
+            // Clear it and continue through the normal deposit transaction.
+            if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, carried)) {
+                menu.broadcastChanges();
+                return 0;
+            }
         }
 
         if (!slot.mayPickup(player)) return 0;
@@ -175,7 +207,7 @@ public final class BeltDeposit {
         ItemStack source = slot.getItem();
         if (source.isEmpty()) return 0;
         if (UniversalUtilityBelt.isBorrowedToolStack(source)) {
-            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source)) return 1;
+            if (UniversalUtilityBelt.tryReturnBorrowedTool(player, beltOnCursor, source, "store_from_slot")) return 1;
             if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(player, source)) return 0;
         }
         int moved;

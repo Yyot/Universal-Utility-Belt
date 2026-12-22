@@ -113,20 +113,20 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         }
 
         int logY = top + 190;
-        line(g, "LIVE BELT EVENT LOG • " + NeoForgeBeltDebugLog.snapshot().size() + " entries",
+        line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().size() + " entries",
                 x, logY, max, 0xFFFFC46B);
-        List<NeoForgeBeltDebugLog.Entry> entries = NeoForgeBeltDebugLog.snapshot();
+        List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
         int visible = Math.max(1, (top + panelH - 22 - (logY + 17)) / 13);
         int start = Math.max(0, entries.size() - visible);
         for (int i = entries.size() - 1, row = 0; i >= start; i--, row++) {
-            NeoForgeBeltDebugLog.Entry entry = entries.get(i);
+            com.universalutilitybelt.NeoForgeBeltDebugLog.Entry entry = entries.get(i);
             int color = switch (entry.level()) {
                 case ERROR -> 0xFFFF7777;
                 case WARNING -> 0xFFFFD45E;
                 case SUCCESS -> 0xFF8DFF9B;
                 case INFO -> 0xFFE6E6E6;
             };
-            line(g, NeoForgeBeltDebugLog.format(entry), x, logY + 16 + row * 13, max, color);
+            line(g, com.universalutilitybelt.NeoForgeBeltDebugLog.format(entry), x, logY + 16 + row * 13, max, color);
         }
         if (entries.isEmpty())
             line(g, "No diagnostics yet. Borrow or return a tool, or check for an update.",
@@ -134,10 +134,10 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     private void copyLogs() {
-        String text = NeoForgeBeltDebugLog.snapshot().stream()
-                .map(NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
+        String text = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().stream()
+                .map(com.universalutilitybelt.NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
         Minecraft.getInstance().keyboardHandler.setClipboard(text.isBlank() ? "No Universal Utility Belt diagnostics yet." : text);
-        NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
     }
 
     private void copyServerLog() {
@@ -145,9 +145,9 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         try {
             if (!Files.isRegularFile(latest)) throw new IllegalStateException("logs/latest.log was not found.");
             Minecraft.getInstance().keyboardHandler.setClipboard(Files.readString(latest));
-            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied latest.log to clipboard.");
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied latest.log to clipboard.");
         } catch (Exception e) {
-            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.ERROR, "Debug",
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.ERROR, "Debug",
                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
         }
     }
@@ -164,7 +164,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
 
         if (relativeX >= 0 && relativeX < buttonW) copyLogs();
-        else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) NeoForgeBeltDebugLog.clear();
+        else if (relativeX >= buttonW + gap && relativeX < buttonW * 2 + gap) com.universalutilitybelt.NeoForgeBeltDebugLog.clear();
         else if (relativeX >= (buttonW + gap) * 2 && relativeX < buttonW * 3 + gap * 2) copyServerLog();
         else if (relativeX >= (buttonW + gap) * 3 && relativeX <= max)
             Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(this));

@@ -154,8 +154,8 @@ public final class NeoForgeBorrowedToolManager {
         player.getInventory().setItem(target, borrowed);
         player.getInventory().setSelectedSlot(target);
         active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, beltIdentity(beltStack), false));
-        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
-                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
                 "Borrowed " + borrowed.getHoverName().getString() + " from belt slot " + (beltSlot + 1)
                         + " into hotbar slot " + (target + 1) + " trackingId=" + trackingId);
         player.getInventory().setChanged();
@@ -195,8 +195,8 @@ public final class NeoForgeBorrowedToolManager {
         }
     }
 
-    public static void depositToBeltSlot(ServerPlayer player, int beltSlot) {
-        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+    public static boolean depositToBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return false;
 
         int selectedSlot = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selectedSlot);
@@ -212,17 +212,17 @@ public final class NeoForgeBorrowedToolManager {
             deactivate(player, selection);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
-            return;
+            return true;
         }
 
         // Ordinary held tools/items can also be deposited directly into the
         // empty radial slot. Validate again on the server; the client view may
         // be stale or a forged payload may target an occupied/invalid slot.
-        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
-        if (beltStack.isEmpty()) return;
+        if (beltStack.isEmpty()) return false;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
-        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return;
+        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return false;
 
         belt.setItem(beltSlot, held.copy());
         player.getInventory().setItem(selectedSlot, ItemStack.EMPTY);
@@ -230,6 +230,30 @@ public final class NeoForgeBorrowedToolManager {
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Item deposited into belt slot " + (beltSlot + 1) + "."), true);
+        return true;
+    }
+
+    /** Permanently swaps an occupied pouch with the selected hotbar slot. */
+    public static void swapBeltSlot(ServerPlayer player, int beltSlot) {
+        if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+        int selected = player.getInventory().getSelectedSlot();
+        ItemStack held = player.getInventory().getItem(selected);
+        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
+                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
+
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        if (beltSlot >= belt.getContainerSize()) return;
+        ItemStack stored = belt.getItem(beltSlot);
+        if (stored.isEmpty() || isMarked(stored)) return;
+        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
+
+        ItemStack toHand = stored.copy();
+        belt.setItem(beltSlot, held.copy());
+        player.getInventory().setItem(selected, toHand);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
     }
 
     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
@@ -397,8 +421,8 @@ public final class NeoForgeBorrowedToolManager {
 
     private static void returnToBelt(ServerPlayer player, Selection selection, ItemStack stack) {
         if (stack.isEmpty()) return;
-        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
-                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.INFO, "Return",
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Return",
                 "Returning " + stack.getHoverName().getString() + " to issuing belt slot "
                         + (selection.beltSlot() + 1) + " trackingId=" + selection.trackingId());
         ItemStack beltStack = selection.beltIdentity().isEmpty()

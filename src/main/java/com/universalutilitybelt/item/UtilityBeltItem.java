@@ -132,7 +132,7 @@ public class UtilityBeltItem extends Item {
             // no longer exists, clear only the orphan marker and let this
             // ordinary deposit continue instead of trapping the tool forever.
             if (player instanceof ServerPlayer serverPlayer) {
-                boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source);
+                boolean returned = UniversalUtilityBelt.tryReturnBorrowedTool(serverPlayer, self, source, "native_item_handler");
                 if (returned) return true;
                 if (!UniversalUtilityBelt.clearOrphanedBorrowedTracking(serverPlayer, source)) return true;
             } else {

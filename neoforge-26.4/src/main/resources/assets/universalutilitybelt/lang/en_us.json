@@ -24,5 +24,6 @@
   "item.universalutilitybelt.utility_belt_expert_gold": "Expert Utility Belt",
   "item.universalutilitybelt.utility_belt_masterwork_diamond": "Masterwork Utility Belt",
   "item.universalutilitybelt.utility_belt_netherite": "Specialist Utility Belt",
-  "key.universalutilitybelt.open_updater": "Open Universal Utility Belt Updater"
+  "key.universalutilitybelt.open_updater": "Open Universal Utility Belt Updater",
+  "key.universalutilitybelt.debug_window": "Open developer debug screen"
 }

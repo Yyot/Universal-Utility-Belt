@@ -54,6 +54,8 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
                 Component.translatable("container.universalutilitybelt.belt")));
     }
 
+    public NeoForgeBeltInventory getBeltInventory() { return belt; }
+
     @Override public boolean stillValid(Player player) {
         return player.isAlive() && belt.isOwnerInInventory(player);
     }
@@ -91,8 +93,12 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
             this.index = index;
         }
         @Override public ItemStack getItem() {
-            // Reads must not refresh/replace stacks during vanilla's transfer logic.
+            // Reads stay side-effect free; the menu refreshes its authoritative inventory before clicks.
+            if (index >= ((NeoForgeBeltInventory) container).getContainerSize()) return ItemStack.EMPTY;
             return super.getItem();
+        }
+        @Override public boolean mayPickup(Player player) {
+            return index < ((NeoForgeBeltInventory) container).getContainerSize() && super.mayPickup(player);
         }
         @Override public boolean mayPlace(ItemStack stack) {
             return ((NeoForgeBeltInventory) container).canPlaceItem(index, stack);
