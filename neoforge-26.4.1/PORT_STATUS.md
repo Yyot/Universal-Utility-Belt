@@ -1,25 +1,26 @@
-# NeoForge 26.4.1 port status
+# NeoForge 26.4.1 Port Status
 
-This module targets Minecraft 26.4.1 and NeoForge 26.4.1.0-beta. It is maintained independently from Fabric and the NeoForge 26.3/26.4 modules.
+NeoForge 26.4.1 is the first NeoForge target being aligned to the Fabric 26.4.1 reference.
 
-## Implemented
+## Implemented on the current parity branch
 
-This module is copied from the current NeoForge 26.4 parity implementation, including identity-based borrowed-item tracking, persistent pending returns, bucket recovery, pickup routing, automatic tool selection, right-click tool use, spyglass behavior, settings, inventory shortcut, radial selector, and radial deposit of ordinary supported held items into empty belt slots.
+- Server-side borrowed-tool identity and lifecycle fixes, including active/pending loan handling and orphaned marker cleanup.
+- Radial pouch swap payload and server-side validation.
+- Native InventoryMenu pouch-content slots backed by the equipped belt inventory resolver.
+- Inventory screen positioning, recipe-book layout adjustment, screen input guard, and creative-inventory belt protection through registered mixins.
+- Developer diagnostic log, F8 debug screen, copy/clear/server-log controls, local ZIP export, and updater entry point.
+- Build and packaging smoke tests.
 
-The source and artwork are aligned with the 26.4 implementation. The module uses the 26.4.1-specific Minecraft and NeoForge development targets and metadata.
+These pouch slots expose the belt's contents. They are not a separate worn-belt equipment slot.
 
-## Runtime validation still required
+## Remaining implementation and validation
 
-Compilation and packaging do not prove item lifecycle behavior in a live world. Test the following in a real 26.4.1 NeoForge client/server session before merging or publishing:
+- Complete radial behavior comparison: deposit confirmation, stack merge/drop candidates, occupied slot rejection, ninth-slot/buckle behavior, and close-state parity.
+- Port the generic cursor-on-belt deposit behavior and confirm server-authoritative results.
+- Compare settings, keybinds, recipes/tier rules, updater, tool interactions, payload registration, and optional compatibility integrations.
+- Validate mixin application and pouch-slot behavior in a live NeoForge 26.4.1 client.
+- Validate updater Actions-artifact download, checksum, staged replacement, and Modrinth restart.
 
-1. Borrow multiple belt tools and verify each returns to its original slot.
-2. Move borrowed tools into a chest with Auto Return disabled; verify pending state survives logout/rejoin and returns when retrieved.
-3. Verify empty and filled bucket transformations.
-4. Verify pickup routing into cached displaced stacks, inventory remainder, full-inventory fallback, and dropped-item fallback.
-5. Verify permanent working-slot changes while borrowed tools are active.
-6. Verify automatic mining, hoe/shovel mode, axes, brushes, and shears while preserving native interactions and block placement.
-7. Verify projectile quiet-period handling and spyglass priority.
-8. Craft an untracked diamond hoe and shears, then deposit each into an empty radial slot; confirm occupied slots reject deposits and borrowed tools still return to their original slots.
-9. Verify settings persistence, crop protection, radial release-to-close, and the inventory shortcut above the offhand slot.
+## Verification
 
-Do not treat this module as runtime-validated until these checks pass in-game.
+Actions run #1851 passed NeoForge 26.4.1 compilation and packaging smoke tests. Runtime mixin application, inventory interaction, borrowed-tool lifecycle, radial behavior, and updater behavior have not yet been validated in-game.

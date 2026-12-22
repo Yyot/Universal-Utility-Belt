@@ -1,16 +1,22 @@
 # Fabric 26.3 Port Status
 
-This is the dedicated Fabric build target for Minecraft 26.3. It carries the finalized Fabric implementation, settings, inventory/radial UI, models, textures, recipes, tags, and language resources from the 26.4.1 module. The UI and gameplay implementation are intentionally kept in parity; this module changes only the version-specific build and dependency metadata.
+Fabric 26.3 is an independent compatibility target. It builds, but it is not yet a feature-complete mirror of the Fabric 26.4.1 reference.
 
-## Build target
+## Current state
 
-- Minecraft: 26.3
-- Fabric Loader: 0.19.5
-- Fabric API: 0.169.4+26.3
-- Trinkets Updated: 4.2.1+26.3
-- Mod Menu: 21.0.3 (optional integration)
-- Java: 25
+- Minecraft 26.3, Fabric Loader 0.19.5, Fabric API 0.169.4+26.3, Trinkets Updated 4.2.1+26.3, Java 25.
+- The local diagnostic log and ZIP exporter have been added.
+- The updater and core belt functionality exist, but the module's source tree remains materially behind the 26.4.1 reference. Do not treat the current implementation as feature parity.
+
+## Remaining port work
+
+- Bring core borrowed-tool lifecycle, inventory/container behavior, tier rules, recipes, and item interactions to the 26.4.1 standard.
+- Port the current inventory pouch-slot behavior, input guards, and creative/recipe-book handling where supported by 26.3 APIs.
+- Compare and port radial selection, deposit/swap behavior, ninth-slot behavior, close animation, and server-confirmed feedback.
+- Bring diagnostics up to parity, including the live debug HUD and complete debug-screen controls.
+- Audit updater artifact selection, checksum verification, staging, and launcher restart against the current reference.
+- Audit all settings, keybinds, payloads, optional integrations, and resources.
 
 ## Verification
 
-GitHub Actions builds this module independently and verifies that the output JAR contains `fabric.mod.json`. Live in-game checks remain necessary for equipping the belt, inventory/radial interactions, borrowed-item return, persistence, tool automation, right-click priority, and multiplayer synchronization.
+The latest six-target Actions run #1851 passed compilation and packaging smoke tests for Fabric 26.3. This is not runtime validation. In-game checks are still required for belt equip, pouch slots, radial interactions, borrowed-item return, persistence, tool automation, right-click priority, middle-click Pick Block, and updater behavior.

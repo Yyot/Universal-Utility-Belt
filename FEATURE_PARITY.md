@@ -1,55 +1,43 @@
 # Six-target feature parity
 
-The six supported artifacts are built independently:
+The six supported artifacts are built independently. Fabric 26.4.1 is the behavioral reference; the other five targets are still being brought up to that standard.
 
-| Loader | Minecraft | Cursor-stack deposit | Cache-safe middle-click Pick Block | In-game updater |
-|---|---:|---|---|---|
-| Fabric | 26.3 | Shift+G (G alone deposits the held item) | Yes | F9 |
-| Fabric | 26.4 | Inventory belt button | Yes | Developer debug screen |
-| Fabric | 26.4.1 | Inventory belt button | Yes | Developer debug screen |
-| NeoForge | 26.3 | Shift+G (G alone deposits the held item) | Yes | F9 |
-| NeoForge | 26.4 | Inventory belt button | Yes | F9 |
-| NeoForge | 26.4.1 | Inventory belt button | Yes | Developer debug screen |
+| Loader | Minecraft | Build + packaging | Runtime parity |
+|---|---:|---|---|
+| Fabric | 26.4.1 | Passing on latest branch CI | Existing Fabric reference; user-tested features noted separately |
+| Fabric | 26.4 | Passing on latest branch CI | Not fully audited |
+| Fabric | 26.3 | Passing on latest branch CI | Significant source parity work remains |
+| NeoForge | 26.4.1 | Passing on latest branch CI | Native pouch-slot mixins are present; runtime application and behavior untested |
+| NeoForge | 26.4 | Passing on latest branch CI | Native pouch-slot mixins are present; runtime application and behavior untested |
+| NeoForge | 26.3 | Passing on latest branch CI | Legacy Slot API port compiles; runtime application and behavior untested |
 
-## Borrowed-tool click protection
+## Implemented parity work on this branch
 
-The server-side `BorrowedToolBeltClickGuardMixin` is intentionally present in the
-Fabric 26.4 and 26.4.1 artifacts (the root and `fabric-26.4.1` source sets).
-Those targets include the `DepositOntoBeltPayload` cursor-to-belt interaction:
-when a tracked borrowed tool is carried over any belt slot, the guard cancels
-vanilla's independent menu-click transaction. This includes the issuing belt.
-The custom return request remains responsible for a successful return to the
-issuing belt; vanilla must not perform a second, independent deposit.
+- NeoForge 26.4.1, 26.4, and 26.3 have server-side borrowed-tool tracking fixes, radial pouch swap payloads, and native InventoryMenu pouch-slot mixins.
+- Fabric 26.3 has the local log exporter and expanded in-memory diagnostic log.
+- NeoForge 26.4.1 has the local ZIP exporter and developer diagnostic screen.
+- NeoForge 26.4.1/26.4/26.3 native pouch slots are real menu slots backed by the equipped belt inventory resolver. They are pouch-content slots only; no separate worn-belt equipment slot was introduced.
+- All six targets currently compile and pass their packaging smoke tests at commit `06b26e9df6bd6756e27bc937ad15ca7f4fe0685f` (Actions run #1851).
 
-This mixin is not copied into Fabric 26.3 or the NeoForge targets. Those targets
-use different deposit/return implementations rather than the modern Fabric
-cursor-to-belt menu interaction. NeoForge routes borrowed-tool returns through
-`NeoForgeBorrowedToolManager`, which validates the loan record before restoring
-the original belt slot and displaced hotbar stack. Applying the Fabric mixin
-to those targets without an equivalent menu-click path would be incorrect.
+## Remaining implementation gaps
 
-The Fabric packaging smoke test requires the guard to be both registered and
-packaged whenever `DepositOntoBeltPayload` is present. NeoForge smoke tests
-also require its borrowed-tool manager class to be packaged. These checks
-verify packaging/configuration, not runtime click behavior.
+1. Finish the Fabric 26.3 gameplay, inventory, radial, and diagnostics port. Its source tree is still materially smaller than the Fabric 26.4.1 reference.
+2. Port the NeoForge 26.4.1 developer diagnostics, local ZIP exporter, live HUD/tracker behavior, and log controls to NeoForge 26.4 and 26.3.
+3. Port and validate the generic cursor-on-belt deposit behavior consistently across all targets; the modern Fabric menu-click path is not interchangeable with older Fabric/NeoForge implementations.
+4. Complete radial behavior parity, including server-confirmed deposit feedback, occupied-slot handling, merge/drop candidate rules, ninth-slot/buckle behavior, and close animation.
+5. Audit settings, keybinds, updater behavior, recipes/tier rules, payload registration, tool interactions, and optional Punchy compatibility across every target.
+6. Compare menu semantics for quick-move, pick-all, creative inventory, recipe-book layout transitions, and screen input guards.
+7. Verify that the updater selects the newest successful Actions run across branches, requires the exact loader/version artifact, verifies SHA-256, stages a non-JAR extension, and restarts the active Modrinth profile correctly.
+8. Run all six build/packaging checks after the remaining implementation, then perform loader/version-specific in-game validation. NeoForge runtime validation has not yet occurred.
 
 ## Updater behavior
 
-The updater queries completed successful GitHub Actions workflow runs across branches, sorts them newest-first, and requires the exact artifact name for the installed loader and Minecraft version. It does not substitute an older artifact when the newest successful run lacks the required target. The downloaded archive must contain exactly one matching runtime JAR and a `SHA256SUMS` entry that verifies before the update can be staged.
+The intended updater contract is to query completed successful GitHub Actions runs across branches, sort newest-first, and require the exact artifact name for the installed loader and Minecraft version. The downloaded archive must contain exactly one matching runtime JAR and a `SHA256SUMS` entry that verifies before staging.
 
-The verified file is staged as `universalutilitybelt.update` in the active instance's `mods` directory. It deliberately has no `.jar` extension while Minecraft is running, so it cannot be discovered as a second mod. The running JAR is never overwritten. On supported Modrinth profiles, the restart helper installs the staged file after Minecraft exits and relaunches the active instance; other launchers keep the verified file staged for manual installation.
+The verified file is staged as `universalutilitybelt.update` in the active instance's `mods` directory. It deliberately has no `.jar` extension while Minecraft is running. The running JAR is never overwritten. On supported Modrinth profiles, the restart helper installs the staged file after Minecraft exits and relaunches the active instance; other launchers keep the verified file staged for manual installation.
 
-The network client uses a 10-second connection timeout, a 30-second metadata request timeout, and a 90-second artifact download timeout. The Actions-artifact download path still requires live in-game testing on each loader/version combination.
+These are source-level requirements, not proof that the Actions artifact download or launcher restart works in a live game.
 
-## Current source-audit status (not a parity declaration)
+## Validation rules
 
-Fabric 26.4.1 is the reference implementation. The current branch is still in progress:
-- Fabric 26.3 is missing multiple current inventory, diagnostic, radial, and borrowed-tool features.
-- NeoForge 26.4.1 has a custom-rendered pouch rail rather than full vanilla menu-slot interactions, and its radial and diagnostic behavior still have gaps.
-- NeoForge 26.4 and 26.3 are missing newer 26.4.1 inventory, diagnostics, and interaction features.
-- NeoForge runtime parity has not been validated in-game.
-## Validation
-
-The updater implementation queries completed successful GitHub Actions runs across branches, selects the newest run, requires the matching loader/version artifact, and verifies the JAR against `SHA256SUMS`. HTTP requests use a 10-second connection timeout, a 30-second metadata timeout, and a 90-second artifact-download timeout. These source-level properties do not prove that the Actions artifact download or launcher restart works in a live game.
-
-Packaging smoke tests verify required classes, payloads, resources, and manifests. Compilation and packaging checks do not prove feature parity or runtime behavior. All six targets must pass their build and packaging checks, followed by loader/version-specific in-game testing, before the project can be declared feature-complete.
+Compilation and packaging smoke tests establish that code compiles and required classes/resources are packaged. They do not prove runtime mixin application, inventory behavior, item lifecycle correctness, parity, or updater restart behavior. Do not declare feature parity until the source audit, all six CI jobs, and required in-game checks are complete.
