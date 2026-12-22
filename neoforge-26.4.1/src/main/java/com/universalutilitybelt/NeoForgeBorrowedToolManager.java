@@ -154,8 +154,8 @@ public final class NeoForgeBorrowedToolManager {
         player.getInventory().setItem(target, borrowed);
         player.getInventory().setSelectedSlot(target);
         active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, beltIdentity(beltStack), false));
-        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
-                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
                 "Borrowed " + borrowed.getHoverName().getString() + " from belt slot " + (beltSlot + 1)
                         + " into hotbar slot " + (target + 1) + " trackingId=" + trackingId);
         player.getInventory().setChanged();
@@ -421,8 +421,8 @@ public final class NeoForgeBorrowedToolManager {
 
     private static void returnToBelt(ServerPlayer player, Selection selection, ItemStack stack) {
         if (stack.isEmpty()) return;
-        com.universalutilitybelt.client.NeoForgeBeltDebugLog.add(
-                com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level.INFO, "Return",
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Return",
                 "Returning " + stack.getHoverName().getString() + " to issuing belt slot "
                         + (selection.beltSlot() + 1) + " trackingId=" + selection.trackingId());
         ItemStack beltStack = selection.beltIdentity().isEmpty()
