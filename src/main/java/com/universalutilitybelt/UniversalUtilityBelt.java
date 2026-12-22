@@ -273,6 +273,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
             if (trackingId.equals(candidate.trackingId())) return candidate;
         }
+        // A loan can become pending while its borrowed stack is in another menu.
+        // Keep the identity resolvable so a manual return cannot treat it as an orphan.
+        for (ActiveBeltSelection candidate : PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
         return null;
     }
 
@@ -601,18 +606,49 @@ public class UniversalUtilityBelt implements ModInitializer {
      * location are all checked again on the server before restoring the loan.
      */
     public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        return tryReturnBorrowedTool(player, targetBelt, borrowedStack, "unspecified");
+    }
+
+    /** Validate the exact originating belt and loan identity before returning a borrowed tool. */
+    public static boolean tryReturnBorrowedTool(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack, String returnPath) {
         if (player == null || targetBelt == null || targetBelt.isEmpty()
                 || !(targetBelt.getItem() instanceof UtilityBeltItem)
-                || borrowedStack == null || borrowedStack.isEmpty()) return false;
+                || borrowedStack == null || borrowedStack.isEmpty()) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=invalid_arguments", returnPath);
+            return false;
+        }
         ActiveBeltSelection active = findActiveSelection(player, borrowedStack);
+        String trackingId = borrowedTrackingId(borrowedStack);
         String targetIdentity = beltIdentity(targetBelt);
-        if (active == null || targetIdentity.isEmpty()
-                || !targetIdentity.equals(beltIdentity(active.beltStack()))
-                || findCarriedBelt(player, targetIdentity) == null
-                || !hasAccessibleTrackedStack(player, active.trackingId())) return false;
-
+        boolean pending = PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).containsKey(trackingId);
+        boolean activeLoan = active != null;
+        boolean identityMatches = active != null && !targetIdentity.isEmpty()
+                && targetIdentity.equals(beltIdentity(active.beltStack()));
+        boolean beltCarried = !targetIdentity.isEmpty() && findCarriedBelt(player, targetIdentity) != null;
+        boolean trackedAccessible = !trackingId.isEmpty() && hasAccessibleTrackedStack(player, trackingId);
+        LOGGER.info("[Belt/ReturnDiag] CHECK path={} trackingId={} active={} pending={} targetUuid={} originalUuid={} uuidMatches={} beltCarried={} trackedAccessible={}",
+                returnPath, shortDiagnosticId(trackingId), activeLoan, pending,
+                shortDiagnosticId(targetIdentity), active == null ? "<missing>" : shortDiagnosticId(beltIdentity(active.beltStack())),
+                identityMatches, beltCarried, trackedAccessible);
+        if (active == null || !identityMatches || !beltCarried || !trackedAccessible) {
+            LOGGER.warn("[Belt/ReturnDiag] REJECT path={} reason=loan_or_identity_validation_failed", returnPath);
+            return false;
+        }
         deactivateBeltItem(player, active);
+        LOGGER.info("[Belt/ReturnDiag] SUCCESS path={} trackingId={} beltUuid={}", returnPath,
+                shortDiagnosticId(trackingId), shortDiagnosticId(targetIdentity));
         return true;
+    }
+
+    private static String borrowedTrackingId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "";
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+    }
+
+    private static String shortDiagnosticId(String value) {
+        if (value == null || value.isEmpty()) return "<missing>";
+        return value.length() <= 8 ? value : value.substring(0, 8);
     }
 
     private static boolean hasTrackingId(ItemStack stack, String trackingId) {
