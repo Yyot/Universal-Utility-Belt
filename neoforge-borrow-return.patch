@@ -1,0 +1,105 @@
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index b32bd76c..d532f357 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -254,6 +254,14 @@ public final class NeoForgeBorrowedToolManager {
+         player.containerMenu.broadcastChanges();
+     }
+ 
++    /** Ends the loan for {@code tool} if {@code belt} is the belt that issued it. */
++    public static void tryReturnToBelt(ServerPlayer player, ItemStack belt, ItemStack tool) {
++        Selection selection = findSelection(player, tool);
++        if (selection == null || selection.beltIdentity().isEmpty()
++                || !selection.beltIdentity().equals(beltIdentity(belt))) return;
++        deactivate(player, selection);
++    }
++
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+         if (stack.isEmpty()) return null;
+         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeContent.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+index 06ef713b..7f1ace9e 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeContent.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+@@ -185,6 +185,11 @@ public final class NeoForgeContent {
+             if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
+             var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+             if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
++                // Return only from the player's own inventory, and only to the issuing belt.
++                // Other borrowed-tool clicks stay blocked so the loan is not orphaned.
++                if (player instanceof ServerPlayer serverPlayer && slot.container == player.getInventory()) {
++                    NeoForgeBorrowedToolManager.tryReturnToBelt(serverPlayer, self, source);
++                }
+                 return true;
+             }
+ 
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index ba110011..67e7773c 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -256,6 +256,14 @@ public final class NeoForgeBorrowedToolManager {
+         player.containerMenu.broadcastChanges();
+     }
+ 
++    /** Ends the loan for {@code tool} if {@code belt} is the belt that issued it. */
++    public static void tryReturnToBelt(ServerPlayer player, ItemStack belt, ItemStack tool) {
++        Selection selection = findSelection(player, tool);
++        if (selection == null || selection.beltIdentity().isEmpty()
++                || !selection.beltIdentity().equals(beltIdentity(belt))) return;
++        deactivate(player, selection);
++    }
++
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+         if (stack.isEmpty()) return null;
+         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeContent.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+index 4a008a92..e355f7ae 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeContent.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+@@ -154,6 +154,11 @@ public final class NeoForgeContent {
+             if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
+             var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+             if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
++                // Return only from the player's own inventory, and only to the issuing belt.
++                // Other borrowed-tool clicks stay blocked so the loan is not orphaned.
++                if (player instanceof ServerPlayer serverPlayer && slot.container == player.getInventory()) {
++                    NeoForgeBorrowedToolManager.tryReturnToBelt(serverPlayer, self, source);
++                }
+                 return true;
+             }
+ 
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index 48951125..e9689e37 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -255,6 +255,14 @@ public final class NeoForgeBorrowedToolManager {
+         player.containerMenu.broadcastChanges();
+     }
+ 
++    /** Ends the loan for {@code tool} if {@code belt} is the belt that issued it. */
++    public static void tryReturnToBelt(ServerPlayer player, ItemStack belt, ItemStack tool) {
++        Selection selection = findSelection(player, tool);
++        if (selection == null || selection.beltIdentity().isEmpty()
++                || !selection.beltIdentity().equals(beltIdentity(belt))) return;
++        deactivate(player, selection);
++    }
++
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+         if (stack.isEmpty()) return null;
+         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeContent.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+index 4a008a92..e355f7ae 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeContent.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeContent.java
+@@ -154,6 +154,11 @@ public final class NeoForgeContent {
+             if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
+             var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+             if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
++                // Return only from the player's own inventory, and only to the issuing belt.
++                // Other borrowed-tool clicks stay blocked so the loan is not orphaned.
++                if (player instanceof ServerPlayer serverPlayer && slot.container == player.getInventory()) {
++                    NeoForgeBorrowedToolManager.tryReturnToBelt(serverPlayer, self, source);
++                }
+                 return true;
+             }
+ 
