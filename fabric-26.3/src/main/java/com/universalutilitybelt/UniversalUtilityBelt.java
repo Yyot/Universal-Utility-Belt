@@ -286,6 +286,12 @@ public class UniversalUtilityBelt implements ModInitializer {
         for (ActiveBeltSelection candidate : ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of()).values()) {
             if (trackingId.equals(candidate.trackingId())) return candidate;
         }
+        // A loan can outlive its active hotbar selection while its borrowed
+        // stack is inaccessible in another container. Keep that identity
+        // resolvable so manual return and transfer guards do not orphan it.
+        for (ActiveBeltSelection candidate : PENDING_BORROWED_RETURNS.getOrDefault(player.getUUID(), Map.of()).values()) {
+            if (trackingId.equals(candidate.trackingId())) return candidate;
+        }
         return null;
     }
 
@@ -925,6 +931,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
+        // The belt may be a lower-capacity tier; never accept a forged or stale
+        // radial selection for a pouch that this particular belt does not have.
+        if (slot >= new BeltInventory(location.stack()).getContainerSize()) return;
 
         PermanentToolSlotSettings permanent = permanentToolSlot(player);
         boolean usePermanentSlot = automaticToolSelection && permanent.enabled();
