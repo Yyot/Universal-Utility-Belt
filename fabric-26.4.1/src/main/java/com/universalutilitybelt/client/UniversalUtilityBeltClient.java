@@ -77,7 +77,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG, TOGGLE_DEBUG_HUD;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -91,6 +91,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int lastProjectileCount = -1;
     private static int projectileQuietTicks = 0;
     private static boolean projectileWasConsumed = false;
+    private static BlockPos lastIgnoredRightClickTarget = null;
     private static final int MIN_PROJECTILE_QUIET_TICKS = 20;
     private static int pendingToolUseSlot = -1;
     private static Item pendingToolUseExpectedItem = null;
@@ -176,8 +177,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
         DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
         VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
-        TOGGLE_DEBUG_HUD = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.toggle_debug_hud", InputConstants.KEY_S, CATEGORY));
-
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     if (context.client().player != null && payload.slot() >= 0 && payload.slot() < 9)
@@ -246,7 +245,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 BeltDebugLog.add(tracking ? BeltDebugLog.Level.SUCCESS : BeltDebugLog.Level.INFO,
                         "ScreenTrace", tracking ? "Visual inventory screen tracking enabled." : "Visual inventory screen tracking disabled.");
             }
-            while (TOGGLE_DEBUG_HUD.consumeClick()) BeltDebugHud.toggle();
             while (DEBUG_WINDOW.consumeClick()) {
                 if (client.gui.screen() instanceof BeltDebugScreen debug) {
                     client.gui.setScreen(debug.parent());
@@ -300,7 +298,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Right-clicking a container is an interaction, not a request to borrow its mining tool.
         // Chests are axe-mineable, so without this guard the tool-use helper can pull an axe
         // out of the belt just to open the chest, then repeat that borrow after a hotbar change.
-        if (isMenuProviderBlockTarget(client)) {
+        if (!held) lastIgnoredRightClickTarget = null;
+        if (isMenuProviderBlockTarget(client) || isToggleInteractionBlockTarget(client)) {
+            if (held && client.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos target = hit.getBlockPos();
+                if (!target.equals(lastIgnoredRightClickTarget)) {
+                    BlockState targetState = client.level.getBlockState(target);
+                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "ToolUse",
+                            "RIGHT_CLICK_TARGET block=" + targetState.getBlock().getDescriptionId()
+                                    + " pos=" + target + " decision=VANILLA_PASSTHROUGH reason=interactive_block");
+                }
+                lastIgnoredRightClickTarget = target.immutable();
+            }
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -422,6 +432,18 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         var pos = hit.getBlockPos();
         return client.level.getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider
                 || client.level.getBlockState(pos).getBlock() instanceof net.minecraft.world.MenuProvider;
+    }
+
+    /** Blocks with an ordinary right-click toggle/use must never trigger mining-tool borrowing. */
+    private static boolean isToggleInteractionBlockTarget(Minecraft client) {
+        if (client.level == null || !(client.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
+        net.minecraft.world.level.block.Block block = client.level.getBlockState(hit.getBlockPos()).getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock;
     }
 
     private static boolean shouldPreserveHeldBlockItem(net.minecraft.world.entity.player.Player player,
