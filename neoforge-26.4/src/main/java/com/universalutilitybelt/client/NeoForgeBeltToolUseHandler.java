@@ -33,6 +33,7 @@ public final class NeoForgeBeltToolUseHandler {
     private static Item pendingExpectedItem;
     private static int pendingTicks;
     private static boolean interactionSent;
+    private static net.minecraft.core.BlockPos lastIgnoredRightClickTarget;
 
     private NeoForgeBeltToolUseHandler() {}
 
@@ -50,7 +51,19 @@ public final class NeoForgeBeltToolUseHandler {
 
         // Opening a container is a block interaction, not a request to borrow its mining tool.
         // Chests are axe-mineable; do not pull an axe from the belt just to open one.
-        if (isMenuProviderBlockTarget(client)) {
+        if (!held) lastIgnoredRightClickTarget = null;
+        if (isMenuProviderBlockTarget(client) || isToggleInteractionBlockTarget(client)) {
+            if (held && client.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK) {
+                net.minecraft.core.BlockPos target = hit.getBlockPos();
+                if (!target.equals(lastIgnoredRightClickTarget)) {
+                    BlockState targetState = client.level.getBlockState(target);
+                    NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ToolUse",
+                            "RIGHT_CLICK_TARGET block=" + targetState.getBlock().getDescriptionId()
+                                    + " pos=" + target + " decision=VANILLA_PASSTHROUGH reason=interactive_block");
+                }
+                lastIgnoredRightClickTarget = target.immutable();
+            }
             reset();
             return;
         }
@@ -119,6 +132,18 @@ public final class NeoForgeBeltToolUseHandler {
         var pos = hit.getBlockPos();
         return client.level.getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider
                 || client.level.getBlockState(pos).getBlock() instanceof net.minecraft.world.MenuProvider;
+    }
+
+    /** Doors, trapdoors, gates, buttons, and levers are right-click actions, not mining targets. */
+    private static boolean isToggleInteractionBlockTarget(Minecraft client) {
+        if (client.level == null || !(client.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
+        net.minecraft.world.level.block.Block block = client.level.getBlockState(hit.getBlockPos()).getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock;
     }
 
     private static boolean shouldUseBeltHoeForHeldCrop(Minecraft client, ItemStack stack, boolean useHeld) {
