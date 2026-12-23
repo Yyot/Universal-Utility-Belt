@@ -242,3 +242,51 @@ Not run in this audit. These must be performed in a live client/server environme
 - Previous artifact inspection: run #1945, all six runtime JARs opened and measured.
 - No live Minecraft test or Modrinth restart test was performed by this audit.
 - PR #58 remains open and unmerged; no branch move or merge was performed.
+
+
+---
+
+## 10. Fabric-only parity refresh — 2026-12-22
+
+This addendum supersedes stale Fabric findings above where they conflict. It was checked against branch `work/fabric-three-version-parity`, based on `feature/full-six-target-26.4.1-parity`. This is a source inspection only; no build or in-game test was run as part of this refresh.
+
+### Corrected facts
+
+- Fabric 26.4 root `src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java` and Fabric 26.4.1 `fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java` are byte-for-byte the same Git blob: `86930d8916bac93a04794e17f8e1d0360a9afb01` (83,609 bytes). Earlier H1/H9 statements that these files differ are stale and incorrect for this branch head.
+- Fabric 26.3 already contains `BeltItemDepositClient.java`, `ScreenVisualDebugTracker.java`, `GuiGraphicsExtractorScreenTraceMixin.java`, `InventoryScreenVisualDebugMixin.java`, F7 visual tracing, and F8 debug-screen registration. Earlier H2/H3 claims that those complete features are absent are stale and incorrect.
+- The 26.3 screen tracing implementation is an API-adapted variant: its InventoryScreen mixin passes mouse coordinates to `ScreenVisualDebugTracker.render`, while 26.4.1 uses the newer render signature. Its extractor mixin records fill and item submissions; 26.4.1 additionally records sprite/blit submissions. This is a confirmed diagnostic fidelity difference, not a complete absence.
+- Both Fabric 26.3 and 26.4.1 have the arbitrary-menu belt click handler and creative-inventory protection in `BeltItemDepositClient`. 26.3 uses integer mouse button checks (0/1), whereas 26.4.1 uses `event.isLeftMouse()/isRightMouse()`. Their click transaction branches are substantially similar. Therefore H2 is withdrawn.
+- Fabric 26.3 already has F7/F8/S key mappings and `BeltDebugHud.register()`; therefore H3's claim that the F7 visual key and visual tracker are missing is withdrawn.
+
+### Confirmed Fabric 26.3 deltas still requiring port/review
+
+1. **Core loan/return lifecycle is behind the 26.4.1 reference.** The 26.4.1 main class includes public `hasActiveBorrowedLoan`, diagnostic location methods `describeBeltIdentityLocations` and `describeTrackedStackLocations`, expanded return overload `tryReturnBorrowedTool(..., String returnPath)`, pending-return/identity-aware behavior, and other methods absent or less complete in the 26.3 main class. The 26.3 source has 1,288 lines versus 1,436 in 26.4.1. This is a confirmed source parity gap, but APIs and control flow must be ported selectively rather than replacing the 26.3 file wholesale.
+2. **Client tool-selection behavior differs.** 26.4.1 has `onHotbarFocusChanged` and calls it when the selected hotbar slot changes, preventing the mining selector from immediately borrowing the same tool again while attack remains held. This method/call is absent in 26.3. Porting requires checking the 26.3 target-selection/tick semantics.
+3. **26.4.1 has a creative cursor guard before opening the server-backed belt menu.** It blocks belt opening if the creative catalog cursor holds an item. The 26.3 client instead has an older additional inventory-screen belt access button, a dedicated updater key, and a middle-mouse return mapping. Those are existing 26.3 behaviors and must not be deleted merely to match 26.4.1.
+4. **Client classes differ in size and behavior.** `UniversalUtilityBeltClient.java` is 53,347 bytes on 26.3 and 52,343 bytes on 26.4.1. The 26.3 class has `RETURN_BORROWED_TOOL` and `OPEN_UPDATER`; the 26.4.1 class has `DEBUG_WINDOW`, creative cursor safeguards, and the hotbar-focus fix. The exact intended retention/removal of 26.3-only controls needs to be deliberate.
+5. **Visual trace event coverage differs.** 26.3's `GuiGraphicsExtractorScreenTraceMixin` records fills and items. 26.4.1 also records sprite and blit events. The 26.3 `ScreenVisualDebugTracker` uses a mouse-coordinate render signature and has slightly fewer bytes. Add sprite/blit hooks only if those methods exist with compatible signatures on 26.3; keep the working 26.3 hooks intact.
+
+### Fabric 26.3 click-handler verification
+
+- Both targets register `BeltItemDepositClient.register()`.
+- Both intercept left/right click events on arbitrary `AbstractContainerScreen` slots, resolve the menu slot index, preserve native handling for cursor-held belts, route borrowed-tool-on-belt to a server return request, send `DepositOntoBeltPayload` for normal cursor-stack deposit, and block invalid cursor-on-belt swaps.
+- The 26.3 implementation also uses the older screen callback signatures and includes an `InventoryScreen` import; this is an API-level difference, not proof of missing behavior.
+- Remaining work is transaction-path equivalence testing: server payload validation, stale menu IDs, slot ownership, partial/full stack acceptance, creative mode, and return precedence.
+
+### Current implementation status on this branch
+
+- Dedicated branch `work/fabric-three-version-parity` exists.
+- No source code has yet been changed on this branch; the work so far is source inspection and this correction to the audit record.
+- Do not mark Fabric parity complete based on these findings. The highest-priority implementation gap is the 26.3 core loan/return lifecycle and client hotbar-focus behavior, followed by diagnostics fidelity and a full comparison of inventory/radial/settings/updater behavior.
+- The reported borrowed Diamond Axe/chest-close failure remains unresolved and is not proven fixed by any source comparison. It requires an actual runtime reproduction and regression test.
+- No code was copied wholesale from 26.4.1 into 26.3. The 26.3 API surface differs, and blind replacement risks a non-compiling target or behavioral regressions.
+
+### Revised Fabric completion gate
+
+1. Port the reference loan identity, pending-return validation, and return-path diagnostics into 26.3 with its native API adaptations.
+2. Port the 26.4.1 hotbar-focus-change behavior into 26.3 without breaking its updater, belt access, or middle-mouse controls unless a deliberate UX decision says otherwise.
+3. Compare and reconcile click-on-belt, radial deposits, pickup routing, Pick Block ordering, config sync, and updater behavior across all three Fabric versions.
+4. Increase 26.3 visual trace coverage only where the 26.3 GUI API supports it; keep F7/F8/S features that already exist.
+5. Run the three-target Fabric build/package matrix and inspect all artifacts.
+6. Run the live gameplay checklist in section 7 on each target, with special attention to the borrowed Diamond Axe/container lifecycle.
+7. Refresh this report from the resulting commit and attach exact Actions run/job results. Only then call Fabric parity complete and proceed to NeoForge.
