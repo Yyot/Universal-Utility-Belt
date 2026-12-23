@@ -4,6 +4,7 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
 import com.universalutilitybelt.client.screen.BeltSettingsScreen;
+import com.universalutilitybelt.client.screen.BeltDebugScreen;
 import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
