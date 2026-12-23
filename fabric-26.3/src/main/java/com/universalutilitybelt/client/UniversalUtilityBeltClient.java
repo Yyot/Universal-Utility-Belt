@@ -4,7 +4,6 @@ import com.universalutilitybelt.UniversalUtilityBelt;
 import com.universalutilitybelt.client.screen.BeltScreen;
 import com.universalutilitybelt.client.screen.RadialMenuScreen;
 import com.universalutilitybelt.client.screen.BeltSettingsScreen;
-import com.universalutilitybelt.client.screen.BeltUpdaterScreen;
 import com.universalutilitybelt.client.compat.PunchyCompat;
 import com.universalutilitybelt.client.BeltClientConfig;
 import com.universalutilitybelt.inventory.BeltContainer;
@@ -77,7 +76,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(UniversalUtilityBelt.MOD_ID, "controls"));
-    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG, VISUAL_DEBUG;
+    public static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_ENABLED, RECOVER_CACHED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, DEBUG_WINDOW, VISUAL_DEBUG;
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
@@ -208,8 +207,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         RECOVER_CACHED = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, CATEGORY));
         RETURN_BORROWED_TOOL = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, CATEGORY));
         OPEN_SETTINGS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, CATEGORY));
-        OPEN_UPDATER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, CATEGORY));
-        OPEN_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
+        DEBUG_WINDOW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, CATEGORY));
         VISUAL_DEBUG = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, CATEGORY));
         ClientPlayNetworking.registerGlobalReceiver(SelectHotbarSlotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
@@ -255,14 +253,10 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 }
             }
             while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
-            while (DEPOSIT_HELD.consumeClick()) {
-                if (client.options.keyShift.isDown()) ClientPlayNetworking.send(new DepositCursorItemPayload());
-                else ClientPlayNetworking.send(new DepositHeldItemPayload());
-            }
+            while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (RETURN_BORROWED_TOOL.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
-            while (OPEN_UPDATER.consumeClick()) client.gui.setScreen(new BeltUpdaterScreen(client.gui.screen()));
             while (VISUAL_DEBUG.consumeClick()) {
                 boolean enabledVisualTrace = !BeltClientConfig.visualScreenTracking();
                 BeltClientConfig.setVisualScreenTracking(enabledVisualTrace);
@@ -270,10 +264,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
                         enabledVisualTrace ? "Visual screen tracing enabled." : "Visual screen tracing disabled.");
             }
-            while (OPEN_DEBUG.consumeClick()) {
-                if (client.gui.screen() instanceof com.universalutilitybelt.client.screen.BeltDebugScreen debug)
+            while (DEBUG_WINDOW.consumeClick()) {
+                if (client.gui.screen() instanceof BeltDebugScreen debug) {
                     client.gui.setScreen(debug.parent());
-                else client.gui.setScreen(new com.universalutilitybelt.client.screen.BeltDebugScreen(client.gui.screen()));
+                } else if (client.player != null) {
+                    client.gui.setScreen(new BeltDebugScreen(client.gui.screen()));
+                }
             }
             while (RADIAL_MENU.consumeClick()) {
                 if (client.player != null && findBelt(client) != null) {
