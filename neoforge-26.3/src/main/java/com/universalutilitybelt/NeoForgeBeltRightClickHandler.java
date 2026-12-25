@@ -108,7 +108,7 @@ public final class NeoForgeBeltRightClickHandler {
             TrinketInventory slot = attachment.getInventory("legs/belt");
             if (slot != null && slot.getContainerSize() > 0
                     && slot.getItem(0).getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return new NeoForgeBeltInventory(slot.getItem(0));
+                return new NeoForgeBeltInventory(slot.getItem(0), player);
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
