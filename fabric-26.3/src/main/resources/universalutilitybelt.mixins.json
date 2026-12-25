@@ -11,7 +11,8 @@
     "CraftingResultSlotBeltUpgradeMixin",
     "CraftingMenuBeltUpgradeGuardMixin",
     "SmithingMenuBeltUpgradeMixin",
-    "InventoryMenuBeltSlotsMixin"
+    "InventoryMenuBeltSlotsMixin",
+    "AbstractContainerMenuBorrowedCursorReturnMixin"
   ],
   "client": [
     "MouseHandlerPickBlockMixin",
