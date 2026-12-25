@@ -207,6 +207,18 @@ public class UniversalUtilityBelt implements ModInitializer {
         private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof UtilityBeltItem) return;
+        ActiveBeltSelection borrowed = findActiveSelection(player, carried);
+        if (borrowed != null) {
+            deactivateBeltItem(player, borrowed);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Returned to original belt slot " + (borrowed.beltSlot() + 1) + "."), true);
+            return;
+        }
+        if (isBorrowedToolStack(carried)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "This borrowed tool has no active return record."), true);
+            return;
+        }
         clearOrphanedBorrowedTracking(player, carried);
         BeltLocation location = findBelt(player);
         if (location == null || location.stack().isEmpty()) return;
