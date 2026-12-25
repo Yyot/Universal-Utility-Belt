@@ -263,7 +263,24 @@ public final class NeoForgeBorrowedToolManager {
         if (id.isEmpty()) return null;
         for (Selection s : ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())
             if (id.equals(s.trackingId())) return s;
+        for (Selection s : PENDING.getOrDefault(player.getUUID(), Map.of()).values())
+            if (id.equals(s.trackingId())) return s;
         return null;
+    }
+
+    /** True when a stack still carries a borrowed-tool tracking marker. */
+    public static boolean isBorrowedToolStack(ItemStack stack) {
+        return isMarked(stack);
+    }
+
+    /** Return a cursor-held loan through its original belt and pouch record. */
+    public static boolean returnBorrowedCursor(ServerPlayer player, ItemStack cursor) {
+        Selection selection = findSelection(player, cursor);
+        if (selection == null) return false;
+        deactivate(player, selection);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+        return true;
     }
 
     public static void recoverCached(ServerPlayer player) {
