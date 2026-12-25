@@ -179,6 +179,7 @@ public static void checkForUpdates() {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
+                cleanupStaleUpdateJar(modsDir);
                 installedJar = locateInstalledJar(modsDir);
                 installedVersion = installedJar == null ? "not found" : installedJar.getFileName().toString();
                 String artifactName = "UniversalUtilityBelt-NeoForge-" + mcVersion;
@@ -217,7 +218,7 @@ public static void checkForUpdates() {
         WORKER.execute(() -> {
             try {
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
-                Files.createDirectories(modsDir);
+                cleanupStaleUpdateJar(modsDir);
                 Path current = locateInstalledJar(modsDir);
                 if (current == null) throw new IOException("Could not safely identify the installed NeoForge JAR.");
                 byte[] bytes = selectedJarBytes;
@@ -270,6 +271,11 @@ public static void checkForUpdates() {
     public static void reportError(String message) {
         status = "Action failed";
         detail = message == null || message.isBlank() ? "Unknown error." : message;
+    }
+
+    private static void cleanupStaleUpdateJar(Path modsDir) throws IOException {
+        Files.createDirectories(modsDir);
+        Files.deleteIfExists(modsDir.resolve("universalutilitybelt.update.jar"));
     }
 
     private static Path locateInstalledJar(Path modsDir) throws IOException {
