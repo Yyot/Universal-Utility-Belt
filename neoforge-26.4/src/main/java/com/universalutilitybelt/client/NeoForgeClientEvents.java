@@ -2,19 +2,12 @@ package com.universalutilitybelt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
-import com.universalutilitybelt.NeoForgeBeltMenu;
-import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,8 +16,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.minecraft.resources.Identifier;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -47,8 +38,6 @@ public final class NeoForgeClientEvents {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onMouseButtonPre);
-        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenInit);
-        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenRender);
     }
 
     private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
@@ -90,45 +79,6 @@ public final class NeoForgeClientEvents {
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
     public static void togglePower() { setPowerEnabled(!powerEnabled()); }
 
-
-    private static boolean canDepositCursorItem() {
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null) return false;
-        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(client.player);
-        if (beltStack.isEmpty()) return false;
-        return new NeoForgeBeltInventory(beltStack).canAccept(client.player.containerMenu.getCarried());
-    }
-
-    private static int beltButtonX(int screenWidth) { return (screenWidth - 176) / 2 + 77; }
-    private static int beltButtonY(int screenHeight) { return (screenHeight - 166) / 2 + 42; }
-
-    private static void onInventoryScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen)) return;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
-        int x = beltButtonX(screen.width);
-        int y = beltButtonY(screen.height);
-        event.addListener(Button.builder(Component.empty(), button -> {
-                    if (canDepositCursorItem()) NeoForgeClientNetwork.depositCursorItem();
-                    else NeoForgeClientNetwork.openBelt();
-                })
-                .bounds(x, y, 18, 18)
-                .tooltip(Tooltip.create(Component.literal("Belt")))
-                .build());
-    }
-
-    private static void onInventoryScreenRender(ScreenEvent.Render.Foreground event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen)) return;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
-        Identifier sprite = Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/item/utility_belt_sprite.png");
-        event.getGuiGraphics().blit(GuiPipeline.TEXTURED, sprite, beltButtonX(screen.width) + 1,
-                beltButtonY(screen.height) + 1, 0, 0, 16, 16, 16, 16, 16, 16);
-        if (canDepositCursorItem()) {
-            event.getGuiGraphics().text(client.font, Component.literal("+"),
-                    beltButtonX(screen.width) + 12, beltButtonY(screen.height) + 1, 0xFFFF55, true);
-        }
-    }
 
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
