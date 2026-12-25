@@ -24,7 +24,7 @@ public final class NeoForgeBeltDebugHud {
         Minecraft client = Minecraft.getInstance();
         if (!enabled || client.player == null || client.gui.screen() != null) return;
 
-        var entries = NeoForgeBeltDebugLog.snapshotCombined();
+        var entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
         int visible = Math.min(8, entries.size());
         int x = 8, y = 8, width = 340, height = 22 + visible * 12;
         graphics.fill(x, y, x + width, y + height, 0xC9101115);
@@ -34,14 +34,14 @@ public final class NeoForgeBeltDebugHud {
 
         int start = Math.max(0, entries.size() - visible);
         for (int i = start, row = 0; i < entries.size(); i++, row++) {
-            NeoForgeBeltDebugLog.Entry entry = entries.get(i);
+            com.universalutilitybelt.NeoForgeBeltDebugLog.Entry entry = entries.get(i);
             int color = switch (entry.level()) {
                 case ERROR -> 0xFFFF7777;
                 case WARNING -> 0xFFFFD45E;
                 case SUCCESS -> 0xFF8DFF9B;
                 case INFO -> 0xFFE6E6E6;
             };
-            String original = NeoForgeBeltDebugLog.format(entry);
+            String original = com.universalutilitybelt.NeoForgeBeltDebugLog.format(entry);
             String line = original;
             int maxWidth = width - 14;
             while (!line.isEmpty() && client.font.width(line) > maxWidth)
