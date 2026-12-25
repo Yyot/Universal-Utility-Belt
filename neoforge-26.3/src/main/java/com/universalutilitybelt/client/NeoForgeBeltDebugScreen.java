@@ -64,7 +64,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         int x = left + 12, max = panelW - 24;
 
         line(g, "UTILITY BELT — NEOFORGE DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  Copy Logs: in-memory diagnostics  •  Copy Server Log: latest.log",
+        line(g, "F8 / Esc: close  •  S: toggle live HUD  •  Copy Logs: in-memory diagnostics  •  Copy Server Log: latest.log",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int gap = 5;
@@ -113,9 +113,9 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         }
 
         int logY = top + 190;
-        line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().size() + " entries",
+        line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined().size() + " entries",
                 x, logY, max, 0xFFFFC46B);
-        List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
+        List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined();
         int visible = Math.max(1, (top + panelH - 22 - (logY + 17)) / 13);
         int start = Math.max(0, entries.size() - visible);
         for (int i = entries.size() - 1, row = 0; i >= start; i--, row++) {
@@ -134,7 +134,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     private void copyLogs() {
-        String text = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().stream()
+        String text = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined().stream()
                 .map(com.universalutilitybelt.NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
         Minecraft.getInstance().keyboardHandler.setClipboard(text.isBlank() ? "No Universal Utility Belt diagnostics yet." : text);
         com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
@@ -173,6 +173,14 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_S) {
+            boolean enabled = NeoForgeBeltDebugHud.toggle();
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "DebugHUD",
+                    enabled ? "Live HUD enabled; press F8 to reopen logs and S to hide."
+                            : "Live HUD hidden.");
+            onClose();
+            return true;
+        }
         if (event.key() == InputConstants.KEY_ESCAPE || event.key() == InputConstants.KEY_F8) {
             onClose();
             return true;
