@@ -89,7 +89,6 @@ public final class ModrinthRestartHelper {
                 }
 
                 if (-not $launcher) {
-                    Start-Process explorer.exe -ArgumentList @($ModsDir)
                     throw 'The update was installed, but Modrinth App could not be located. Open the profile in Modrinth manually.'
                 }
 
@@ -98,7 +97,6 @@ public final class ModrinthRestartHelper {
                 $log = Join-Path $env:TEMP 'UniversalUtilityBelt-updater.log'
                 Add-Content -LiteralPath $log -Value ("[{0}] {1}" -f (Get-Date), $_)
                 if (Test-Path -LiteralPath $ModsDir -PathType Container) {
-                    Start-Process explorer.exe -ArgumentList @($ModsDir)
                 }
             } finally {
                 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
