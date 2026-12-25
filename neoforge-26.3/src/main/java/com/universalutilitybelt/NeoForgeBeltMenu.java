@@ -67,7 +67,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
                 ItemStack carried = player.containerMenu.getCarried();
                 if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
                     if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, carried)) {
-                        player.sendSystemMessage(Component.literal(
+                        serverPlayer.sendSystemMessage(Component.literal(
                                 "This borrowed tool has no active return record."), true);
                     }
                     return;
