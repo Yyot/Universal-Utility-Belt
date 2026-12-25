@@ -936,6 +936,22 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    /** Return Auto Return-enabled loans before opening an interactive container block. */
+    public static void returnAutoReturnTools(ServerPlayer player) {
+        Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (active != null) {
+            for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                PermanentToolSlotSettings permanent = permanentToolSlot(player);
+                boolean protectedPermanentSlot = permanent.enabled()
+                        && permanent.slot() == selection.hotbarSlot();
+                if (!protectedPermanentSlot && autoReturnEnabled(player, selection.beltSlot())) {
+                    deactivateBeltItem(player, selection);
+                }
+            }
+        }
+        completePendingReturns(player);
+    }
+
     /** Return every accessible borrowed tool, preserving inaccessible loans for later recovery. */
     private static void returnAllBorrowed(ServerPlayer player) {
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
