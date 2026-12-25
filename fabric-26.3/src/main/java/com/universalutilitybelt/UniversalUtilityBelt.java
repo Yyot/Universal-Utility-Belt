@@ -192,7 +192,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 ItemStack stack = beltSlot.getItem(0);
                 if (stack.getItem() instanceof UtilityBeltItem) {
                     // BeltInventory writes its container component directly to this stack.
-                    return new BeltLocation(stack, () -> {});
+                    return new BeltLocation(stack, () -> beltSlot.setItem(0, stack));
                 }
             }
         }
