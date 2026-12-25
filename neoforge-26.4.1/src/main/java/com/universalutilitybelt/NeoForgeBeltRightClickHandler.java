@@ -108,7 +108,7 @@ public final class NeoForgeBeltRightClickHandler {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return new NeoForgeBeltInventory(stack);
+                return new NeoForgeBeltInventory(stack, player);
         }
         return null;
     }
