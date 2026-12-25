@@ -128,7 +128,7 @@ public final class NeoForgeBorrowedToolManager {
             if (target < 0) return;
         }
 
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         ItemStack utility = belt.getItem(beltSlot);
         if (utility.isEmpty() || !belt.canPlaceItem(beltSlot, utility)) return;
         ItemStack held = player.getInventory().getItem(target);
@@ -183,7 +183,7 @@ public final class NeoForgeBorrowedToolManager {
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         for (int slot = 0; slot < belt.getContainerSize(); slot++) {
             if (!belt.getItem(slot).isEmpty() || !belt.canPlaceItem(slot, held)) continue;
             belt.setItem(slot, held.copy());
@@ -222,7 +222,7 @@ public final class NeoForgeBorrowedToolManager {
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return false;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return false;
 
         belt.setItem(beltSlot, held.copy());
@@ -244,7 +244,7 @@ public final class NeoForgeBorrowedToolManager {
 
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (beltSlot >= belt.getContainerSize()) return;
         ItemStack stored = belt.getItem(beltSlot);
         if (stored.isEmpty() || isMarked(stored)) return;
@@ -476,7 +476,7 @@ public final class NeoForgeBorrowedToolManager {
             giveOrDrop(player, stack);
             return;
         }
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (!belt.canPlaceItem(selection.beltSlot(), stack)) {
             com.universalutilitybelt.NeoForgeBeltDebugLog.add(
                     com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "Return",
