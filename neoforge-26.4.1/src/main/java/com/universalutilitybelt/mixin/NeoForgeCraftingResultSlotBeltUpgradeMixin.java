@@ -2,7 +2,6 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.NeoForgeContent;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultSlot;
@@ -47,9 +46,6 @@ public abstract class NeoForgeCraftingResultSlotBeltUpgradeMixin {
 
             // NeoForge loan records store the issuing belt UUID, not a mutable
             // stack reference. Copying CUSTOM_DATA carries that UUID forward.
-            if (player instanceof ServerPlayer) {
-                // The manager will find the upgraded belt by the copied identity.
-            }
             return;
         }
     }
