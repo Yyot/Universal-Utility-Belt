@@ -74,6 +74,17 @@ public class BeltContainer extends AbstractContainerMenu {
         if (!player.level().isClientSide()) {
             if (!stillValid(player)) return;
             beltInv.refreshFromOwner();
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                    && slotId >= 0 && slotId < UtilityBeltItem.SLOT_COUNT) {
+                ItemStack carried = player.containerMenu.getCarried();
+                if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
+                    if (!UniversalUtilityBelt.returnBorrowedCursor(serverPlayer, carried)) {
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                                "This borrowed tool has no active return record."), true);
+                    }
+                    return;
+                }
+            }
         }
         super.clicked(slotId, button, clickType, player);
     }
@@ -90,6 +101,12 @@ public class BeltContainer extends AbstractContainerMenu {
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
+            if (!player.level().isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                    && index >= UtilityBeltItem.SLOT_COUNT
+                    && UniversalUtilityBelt.isBorrowedToolStack(stack)) {
+                UniversalUtilityBelt.returnBorrowedCursor(serverPlayer, stack);
+                return ItemStack.EMPTY;
+            }
             result = stack.copy();
             if (index < UtilityBeltItem.SLOT_COUNT) {
                 // From belt to player inventory
