@@ -87,7 +87,7 @@ public final class NeoForgeNetwork {
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
 
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (!belt.canAccept(carried)) return;
 
         for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
