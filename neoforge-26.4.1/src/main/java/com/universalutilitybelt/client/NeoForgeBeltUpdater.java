@@ -38,7 +38,7 @@ public final class NeoForgeBeltUpdater {
     private static volatile String status = "Not checked";
     private static volatile String installedVersion = "unknown";
     private static volatile String availableVersion = "unknown";
-    private static volatile String detail = "Check GitHub for a compatible NeoForge review build.";
+    private static volatile String detail = "Check GitHub for the newest compatible successful Actions build.";
     private static volatile boolean checking;
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
