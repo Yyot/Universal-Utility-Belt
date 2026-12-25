@@ -196,7 +196,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
         if (!equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem) {
             // BeltInventory writes its container component directly to this stack.
-            return new BeltLocation(equipped, () -> {});
+            return new BeltLocation(equipped, () -> AccessoryCompat.setEquippedBelt(player, equipped));
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
@@ -558,7 +558,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
         if (beltIdentity(equipped).equals(identity)) {
             if (found != null && found.stack() != equipped) return null;
-            found = new BeltLocation(equipped, () -> {});
+            found = new BeltLocation(equipped, () -> AccessoryCompat.setEquippedBelt(player, equipped));
         }
 
         var inventory = player.getInventory();
