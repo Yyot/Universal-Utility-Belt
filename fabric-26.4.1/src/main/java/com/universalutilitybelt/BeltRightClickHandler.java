@@ -88,6 +88,17 @@ public final class BeltRightClickHandler {
         return null;
     }
 
+    /** Keep vanilla-owned interactive blocks and menu-opening blocks out of belt tool use. */
+    private static boolean isVanillaInteractionTarget(BlockState state, Level level, BlockHitResult hit) {
+        var block = state.getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock
+                || state.getMenuProvider(level, hit.getBlockPos()) != null;
+    }
+
     private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
         BlockState state = level.getBlockState(hit.getBlockPos());
         if (stack.is(ItemTags.AXES))
@@ -141,7 +152,15 @@ public final class BeltRightClickHandler {
 
     public static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player)) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+            BlockState state = level.getBlockState(hit.getBlockPos());
+            boolean opensMenu = state.getMenuProvider(level, hit.getBlockPos()) != null;
+            if (isVanillaInteractionTarget(state, level, hit)) {
+                if (opensMenu && player instanceof ServerPlayer serverPlayer)
+                    UniversalUtilityBelt.returnAutoReturnTools(serverPlayer);
+                return InteractionResult.PASS;
+            }
+            if (!toolUseEnabled(player)) return InteractionResult.PASS;
             ItemStack heldStack = player.getItemInHand(hand);
             // Let vanilla own right-click actions from the held item: eating,
             // drinking, shield blocking, bow/crossbow use, and thrown items.
