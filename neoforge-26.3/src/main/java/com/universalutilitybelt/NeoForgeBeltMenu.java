@@ -20,7 +20,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
 
     public NeoForgeBeltMenu(int id, Inventory inventory, ItemStack beltStack) {
         super(NeoForgeContent.BELT_MENU.get(), id);
-        this.belt = new NeoForgeBeltInventory(beltStack);
+        this.belt = new NeoForgeBeltInventory(beltStack, inventory.player);
         for (int i = 0; i < 9; i++) addSlot(new BeltSlot(belt, i, 8 + i * 18, 18));
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 9; col++)
