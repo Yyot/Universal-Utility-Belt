@@ -29,6 +29,7 @@ public final class NeoForgeClientEvents {
     private NeoForgeClientEvents() {}
 
     public static void register(IEventBus modBus) {
+        NeoForgeBeltDebugHud.register(modBus);
         modBus.addListener(NeoForgeClientEvents::registerScreens);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
