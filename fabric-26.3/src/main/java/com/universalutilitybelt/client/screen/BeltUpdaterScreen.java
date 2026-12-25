@@ -52,7 +52,7 @@ public final class BeltUpdaterScreen extends Screen {
         line(g, "Minecraft: " + net.minecraft.SharedConstants.getCurrentVersion().name()
                 + "  •  Loader: Fabric", x, top + 38, 0xFF9DD7FF);
         line(g, "Installed version: " + BeltUpdater.installedVersion(), x, top + 60, 0xFFFFFFFF);
-        line(g, "Latest compatible release: " + BeltUpdater.availableVersion(), x, top + 78, 0xFFFFFFFF);
+        line(g, "Latest successful build: " + BeltUpdater.availableVersion(), x, top + 78, 0xFFFFFFFF);
         line(g, "Status: " + BeltUpdater.status(), x, top + 112, 0xFF8DFF9B);
         line(g, BeltUpdater.detail(), x, top + 132, 0xFFE0E0E0);
 
