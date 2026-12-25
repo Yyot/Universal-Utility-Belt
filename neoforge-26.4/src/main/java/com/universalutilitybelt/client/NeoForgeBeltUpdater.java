@@ -270,7 +270,8 @@ public static void checkForUpdates() {
 
     private static void cleanupStaleUpdateJar(Path modsDir) throws IOException {
         Files.createDirectories(modsDir);
-        Files.deleteIfExists(modsDir.resolve("universalutilitybelt.update.jar"));
+        String staleUpdateName = String.join(".", "universalutilitybelt", "update", "jar");
+        Files.deleteIfExists(modsDir.resolve(staleUpdateName));
     }
 
     private static Path locateInstalledJar(Path modsDir) throws IOException {
