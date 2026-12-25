@@ -152,7 +152,7 @@ public final class BeltRightClickHandler {
 
     public static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || player.isUsingItem()) return InteractionResult.PASS;
             BlockState state = level.getBlockState(hit.getBlockPos());
             boolean opensMenu = state.getMenuProvider(level, hit.getBlockPos()) != null;
             if (isVanillaInteractionTarget(state, level, hit)) {
