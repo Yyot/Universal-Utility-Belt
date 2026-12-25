@@ -56,5 +56,16 @@ public abstract class SmithingMenuBeltUpgradeMixin {
         CustomData metadata = base.get(DataComponents.CUSTOM_DATA);
         if (metadata == null) result.remove(DataComponents.CUSTOM_DATA);
         else result.set(DataComponents.CUSTOM_DATA, metadata);
+
+        // Re-publish the modified result so its issuing-belt identity reaches the client.
+        SmithingMenu menu = (SmithingMenu) (Object) this;
+        int resultSlot = menu.getResultSlot();
+        ItemStack resultCopy = result.copy();
+        this.resultSlots.setItem(0, resultCopy);
+        menu.setRemoteSlot(resultSlot, resultCopy);
+        if (this.player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(
+                    menu.containerId, menu.incrementStateId(), resultSlot, resultCopy));
+        }
     }
 }
