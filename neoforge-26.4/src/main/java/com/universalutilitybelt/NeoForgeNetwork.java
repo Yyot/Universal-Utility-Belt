@@ -140,7 +140,7 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         boolean success = NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
-                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(payload.slot(), success));
+                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(player.containerMenu.containerId, payload.slot(), success));
                     }
                 });
         registrar.playToServer(NeoForgeSelectBeltSlotPayload.TYPE, NeoForgeSelectBeltSlotPayload.CODEC,
