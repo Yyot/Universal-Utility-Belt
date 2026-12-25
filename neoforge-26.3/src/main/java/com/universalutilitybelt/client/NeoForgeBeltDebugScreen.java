@@ -113,9 +113,9 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         }
 
         int logY = top + 190;
-        line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined().size() + " entries",
+        line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().size() + " entries",
                 x, logY, max, 0xFFFFC46B);
-        List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined();
+        List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
         int visible = Math.max(1, (top + panelH - 22 - (logY + 17)) / 13);
         int start = Math.max(0, entries.size() - visible);
         for (int i = entries.size() - 1, row = 0; i >= start; i--, row++) {
@@ -134,7 +134,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     private void copyLogs() {
-        String text = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshotCombined().stream()
+        String text = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().stream()
                 .map(com.universalutilitybelt.NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
         Minecraft.getInstance().keyboardHandler.setClipboard(text.isBlank() ? "No Universal Utility Belt diagnostics yet." : text);
         com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
@@ -175,7 +175,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     @Override public boolean keyPressed(KeyEvent event) {
         if (event.key() == InputConstants.KEY_S) {
             boolean enabled = NeoForgeBeltDebugHud.toggle();
-            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "DebugHUD",
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "DebugHUD",
                     enabled ? "Live HUD enabled; press F8 to reopen logs and S to hide."
                             : "Live HUD hidden.");
             onClose();
