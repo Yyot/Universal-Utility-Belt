@@ -1,5 +1,6 @@
 package com.universalutilitybelt.mixin;
 import com.universalutilitybelt.NeoForgeContent;
+import com.universalutilitybelt.client.NeoForgeBeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -16,11 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class NeoForgeInventoryScreenBeltSlotsMixin {
  @Unique private int universalutilitybelt$active=-1;
  @Unique private boolean universalutilitybelt$book;
+ @Unique private boolean universalutilitybelt$hasBookState;
  @Inject(method="containerTick",at=@At("TAIL"),remap=false)
  private void universalutilitybelt$position(CallbackInfo ci) {
   Player player=Minecraft.getInstance().player;
   if(player==null||!(player.containerMenu instanceof InventoryMenu menu))return;
   boolean book=((NeoForgeRecipeBookAccess)this).universalutilitybelt$recipeBook().isVisible();
+  if(universalutilitybelt$hasBookState && book!=universalutilitybelt$book)
+   NeoForgeBeltScreenInputGuard.armForLayoutTransition();
+  universalutilitybelt$hasBookState=true;
   int count=0; boolean changed=false;
   for(Slot slot:menu.slots) if(slot instanceof NeoForgeBeltPouchMenuSlot pouch) {
    if(slot.isActive())count++;
