@@ -9,6 +9,7 @@
     "AbstractContainerMenuCreativeBeltClickMixin",
     "BorrowedToolBeltClickGuardMixin",
     "InventoryMenuBeltSlotsMixin",
+    "AbstractContainerMenuBorrowedCursorReturnMixin",
     "CraftingResultSlotBeltUpgradeMixin",
     "CraftingMenuBeltUpgradeGuardMixin",
     "SmithingMenuBeltUpgradeMixin"
