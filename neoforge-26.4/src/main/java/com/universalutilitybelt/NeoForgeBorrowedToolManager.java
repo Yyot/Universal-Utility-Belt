@@ -694,6 +694,19 @@ public final class NeoForgeBorrowedToolManager {
         return data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
     }
 
+    public static String debugLoanSummary(UUID playerId) {
+        List<String> loans = new ArrayList<>();
+        ACTIVE.getOrDefault(playerId, Map.of()).values().forEach(selection ->
+                loans.add("ACTIVE id=" + shortId(selection.trackingId()) + " hotbar="
+                        + (selection.hotbarSlot() + 1) + " pouch=" + (selection.beltSlot() + 1)
+                        + " belt=" + shortId(selection.beltIdentity())));
+        PENDING.getOrDefault(playerId, Map.of()).values().forEach(selection ->
+                loans.add("PENDING id=" + shortId(selection.trackingId()) + " hotbar="
+                        + (selection.hotbarSlot() + 1) + " pouch=" + (selection.beltSlot() + 1)
+                        + " belt=" + shortId(selection.beltIdentity())));
+        return loans.isEmpty() ? "none" : String.join(" | ", loans);
+    }
+
     public static String debugLoanCounts(UUID playerId) {
         return "active=" + ACTIVE.getOrDefault(playerId, Map.of()).size()
                 + " pending=" + PENDING.getOrDefault(playerId, Map.of()).size();
