@@ -30,6 +30,7 @@ public final class NeoForgeRadialScreen extends Screen {
     private boolean closing;
     private boolean pendingDeposit;
     private int pendingDepositSlot = -1;
+    private int pendingDepositContainerId = -1;
 
     private static final Identifier WHEEL = texture("radial_wheel");
     private static final Identifier POUCH = texture("radial_pouch");
@@ -96,16 +97,18 @@ public final class NeoForgeRadialScreen extends Screen {
         return false;
     }
 
-    public static void onDepositResult(int slot, boolean success) {
+    public static void onDepositResult(int containerId, int slot, boolean success) {
         Minecraft client = Minecraft.getInstance();
         if (client.gui.screen() instanceof NeoForgeRadialScreen screen)
-            screen.handleDepositResult(slot, success);
+            screen.handleDepositResult(containerId, slot, success);
     }
 
-    private void handleDepositResult(int slot, boolean success) {
-        if (!pendingDeposit || pendingDepositSlot != slot) return;
+    private void handleDepositResult(int containerId, int slot, boolean success) {
+        if (!pendingDeposit || pendingDepositSlot != slot
+                || pendingDepositContainerId != containerId) return;
         pendingDeposit = false;
         pendingDepositSlot = -1;
+        pendingDepositContainerId = -1;
         inventory.refreshFromOwner();
         com.universalutilitybelt.NeoForgeBeltDebugLog.add(
                 success ? com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS
@@ -238,6 +241,7 @@ public final class NeoForgeRadialScreen extends Screen {
                     if (!pendingDeposit) {
                         pendingDeposit = true;
                         pendingDepositSlot = i;
+                        pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
                         com.universalutilitybelt.NeoForgeBeltDebugLog.add(
                                 com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Radial",
                                 "ACTION=deposit request pouch=" + (i + 1) + " item=" + carried.getHoverName().getString()
