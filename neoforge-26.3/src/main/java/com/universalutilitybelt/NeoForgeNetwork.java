@@ -77,6 +77,13 @@ public final class NeoForgeNetwork {
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+            if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(player, carried)) {
+                player.sendSystemMessage(Component.literal(
+                        "This borrowed tool has no active return record."), true);
+            }
+            return;
+        }
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
