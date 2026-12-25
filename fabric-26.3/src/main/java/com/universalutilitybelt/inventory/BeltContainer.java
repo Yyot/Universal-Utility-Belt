@@ -79,7 +79,7 @@ public class BeltContainer extends AbstractContainerMenu {
                 ItemStack carried = player.containerMenu.getCarried();
                 if (UniversalUtilityBelt.isBorrowedToolStack(carried)) {
                     if (!UniversalUtilityBelt.returnBorrowedCursor(serverPlayer, carried)) {
-                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                                 "This borrowed tool has no active return record."), true);
                     }
                     return;
