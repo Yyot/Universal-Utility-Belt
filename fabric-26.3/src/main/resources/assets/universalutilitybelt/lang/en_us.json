@@ -10,7 +10,6 @@
   "screen.universalutilitybelt.radial_hint": "Left-click: borrow tool  |  Right-click: swap with held item",
   "key.universalutilitybelt.toggle_enabled": "Toggle Automation",
   "key.universalutilitybelt.recover_cached": "Recover Cached",
-  "key.universalutilitybelt.return_borrowed_tool": "Return Borrowed Tool",
   "key.universalutilitybelt.open_settings": "Belt Settings",
   "screen.universalutilitybelt.settings": "Utility Belt Settings",
   "settings.universalutilitybelt.auto_return_on": "Auto Return: ON",
