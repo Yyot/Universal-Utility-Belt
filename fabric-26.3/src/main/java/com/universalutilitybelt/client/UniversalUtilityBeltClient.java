@@ -74,7 +74,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean enabled = true;
     private static int autoCooldown = 0;
     private static BlockPos lastTarget = null;
-    private static int cropSoilProtectionTicks = 0;
+    private static BlockPos lastAttackedCropPos = null;
+    private static int cropHarvestDelayTicks = 0;
     private static int lastObservedSelectedSlot = -1;
     private static int pendingSpyglassSlot = -1;
     private static boolean spyglassUseStarted = false;
@@ -717,20 +718,41 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
 
+        // Detect an actual crop break at the position we were attacking.
+        // Merely looking away from an intact crop must not start the delay.
+        if (lastAttackedCropPos != null
+                && !(client.level.getBlockState(lastAttackedCropPos).getBlock() instanceof CropBlock)) {
+            cropHarvestDelayTicks = 12;
+            lastAttackedCropPos = null;
+        }
+
         // Wait until the player actually holds the mine/attack control.
         // Looking at a block alone must never switch the selected tool.
         if (!client.options.keyAttack.isDown()) {
             lastTarget = null;
-            cropSoilProtectionTicks = 0;
             automaticSelectionPending = false;
             automaticSelectionRetryTicks = 0;
             return;
         }
 
+        // Briefly suppress tool changes after a crop has actually been broken.
+        // Keep the current target latched during the delay so it cannot select
+        // a tool for the block behind the harvested crop.
+        if (cropHarvestDelayTicks > 0) {
+            cropHarvestDelayTicks--;
+            automaticSelectionPending = false;
+            automaticSelectionRetryTicks = 0;
+            if (cropHarvestDelayTicks > 0) {
+                lastTarget = client.hitResult instanceof BlockHitResult currentHit
+                        && currentHit.getType() == HitResult.Type.BLOCK
+                        ? currentHit.getBlockPos() : null;
+                if (autoCooldown > 0) autoCooldown--;
+                return;
+            }
+            lastTarget = null;
+        }
+
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
-            // A brief miss can occur between a crop breaking and the crosshair
-            // settling on the block behind it. Keep the harvest grace period
-            // alive while attack remains held.
             lastTarget = null;
             automaticSelectionPending = false;
             automaticSelectionRetryTicks = 0;
@@ -739,22 +761,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         BlockPos targetPos = hit.getBlockPos();
         BlockState state = client.level.getBlockState(targetPos);
-
-        // While a crop is under the crosshair, arm a short harvest grace period.
-        // Once the crop breaks, suppress ALL automatic tool changes during that
-        // period, regardless of whether the crosshair lands on farmland, logs,
-        // stone, or another nearby block. This prevents the post-harvest target
-        // from pulling out a different tool while the player is still farming.
         if (state.getBlock() instanceof CropBlock) {
-            cropSoilProtectionTicks = 12;
-        } else if (cropSoilProtectionTicks > 0) {
-            cropSoilProtectionTicks--;
-            if (cropSoilProtectionTicks > 0) {
-                lastTarget = targetPos;
-                if (autoCooldown > 0) autoCooldown--;
-                return;
-            }
-            cropSoilProtectionTicks = 0;
+            lastAttackedCropPos = targetPos.immutable();
         }
 
         if (autoCooldown > 0) { autoCooldown--; return; }
