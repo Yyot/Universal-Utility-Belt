@@ -104,7 +104,7 @@ public final class NeoForgeBeltRightClickHandler {
     private static NeoForgeBeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
         if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-            return new NeoForgeBeltInventory(equipped);
+            return new NeoForgeBeltInventory(equipped, player);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
