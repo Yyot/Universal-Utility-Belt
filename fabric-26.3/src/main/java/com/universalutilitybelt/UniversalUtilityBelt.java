@@ -304,6 +304,16 @@ public class UniversalUtilityBelt implements ModInitializer {
         return null;
     }
 
+    /** Return a borrowed stack placed on the cursor to the belt that issued the loan. */
+    public static boolean returnBorrowedCursor(ServerPlayer player, ItemStack cursor) {
+        ActiveBeltSelection selection = findActiveSelection(player, cursor);
+        if (selection == null) return false;
+        deactivateBeltItem(player, selection);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+        return true;
+    }
+
     private static void swapWithBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= UtilityBeltItem.SLOT_COUNT) return;
         var inventory = player.getInventory();
