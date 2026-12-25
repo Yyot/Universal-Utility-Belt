@@ -41,7 +41,7 @@ public final class AccessoryCompat {
             Object current = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
             if (!(current instanceof ItemStack currentStack) || currentStack.isEmpty()
                     || !isBelt.test(currentStack)) return false;
-            if (currentStack != expected && !ItemStack.isSameItemSameComponents(currentStack, expected)) return false;
+            if (currentStack != expected) return false;
             invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, expected);
             Object stored = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
             return stored instanceof ItemStack actual && ItemStack.isSameItemSameComponents(actual, expected);
