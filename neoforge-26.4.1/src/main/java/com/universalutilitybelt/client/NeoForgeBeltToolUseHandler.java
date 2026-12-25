@@ -34,6 +34,7 @@ public final class NeoForgeBeltToolUseHandler {
     private static int pendingTicks;
     private static boolean interactionSent;
     private static net.minecraft.core.BlockPos lastIgnoredRightClickTarget;
+    private static boolean lastNativeRightClickLogged;
 
     private NeoForgeBeltToolUseHandler() {}
 
@@ -51,14 +52,14 @@ public final class NeoForgeBeltToolUseHandler {
 
         // Opening a container is a block interaction, not a request to borrow its mining tool.
         // Chests are axe-mineable; do not pull an axe from the belt just to open one.
-        if (!held) lastIgnoredRightClickTarget = null;
+        if (!held) { lastIgnoredRightClickTarget = null; lastNativeRightClickLogged = false; }
         if (isMenuProviderBlockTarget(client) || isToggleInteractionBlockTarget(client)) {
             if (held && client.hitResult instanceof BlockHitResult hit
                     && hit.getType() == HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
                 if (!target.equals(lastIgnoredRightClickTarget)) {
                     BlockState targetState = client.level.getBlockState(target);
-                    NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ToolUse",
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "ToolUse",
                             "RIGHT_CLICK_TARGET block=" + targetState.getBlock().getDescriptionId()
                                     + " pos=" + target + " decision=VANILLA_PASSTHROUGH reason=interactive_block");
                 }
@@ -68,8 +69,17 @@ public final class NeoForgeBeltToolUseHandler {
             return;
         }
 
-        if (client.player.isUsingItem()
-                || (hasNativeRightClickAction(hand) && !shouldUseBeltHoeForHeldCrop(client, hand, held))) {
+        boolean usingItem = client.player.isUsingItem();
+        boolean nativeRightClickAction = hasNativeRightClickAction(hand)
+                && !shouldUseBeltHoeForHeldCrop(client, hand, held);
+        if (usingItem || nativeRightClickAction) {
+            if (held && !usingItem && nativeRightClickAction && !lastNativeRightClickLogged) {
+                com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                        com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "ToolUse",
+                        "NATIVE_HANDLER decision=VANILLA_PASSTHROUGH reason=native_item_action item="
+                                + hand.getHoverName().getString());
+                lastNativeRightClickLogged = true;
+            }
             reset();
             return;
         }
