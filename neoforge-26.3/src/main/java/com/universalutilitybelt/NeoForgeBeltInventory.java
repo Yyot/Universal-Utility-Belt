@@ -32,7 +32,7 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
             TrinketInventory slot = attachment.getInventory("legs/belt");
             if (slot == null || slot.getContainerSize() <= 0) return;
             ItemStack current = slot.getItem(0);
-            if (current == owner || ItemStack.isSameItemSameComponents(current, owner))
+            if (current == owner)
                 slot.setItem(0, owner);
         });
     }
