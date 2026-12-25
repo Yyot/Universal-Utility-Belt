@@ -33,7 +33,7 @@ public final class NeoForgeAutoToolHandler {
 
     public static void tick(Minecraft client) {
         if (client.player == null || client.level == null) return;
-        if (!NeoForgeClientEvents.powerEnabled() || !NeoForgeClientConfig.beltToolUse()) {
+        if (!NeoForgeClientEvents.powerEnabled()) {
             reset();
             return;
         }
