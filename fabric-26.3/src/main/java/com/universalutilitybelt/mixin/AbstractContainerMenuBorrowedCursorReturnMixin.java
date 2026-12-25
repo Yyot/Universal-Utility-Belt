@@ -30,7 +30,7 @@ public abstract class AbstractContainerMenuBorrowedCursorReturnMixin {
         Slot target = this.slots.get(slotId);
         if (!(target instanceof BeltPouchMenuSlot) || !target.isActive()) return;
 
-        ItemStack carried = this.getCarried();
+        ItemStack carried = ((AbstractContainerMenu) (Object) this).getCarried();
         if (!UniversalUtilityBelt.isBorrowedToolStack(carried)) return;
         if (!UniversalUtilityBelt.returnBorrowedCursor(serverPlayer, carried)) {
             serverPlayer.sendSystemMessage(Component.literal(
