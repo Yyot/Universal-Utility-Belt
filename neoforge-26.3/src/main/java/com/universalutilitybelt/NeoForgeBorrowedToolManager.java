@@ -384,13 +384,15 @@ public final class NeoForgeBorrowedToolManager {
     /** Returns Auto Return-enabled loans when automatic tool mode is re-enabled. */
     public static void returnBorrowedOnHotbarFocusChange(ServerPlayer player) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
-        if (selections == null) return;
-        for (Selection selection : new ArrayList<>(selections.values())) {
-            boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
-                    && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player);
-            if (!permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
-                deactivate(player, selection);
+        if (selections != null) {
+            for (Selection selection : new ArrayList<>(selections.values())) {
+                boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
+                        && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player);
+                if (!permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
+                    deactivate(player, selection);
+            }
         }
+        completePending(player);
     }
 
     public static void returnAll(ServerPlayer player) {
