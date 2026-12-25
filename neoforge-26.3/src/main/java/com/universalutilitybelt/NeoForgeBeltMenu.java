@@ -63,6 +63,16 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         if (!player.level().isClientSide()) {
             if (!stillValid(player)) return;
             belt.refreshFromOwner();
+            if (player instanceof ServerPlayer serverPlayer && slotId >= 0 && slotId < 9) {
+                ItemStack carried = player.containerMenu.getCarried();
+                if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+                    if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, carried)) {
+                        player.sendSystemMessage(Component.literal(
+                                "This borrowed tool has no active return record."), true);
+                    }
+                    return;
+                }
+            }
         }
         super.clicked(slotId, button, input, player);
     }
@@ -76,6 +86,11 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
+            if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer && index >= 9
+                    && NeoForgeBorrowedToolManager.isBorrowedToolStack(stack)) {
+                NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, stack);
+                return ItemStack.EMPTY;
+            }
             result = stack.copy();
             if (index < 9) {
                 if (!moveItemStackTo(stack, 9, slots.size(), true)) return ItemStack.EMPTY;
