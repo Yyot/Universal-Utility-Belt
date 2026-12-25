@@ -113,15 +113,17 @@ public final class NeoForgeBeltDebugScreen extends Screen {
             line(g, "Belt UUID: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugBeltIdentity(beltStack)
                     + " • Loans: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanCounts(player.getUUID()),
                     x, top + 176, max, 0xFFFFC46B);
+            line(g, "Loan records: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanSummary(player.getUUID()),
+                    x, top + 190, max, 0xFFFFFFFF);
             line(g, "Cursor loan: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanState(
                     player.getUUID(), player.containerMenu.getCarried(), beltStack),
-                    x, top + 190, max, 0xFF9DD7FF);
+                    x, top + 204, max, 0xFF9DD7FF);
             line(g, "Main-hand loan: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanState(
                     player.getUUID(), player.getMainHandItem(), beltStack),
-                    x, top + 204, max, 0xFF9DD7FF);
+                    x, top + 218, max, 0xFF9DD7FF);
         }
 
-        int logY = top + 222;
+        int logY = top + 236;
         line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().size() + " entries",
                 x, logY, max, 0xFFFFC46B);
         List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
