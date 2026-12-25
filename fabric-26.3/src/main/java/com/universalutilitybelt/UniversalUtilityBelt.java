@@ -498,7 +498,7 @@ public class UniversalUtilityBelt implements ModInitializer {
                 ItemStack equipped = beltSlot.getItem(0);
                 if (beltIdentity(equipped).equals(identity)) {
                     if (found != null && found.stack() != equipped) return null;
-                    found = new BeltLocation(equipped, () -> AccessoryCompat.setEquippedBelt(player, equipped));
+                    found = new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
                 }
             }
         }
