@@ -31,6 +31,12 @@ public final class ModrinthRestartHelper {
                 Wait-Process -Id $MinecraftPid -ErrorAction SilentlyContinue
                 Start-Sleep -Milliseconds 750
 
+                # Remove the legacy JAR-suffixed staging file before Modrinth relaunches.
+                $staleUpdateJar = Join-Path $ModsDir 'universalutilitybelt.update.jar'
+                if (Test-Path -LiteralPath $staleUpdateJar -PathType Leaf) {
+                    Remove-Item -LiteralPath $staleUpdateJar -Force
+                }
+
                 if (-not (Test-Path -LiteralPath $Stage -PathType Leaf)) {
                     throw "Verified update file is missing: $Stage"
                 }
@@ -96,8 +102,6 @@ public final class ModrinthRestartHelper {
             } catch {
                 $log = Join-Path $env:TEMP 'UniversalUtilityBelt-updater.log'
                 Add-Content -LiteralPath $log -Value ("[{0}] {1}" -f (Get-Date), $_)
-                if (Test-Path -LiteralPath $ModsDir -PathType Container) {
-                }
             } finally {
                 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
             }
