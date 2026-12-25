@@ -34,16 +34,21 @@ public final class NeoForgeBeltRightClickHandler {
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !NeoForgeNetwork.isPowerEnabled(player)
-                || !NeoForgeNetwork.isBeltToolUseEnabled(player)
                 || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
 
-        ItemStack held = player.getItemInHand(event.getHand());
-        if (hasNativeRightClickAction(held)) return;
         BlockHitResult hit = event.getHitVec();
         Level level = event.getLevel();
         BlockState state = level.getBlockState(hit.getBlockPos());
+        boolean opensMenu = state.getMenuProvider(level, hit.getBlockPos()) != null;
+        if (isVanillaInteractionTarget(state, level, hit)) {
+            if (opensMenu) NeoForgeBorrowedToolManager.returnBorrowedOnHotbarFocusChange(player);
+            return;
+        }
+        if (!NeoForgeNetwork.isPowerEnabled(player) || !NeoForgeNetwork.isBeltToolUseEnabled(player)) return;
+
+        ItemStack held = player.getItemInHand(event.getHand());
+        if (hasNativeRightClickAction(held)) return;
         if (isRelevantBlockTool(held, state, level, hit, player)) return;
         if (shouldPreserveHeldBlockItem(player, level, hit, held)) return;
 
@@ -111,6 +116,17 @@ public final class NeoForgeBeltRightClickHandler {
                 return new NeoForgeBeltInventory(stack);
         }
         return null;
+    }
+
+    /** Keep vanilla-owned interactive blocks and menu-opening blocks out of belt tool use. */
+    private static boolean isVanillaInteractionTarget(BlockState state, Level level, BlockHitResult hit) {
+        var block = state.getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock
+                || state.getMenuProvider(level, hit.getBlockPos()) != null;
     }
 
     private static boolean isRelevantBlockTool(ItemStack stack, BlockState state, Level level,
