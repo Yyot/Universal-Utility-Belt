@@ -113,9 +113,18 @@ public class UniversalUtilityBelt implements ModInitializer {
             return;
         }
         List<SavedSelection> saved = new java.util.ArrayList<>();
-        active.values().forEach(a -> saved.add(new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection(), a.trackingId(), false)));
-        pending.values().forEach(a -> saved.add(new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection(), a.trackingId(), true)));
+        active.values().forEach(a -> saved.add(new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection(), a.trackingId(), beltIdentity(a.beltStack()), false)));
+        pending.values().forEach(a -> saved.add(new SavedSelection(a.beltSlot(), a.hotbarSlot(), a.borrowedItem(), a.previousStack().copy(), a.automaticToolSelection(), a.trackingId(), beltIdentity(a.beltStack()), true)));
         player.setAttached(SAVED_SELECTIONS, List.copyOf(saved));
+    }
+
+    /** Rebuild an identity-only belt reference after reconnect; never snapshot stale belt contents. */
+    private static ItemStack beltIdentityReference(String identity) {
+        if (identity == null || identity.isEmpty()) return ItemStack.EMPTY;
+        ItemStack reference = new ItemStack(UTILITY_BELT);
+        CustomData.update(DataComponents.CUSTOM_DATA, reference,
+                tag -> tag.putString("universalutilitybelt_belt_id", identity));
+        return reference;
     }
 
     /** Return anything that was still borrowed when the player's data was last saved. */
@@ -123,7 +132,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         List<SavedSelection> saved = player.getAttached(SAVED_SELECTIONS);
         if (saved == null || saved.isEmpty()) return;
         for (SavedSelection savedSelection : saved) {
-            ActiveBeltSelection selection = new ActiveBeltSelection(ItemStack.EMPTY, savedSelection.beltSlot(), savedSelection.hotbarSlot(),
+            ActiveBeltSelection selection = new ActiveBeltSelection(beltIdentityReference(savedSelection.beltIdentity()), savedSelection.beltSlot(), savedSelection.hotbarSlot(),
                     savedSelection.borrowedItem(), savedSelection.previousStack().copy(), savedSelection.automaticToolSelection(), savedSelection.trackingId());
             if (savedSelection.pending()) {
                 PENDING_BORROWED_RETURNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(selection.trackingId(), selection);
