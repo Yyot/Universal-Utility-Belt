@@ -254,14 +254,9 @@ public static void checkForUpdates() {
         try {
             ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
         } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
-            // Not a Windows/Modrinth profile: keep the verified file staged and
-            // let the player finish the swap by hand.
-            if (!java.awt.Desktop.isDesktopSupported())
-                throw new IOException(unsupported.getMessage()
-                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
-            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
             status = "Update staged";
-            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with "
+                    + "universalutilitybelt.update in the active instance's mods folder, then relaunch.";
             return;
         }
         status = "Restarting";
