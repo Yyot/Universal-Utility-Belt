@@ -1,5 +1,7 @@
 {
   "item.universalutilitybelt.utility_belt": "Legacy Utility Belt",
+  "item.universalutilitybelt.worn_utility_belt": "Worn Utility Belt",
+  "item.universalutilitybelt.specialist_utility_belt": "Specialist Utility Belt",
   "container.universalutilitybelt.belt": "Utility Belt",
   "key.universalutilitybelt.open_belt": "Open Belt",
   "key.universalutilitybelt.deposit_held": "Deposit Held Item",
