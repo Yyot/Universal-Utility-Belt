@@ -2,7 +2,6 @@ package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.client.NeoForgeBeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.ContainerInput;
@@ -17,9 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class NeoForgeContainerScreenPouchClickMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAfterLayoutMove(
-            SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+            Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
         if (!((Object) this instanceof InventoryScreen)) return;
-        Slot slot = slotWidget == null ? null : slotWidget.slot();
         if (slot instanceof NeoForgeBeltPouchMenuSlot && NeoForgeBeltScreenInputGuard.consumeIfArmed()) {
             ci.cancel();
         }
