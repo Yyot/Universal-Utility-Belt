@@ -288,13 +288,6 @@ public static void checkForUpdates() {
         }
     }
 
-    private static String digestValue(String digest) throws IOException {
-        int separator = digest.indexOf(':');
-        if (separator < 0 || !digest.substring(0, separator).equalsIgnoreCase("sha256"))
-            throw new IOException("The release asset does not provide a SHA-256 digest.");
-        return digest.substring(separator + 1).toLowerCase(Locale.ROOT);
-    }
-
     private static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
