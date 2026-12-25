@@ -9,6 +9,8 @@
     "AbstractContainerMenuCreativeBeltClickMixin",
     "BorrowedToolBeltClickGuardMixin",
     "CraftingResultSlotBeltUpgradeMixin",
+    "CraftingMenuBeltUpgradeGuardMixin",
+    "SmithingMenuBeltUpgradeMixin",
     "InventoryMenuBeltSlotsMixin"
   ],
   "client": [
