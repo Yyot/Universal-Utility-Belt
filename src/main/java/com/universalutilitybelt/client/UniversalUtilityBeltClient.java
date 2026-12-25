@@ -92,6 +92,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static int projectileQuietTicks = 0;
     private static boolean projectileWasConsumed = false;
     private static BlockPos lastIgnoredRightClickTarget = null;
+    private static boolean lastNativeRightClickLogged = false;
     private static final int MIN_PROJECTILE_QUIET_TICKS = 20;
     private static int pendingToolUseSlot = -1;
     private static Item pendingToolUseExpectedItem = null;
@@ -298,7 +299,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Right-clicking a container is an interaction, not a request to borrow its mining tool.
         // Chests are axe-mineable, so without this guard the tool-use helper can pull an axe
         // out of the belt just to open the chest, then repeat that borrow after a hotbar change.
-        if (!held) lastIgnoredRightClickTarget = null;
+        if (!held) { lastIgnoredRightClickTarget = null; lastNativeRightClickLogged = false; }
         if (isMenuProviderBlockTarget(client) || isToggleInteractionBlockTarget(client)) {
             if (held && client.hitResult instanceof BlockHitResult hit
                     && hit.getType() == HitResult.Type.BLOCK) {
@@ -324,8 +325,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // otherwise the server sees the borrowed shears instead of the bucket.
         // Include buckets explicitly because empty and filled buckets have no
         // sustained use animation, and protect all other native-use items too.
-        if (client.player.isUsingItem()
-                || (hasNativeRightClickAction(heldStack) && !shouldUseBeltHoeForHeldCrop(client, heldStack, held))) {
+        boolean usingItem = client.player.isUsingItem();
+        boolean nativeRightClickAction = hasNativeRightClickAction(heldStack)
+                && !shouldUseBeltHoeForHeldCrop(client, heldStack, held);
+        if (usingItem || nativeRightClickAction) {
+            if (held && !usingItem && nativeRightClickAction && !lastNativeRightClickLogged) {
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "ToolUse",
+                        "NATIVE_HANDLER decision=VANILLA_PASSTHROUGH reason=native_item_action item="
+                                + heldStack.getHoverName().getString());
+                lastNativeRightClickLogged = true;
+            }
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
