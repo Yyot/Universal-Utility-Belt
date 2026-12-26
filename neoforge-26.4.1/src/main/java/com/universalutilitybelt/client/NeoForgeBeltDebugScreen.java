@@ -64,7 +64,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         int x = left + 12, max = panelW - 24;
 
         line(g, "UTILITY BELT — NEOFORGE DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8 / Esc: close  •  Copy Logs: in-memory diagnostics  •  Copy Server Log: latest.log",
+        line(g, "F8 / Esc: close  •  S: toggle live HUD  •  Copy Logs: in-memory diagnostics  •  Copy Server Log: latest.log",
                 x, top + 26, max, 0xFFCCCCCC);
 
         int gap = 5;
@@ -110,9 +110,20 @@ public final class NeoForgeBeltDebugScreen extends Screen {
                             !unlocked ? 0xFF777777 : stack.isEmpty() ? 0xFFAAAAAA : 0xFFFFFFFF);
                 }
             }
+            line(g, "Belt UUID: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugBeltIdentity(beltStack)
+                    + " • Loans: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanCounts(player.getUUID()),
+                    x, top + 176, max, 0xFFFFC46B);
+            line(g, "Loan records: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanSummary(player.getUUID()),
+                    x, top + 190, max, 0xFFFFFFFF);
+            line(g, "Cursor loan: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanState(
+                    player.getUUID(), player.containerMenu.getCarried(), beltStack),
+                    x, top + 204, max, 0xFF9DD7FF);
+            line(g, "Main-hand loan: " + com.universalutilitybelt.NeoForgeBorrowedToolManager.debugLoanState(
+                    player.getUUID(), player.getMainHandItem(), beltStack),
+                    x, top + 218, max, 0xFF9DD7FF);
         }
 
-        int logY = top + 190;
+        int logY = top + 236;
         line(g, "LIVE BELT EVENT LOG • " + com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot().size() + " entries",
                 x, logY, max, 0xFFFFC46B);
         List<com.universalutilitybelt.NeoForgeBeltDebugLog.Entry> entries = com.universalutilitybelt.NeoForgeBeltDebugLog.snapshot();
@@ -173,6 +184,14 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_S) {
+            boolean enabled = NeoForgeBeltDebugHud.toggle();
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "DebugHUD",
+                    enabled ? "Live HUD enabled; press F8 to reopen logs and S to hide."
+                            : "Live HUD hidden.");
+            onClose();
+            return true;
+        }
         if (event.key() == InputConstants.KEY_ESCAPE || event.key() == InputConstants.KEY_F8) {
             onClose();
             return true;

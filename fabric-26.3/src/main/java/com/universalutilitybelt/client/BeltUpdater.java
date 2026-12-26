@@ -43,7 +43,7 @@ public final class BeltUpdater {
     private static volatile String status = "Not checked";
     private static volatile String installedVersion = "unknown";
     private static volatile String availableVersion = "unknown";
-    private static volatile String detail = "Check GitHub for a compatible review build.";
+    private static volatile String detail = "Check GitHub for the newest compatible successful Actions build.";
     private static volatile boolean checking;
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
@@ -183,12 +183,14 @@ public static void checkForUpdates() {
         WORKER.execute(() -> {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
+                Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
+                cleanupStaleUpdateJar(modsDir);
                 String modVersion = FabricLoader.getInstance().getModContainer("universalutilitybelt")
                         .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
                 installedVersion = modVersion;
                 String artifactName = "UniversalUtilityBelt-Fabric-" + mcVersion;
                 loadLatestSuccessfulArtifact(artifactName, "UniversalUtilityBelt-Fabric-" + mcVersion);
-                Path currentJar = locateInstalledJar(FabricLoader.getInstance().getGameDir().resolve("mods"));
+                Path currentJar = locateInstalledJar(modsDir);
                 String expectedDigest = assetDigest;
                 if (currentJar != null && sha256(Files.readAllBytes(currentJar)).equals(expectedDigest)) {
                     updateReady = false;
@@ -218,7 +220,7 @@ public static void checkForUpdates() {
         WORKER.execute(() -> {
             try {
                 Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
-                Files.createDirectories(modsDir);
+                cleanupStaleUpdateJar(modsDir);
                 Path current = locateInstalledJar(modsDir);
                 if (current == null) throw new IOException("Could not safely identify this mod's installed JAR in the active instance mods folder.");
                 byte[] bytes = selectedJarBytes;
@@ -255,17 +257,32 @@ public static void checkForUpdates() {
         Optional<Path> origin = FabricLoader.getInstance().getModContainer("universalutilitybelt")
                 .flatMap(container -> container.getOrigin().getPaths().stream()
                         .filter(Files::isRegularFile)
-                        .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
-                        .findFirst());
+                        .filter(path -> {
+                            String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                            return name.endsWith(".jar") && !name.endsWith(".update.jar")
+                                    && !name.endsWith("-sources.jar") && !name.endsWith("-javadoc.jar");
+                        }).findFirst());
         if (origin.isPresent()) return origin.get().toAbsolutePath();
 
+        if (!Files.isDirectory(modsDir)) return null;
         try (var files = Files.list(modsDir)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)
-                            .startsWith("universalutilitybelt") &&
-                            path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
-                    .findFirst().orElse(null);
+            var matches = files.filter(Files::isRegularFile)
+                    .filter(path -> {
+                        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return name.startsWith("universalutilitybelt") && name.endsWith(".jar")
+                                && !name.endsWith(".update.jar") && !name.endsWith("-sources.jar")
+                                && !name.endsWith("-javadoc.jar");
+                    }).toList();
+            if (matches.size() > 1) throw new IOException(
+                    "More than one Universal Utility Belt JAR is in the active mods folder.");
+            return matches.isEmpty() ? null : matches.get(0).toAbsolutePath();
         }
+    }
+
+    private static void cleanupStaleUpdateJar(Path modsDir) throws IOException {
+        Files.createDirectories(modsDir);
+        String staleUpdateName = String.join(".", "universalutilitybelt", "update", "jar");
+        Files.deleteIfExists(modsDir.resolve(staleUpdateName));
     }
 
     public static boolean canRestartThroughModrinth() {
@@ -279,14 +296,9 @@ public static void checkForUpdates() {
         try {
             ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
         } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
-            // Not a Windows/Modrinth profile: keep the verified file staged and
-            // let the player finish the swap by hand.
-            if (!java.awt.Desktop.isDesktopSupported())
-                throw new IOException(unsupported.getMessage()
-                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
-            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
             status = "Update staged";
-            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with "
+                    + "universalutilitybelt.update in the active instance's mods folder, then relaunch.";
             return;
         }
         status = "Restarting";

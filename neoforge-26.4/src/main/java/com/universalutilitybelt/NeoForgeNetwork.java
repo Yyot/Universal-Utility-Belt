@@ -77,10 +77,17 @@ public final class NeoForgeNetwork {
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+            if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(player, carried)) {
+                player.sendSystemMessage(Component.literal(
+                        "This borrowed tool has no active return record."), true);
+            }
+            return;
+        }
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
 
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (!belt.canAccept(carried)) return;
 
         for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
@@ -133,7 +140,7 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         boolean success = NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
-                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(payload.slot(), success));
+                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(player.containerMenu.containerId, payload.slot(), success));
                     }
                 });
         registrar.playToServer(NeoForgeSelectBeltSlotPayload.TYPE, NeoForgeSelectBeltSlotPayload.CODEC,

@@ -128,7 +128,7 @@ public final class NeoForgeBorrowedToolManager {
             if (target < 0) return;
         }
 
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         ItemStack utility = belt.getItem(beltSlot);
         if (utility.isEmpty() || !belt.canPlaceItem(beltSlot, utility)) return;
         ItemStack held = player.getInventory().getItem(target);
@@ -147,16 +147,18 @@ public final class NeoForgeBorrowedToolManager {
             borrowed = utility.copy();
             belt.setItem(beltSlot, ItemStack.EMPTY);
         }
-        ensureBeltIdentity(beltStack);
+        String issuingBeltIdentity = ensureBeltIdentity(beltStack);
         String trackingId = UUID.randomUUID().toString();
         mark(borrowed, trackingId);
         player.getInventory().setItem(target, borrowed);
         player.getInventory().setSelectedSlot(target);
-        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, beltIdentity(beltStack), false));
+        active.put(target, new Selection(beltSlot, target, borrowed.getItem(), cached, automatic, trackingId, issuingBeltIdentity, false));
         com.universalutilitybelt.NeoForgeBeltDebugLog.add(
                 com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS, "Borrow",
-                "Borrowed " + borrowed.getHoverName().getString() + " from belt slot " + (beltSlot + 1)
-                        + " into hotbar slot " + (target + 1) + " trackingId=" + trackingId);
+                "BORROW item=" + borrowed.getHoverName().getString() + " trackingId=" + trackingId
+                        + " beltIdentity=" + issuingBeltIdentity + " beltSlot=" + (beltSlot + 1)
+                        + " hotbarSlot=" + (target + 1) + " automatic=" + automatic
+                        + " autoReturn=" + useAutoReturn + " cached=" + cached.getHoverName().getString());
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         save(player);
@@ -181,7 +183,7 @@ public final class NeoForgeBorrowedToolManager {
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         for (int slot = 0; slot < belt.getContainerSize(); slot++) {
             if (!belt.getItem(slot).isEmpty() || !belt.canPlaceItem(slot, held)) continue;
             belt.setItem(slot, held.copy());
@@ -220,7 +222,7 @@ public final class NeoForgeBorrowedToolManager {
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return false;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return false;
 
         belt.setItem(beltSlot, held.copy());
@@ -242,7 +244,7 @@ public final class NeoForgeBorrowedToolManager {
 
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (beltSlot >= belt.getContainerSize()) return;
         ItemStack stored = belt.getItem(beltSlot);
         if (stored.isEmpty() || isMarked(stored)) return;
@@ -262,7 +264,35 @@ public final class NeoForgeBorrowedToolManager {
         if (id.isEmpty()) return null;
         for (Selection s : ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())
             if (id.equals(s.trackingId())) return s;
+        for (Selection s : PENDING.getOrDefault(player.getUUID(), Map.of()).values())
+            if (id.equals(s.trackingId())) return s;
         return null;
+    }
+
+    /** True when a stack still carries a borrowed-tool tracking marker. */
+    public static boolean isBorrowedToolStack(ItemStack stack) {
+        return isMarked(stack);
+    }
+
+    /** Return a cursor-held loan through its original belt and pouch record. */
+    public static boolean returnBorrowedCursor(ServerPlayer player, ItemStack cursor) {
+        Selection selection = findSelection(player, cursor);
+        if (selection == null) {
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "CursorReturn",
+                    "CURSOR_RETURN_REJECTED trackingId=" + debugTrackingId(cursor)
+                            + " carried=" + (cursor.isEmpty() ? "empty" : cursor.getHoverName().getString()));
+            return false;
+        }
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "CursorReturn",
+                "CURSOR_RETURN trackingId=" + selection.trackingId() + " beltIdentity="
+                        + selection.beltIdentity() + " pouch=" + (selection.beltSlot() + 1)
+                        + " pending=" + selection.pending());
+        deactivate(player, selection);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+        return true;
     }
 
     public static void recoverCached(ServerPlayer player) {
@@ -368,13 +398,15 @@ public final class NeoForgeBorrowedToolManager {
     /** Returns Auto Return-enabled loans when automatic tool mode is re-enabled. */
     public static void returnBorrowedOnHotbarFocusChange(ServerPlayer player) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
-        if (selections == null) return;
-        for (Selection selection : new ArrayList<>(selections.values())) {
-            boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
-                    && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player);
-            if (!permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
-                deactivate(player, selection);
+        if (selections != null) {
+            for (Selection selection : new ArrayList<>(selections.values())) {
+                boolean permanentSlot = NeoForgeNetwork.permanentSlotEnabled(player)
+                        && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player);
+                if (!permanentSlot && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
+                    deactivate(player, selection);
+            }
         }
+        completePending(player);
     }
 
     public static void returnAll(ServerPlayer player) {
@@ -397,6 +429,11 @@ public final class NeoForgeBorrowedToolManager {
             PENDING.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(selection.trackingId(),
                     new Selection(selection.beltSlot(), selection.hotbarSlot(), selection.borrowedItem(),
                             ItemStack.EMPTY, selection.automatic(), selection.trackingId(), selection.beltIdentity(), true));
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "Loan",
+                    "PENDING trackingId=" + selection.trackingId() + " beltIdentity=" + selection.beltIdentity()
+                            + " pouch=" + (selection.beltSlot() + 1) + " hotbar=" + (selection.hotbarSlot() + 1)
+                            + " reason=tracked_stack_not_accessible");
             save(player);
             return;
         }
@@ -420,17 +457,34 @@ public final class NeoForgeBorrowedToolManager {
 
     private static void returnToBelt(ServerPlayer player, Selection selection, ItemStack stack) {
         if (stack.isEmpty()) return;
-        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
-                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Return",
-                "Returning " + stack.getHoverName().getString() + " from hotbar slot "
-                        + (selection.hotbarSlot() + 1) + " to belt slot " + (selection.beltSlot() + 1)
-                        + " trackingId=" + selection.trackingId());
         ItemStack beltStack = selection.beltIdentity().isEmpty()
                 ? NeoForgeBeltMenu.findBeltStack(player)
                 : findCarriedBelt(player, selection.beltIdentity());
-        if (beltStack.isEmpty()) { giveOrDrop(player, stack); return; }
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
-        if (!belt.canPlaceItem(selection.beltSlot(), stack)) { giveOrDrop(player, stack); return; }
+        boolean beltIdentityMatch = !selection.beltIdentity().isEmpty() && !beltStack.isEmpty()
+                && selection.beltIdentity().equals(beltIdentity(beltStack));
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Return",
+                "RETURN_ATTEMPT item=" + stack.getHoverName().getString() + " trackingId="
+                        + selection.trackingId() + " beltIdentity=" + selection.beltIdentity()
+                        + " beltFound=" + !beltStack.isEmpty() + " beltUUIDMatch=" + beltIdentityMatch
+                        + " pouch=" + (selection.beltSlot() + 1) + " pending=" + selection.pending());
+        if (beltStack.isEmpty()) {
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.ERROR, "Return",
+                    "RETURN_FALLBACK reason=issuing_belt_not_found trackingId=" + selection.trackingId()
+                            + " beltIdentity=" + selection.beltIdentity());
+            giveOrDrop(player, stack);
+            return;
+        }
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+        if (!belt.canPlaceItem(selection.beltSlot(), stack)) {
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "Return",
+                    "RETURN_FALLBACK reason=pouch_rejects_item trackingId=" + selection.trackingId()
+                            + " pouch=" + (selection.beltSlot() + 1) + " beltUUIDMatch=" + beltIdentityMatch);
+            giveOrDrop(player, stack);
+            return;
+        }
 
         if (isBucketStack(stack)) {
             for (int i = 0; i < belt.getContainerSize() && !stack.isEmpty(); i++) {
@@ -469,7 +523,14 @@ public final class NeoForgeBorrowedToolManager {
                 stack.shrink(moved);
             }
         }
+        boolean storedInBelt = stack.isEmpty();
         giveOrDrop(player, stack);
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                storedInBelt ? com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS
+                        : com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING,
+                "Return", "RETURN_COMPLETE trackingId=" + selection.trackingId()
+                        + " beltUUIDMatch=" + beltIdentityMatch + " storedInBelt=" + storedInBelt
+                        + " remainingAfterFallback=" + stack.getCount());
     }
 
     private static boolean moveToMainInventory(ServerPlayer player, ItemStack stack, int protectedSlot) {
@@ -621,6 +682,60 @@ public final class NeoForgeBorrowedToolManager {
                 || !(belt.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return "";
         CustomData data = belt.get(DataComponents.CUSTOM_DATA);
         return data == null ? "" : data.copyTag().getString(BELT_IDENTITY_KEY).orElse("");
+    }
+
+    public static String debugBeltIdentity(ItemStack belt) {
+        return shortId(beltIdentity(belt));
+    }
+
+    public static String debugTrackingId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "";
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
+    }
+
+    public static String debugLoanSummary(UUID playerId) {
+        List<String> loans = new ArrayList<>();
+        ACTIVE.getOrDefault(playerId, Map.of()).values().forEach(selection ->
+                loans.add("ACTIVE id=" + shortId(selection.trackingId()) + " hotbar="
+                        + (selection.hotbarSlot() + 1) + " pouch=" + (selection.beltSlot() + 1)
+                        + " belt=" + shortId(selection.beltIdentity())));
+        PENDING.getOrDefault(playerId, Map.of()).values().forEach(selection ->
+                loans.add("PENDING id=" + shortId(selection.trackingId()) + " hotbar="
+                        + (selection.hotbarSlot() + 1) + " pouch=" + (selection.beltSlot() + 1)
+                        + " belt=" + shortId(selection.beltIdentity())));
+        return loans.isEmpty() ? "none" : String.join(" | ", loans);
+    }
+
+    public static String debugLoanCounts(UUID playerId) {
+        return "active=" + ACTIVE.getOrDefault(playerId, Map.of()).size()
+                + " pending=" + PENDING.getOrDefault(playerId, Map.of()).size();
+    }
+
+    public static String debugLoanState(UUID playerId, ItemStack trackedStack, ItemStack currentBeltStack) {
+        String id = debugTrackingId(trackedStack);
+        if (id.isEmpty()) return "none";
+        Selection found = null;
+        for (Selection selection : ACTIVE.getOrDefault(playerId, Map.of()).values()) {
+            if (selection.trackingId().equals(id)) { found = selection; break; }
+        }
+        if (found == null) {
+            for (Selection selection : PENDING.getOrDefault(playerId, Map.of()).values()) {
+                if (selection.trackingId().equals(id)) { found = selection; break; }
+            }
+        }
+        if (found == null) return "ORPHAN id=" + shortId(id);
+        String issuing = found.beltIdentity();
+        String current = beltIdentity(currentBeltStack);
+        String match = issuing.isEmpty() ? "unknown" : issuing.equals(current) ? "yes" : "no";
+        return (found.pending() ? "PENDING" : "ACTIVE") + " id=" + shortId(id)
+                + " pouch=" + (found.beltSlot() + 1) + " hotbar=" + (found.hotbarSlot() + 1)
+                + " beltUUIDMatch=" + match;
+    }
+
+    private static String shortId(String id) {
+        if (id == null || id.isEmpty()) return "none";
+        return id.length() <= 8 ? id : id.substring(0, 8);
     }
 
     private static String ensureBeltIdentity(ItemStack belt) {

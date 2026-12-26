@@ -2,18 +2,12 @@ package com.universalutilitybelt.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
-import com.universalutilitybelt.NeoForgeBeltMenu;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
 import com.universalutilitybelt.NeoForgeRecoverCachedForPickResultPayload;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import com.universalutilitybelt.NeoForgeBeltDebugLog;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,19 +17,19 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_DEBUG;
     private static boolean powerEnabled = true;
 
     private NeoForgeClientEvents() {}
 
     public static void register(IEventBus modBus) {
+        NeoForgeBeltDebugHud.register(modBus);
         modBus.addListener(NeoForgeClientEvents::registerScreens);
         modBus.addListener(NeoForgeClientEvents::registerKeys);
         modBus.addListener(NeoForgeClientEvents::registerClientPayloads);
@@ -43,13 +37,11 @@ public final class NeoForgeClientEvents {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onMouseButtonPre);
-        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenInit);
-        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onInventoryScreenRender);
     }
 
     private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(com.universalutilitybelt.NeoForgeDepositResultPayload.TYPE, (payload, context) -> {
-            NeoForgeRadialScreen.onDepositResult(payload.slot(), payload.success());
+            NeoForgeRadialScreen.onDepositResult(payload.containerId(), payload.slot(), payload.success());
             com.universalutilitybelt.NeoForgeBeltDebugLog.add(
                     payload.success() ? com.universalutilitybelt.NeoForgeBeltDebugLog.Level.SUCCESS
                             : com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING,
@@ -81,38 +73,12 @@ public final class NeoForgeClientEvents {
     public static boolean togglePowerKeyDown() { return TOGGLE_POWER != null && TOGGLE_POWER.consumeClick(); }
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
-    public static boolean openUpdaterKeyDown() { return OPEN_UPDATER != null && OPEN_UPDATER.consumeClick(); }
     public static boolean openDebugKeyDown() { return OPEN_DEBUG != null && OPEN_DEBUG.consumeClick(); }
-    public static void openUpdater() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(null)); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
     public static void togglePower() { setPowerEnabled(!powerEnabled()); }
 
-
-    private static int beltButtonX(int screenWidth) { return (screenWidth - 176) / 2 + 77; }
-    private static int beltButtonY(int screenHeight) { return (screenHeight - 166) / 2 + 42; }
-
-    private static void onInventoryScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen)) return;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
-        int x = beltButtonX(screen.width);
-        int y = beltButtonY(screen.height);
-        event.addListener(Button.builder(Component.empty(), button -> NeoForgeClientNetwork.openBelt())
-                .bounds(x, y, 18, 18)
-                .tooltip(Tooltip.create(Component.literal("Belt")))
-                .build());
-    }
-
-    private static void onInventoryScreenRender(ScreenEvent.Render.Foreground event) {
-        if (!(event.getScreen() instanceof InventoryScreen screen)) return;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null || NeoForgeBeltMenu.findBeltStack(client.player).isEmpty()) return;
-        Identifier sprite = Identifier.fromNamespaceAndPath("universalutilitybelt", "textures/item/utility_belt_sprite.png");
-        event.getGuiGraphics().blit(RenderPipelines.GUI_TEXTURED, sprite, beltButtonX(screen.width) + 1,
-                beltButtonY(screen.height) + 1, 0, 0, 16, 16, 16, 16, 16, 16);
-    }
 
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
@@ -151,7 +117,6 @@ public final class NeoForgeClientEvents {
         TOGGLE_POWER = new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, category);
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
-        OPEN_UPDATER = new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, category);
         OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
@@ -159,7 +124,6 @@ public final class NeoForgeClientEvents {
         event.register(TOGGLE_POWER);
         event.register(RECOVER_BORROWED);
         event.register(OPEN_SETTINGS);
-        event.register(OPEN_UPDATER);
         event.register(OPEN_DEBUG);
     }
 }

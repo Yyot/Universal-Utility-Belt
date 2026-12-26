@@ -6,7 +6,11 @@
   "mixins": [
     "NeoForgeMenuAccess",
     "NeoForgeInventoryMenuBeltSlotsMixin",
-    "NeoForgeAbstractContainerMenuCreativeBeltClickMixin"
+    "NeoForgeAbstractContainerMenuBorrowedCursorReturnMixin",
+    "NeoForgeAbstractContainerMenuCreativeBeltClickMixin",
+    "NeoForgeCraftingResultSlotBeltUpgradeMixin",
+    "NeoForgeCraftingMenuBeltUpgradeGuardMixin",
+    "NeoForgeSmithingMenuBeltUpgradeMixin"
   ],
   "client": [
     "NeoForgeContainerScreenAccess",

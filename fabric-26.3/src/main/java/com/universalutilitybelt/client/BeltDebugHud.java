@@ -27,7 +27,7 @@ public final class BeltDebugHud {
                     int height = 22 + visible * 12;
                     graphics.fill(x, y, x + width, y + height, 0xC9101115);
                     graphics.fill(x, y, x + width, y + 2, 0xFFE0A34A);
-                    graphics.text(client.font, Component.literal("BELT LIVE DEBUG  •  S: hide  •  F8: logs"),
+                    graphics.text(client.font, Component.literal("BELT LIVE DEBUG  •  F8: logs  •  S: hide"),
                             x + 7, y + 6, 0xFFFFC46B, true);
 
                     int start = Math.max(0, entries.size() - visible);

@@ -9,7 +9,11 @@
     "AbstractContainerMenuCreativeBeltClickMixin",
     "BorrowedToolBeltClickGuardMixin",
     "CraftingResultSlotBeltUpgradeMixin",
-    "InventoryMenuBeltSlotsMixin"
+    "CraftingMenuBeltUpgradeGuardMixin",
+    "ItemCombinerMenuAccessor",
+    "SmithingMenuBeltUpgradeMixin",
+    "InventoryMenuBeltSlotsMixin",
+    "AbstractContainerMenuBorrowedCursorReturnMixin"
   ],
   "client": [
     "MouseHandlerPickBlockMixin",

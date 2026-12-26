@@ -38,7 +38,7 @@ public final class NeoForgeBeltUpdater {
     private static volatile String status = "Not checked";
     private static volatile String installedVersion = "unknown";
     private static volatile String availableVersion = "unknown";
-    private static volatile String detail = "Check GitHub for a compatible NeoForge review build.";
+    private static volatile String detail = "Check GitHub for the newest compatible successful Actions build.";
     private static volatile boolean checking;
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
@@ -179,6 +179,7 @@ public static void checkForUpdates() {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
+                cleanupStaleUpdateJar(modsDir);
                 installedJar = locateInstalledJar(modsDir);
                 installedVersion = installedJar == null ? "not found" : installedJar.getFileName().toString();
                 String artifactName = "UniversalUtilityBelt-NeoForge-" + mcVersion;
@@ -217,7 +218,7 @@ public static void checkForUpdates() {
         WORKER.execute(() -> {
             try {
                 Path modsDir = FMLPaths.GAMEDIR.get().resolve("mods");
-                Files.createDirectories(modsDir);
+                cleanupStaleUpdateJar(modsDir);
                 Path current = locateInstalledJar(modsDir);
                 if (current == null) throw new IOException("Could not safely identify the installed NeoForge JAR.");
                 byte[] bytes = selectedJarBytes;
@@ -253,14 +254,9 @@ public static void checkForUpdates() {
         try {
             ModrinthRestartHelper.installAndRestart(FMLPaths.GAMEDIR.get(), stagedJar, installedJar, stagedDigest);
         } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
-            // Not a Windows/Modrinth profile: keep the verified file staged and
-            // let the player finish the swap by hand.
-            if (!java.awt.Desktop.isDesktopSupported())
-                throw new IOException(unsupported.getMessage()
-                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
-            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
             status = "Update staged";
-            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with "
+                    + "universalutilitybelt.update in the active instance's mods folder, then relaunch.";
             return;
         }
         status = "Restarting";
@@ -270,6 +266,12 @@ public static void checkForUpdates() {
     public static void reportError(String message) {
         status = "Action failed";
         detail = message == null || message.isBlank() ? "Unknown error." : message;
+    }
+
+    private static void cleanupStaleUpdateJar(Path modsDir) throws IOException {
+        Files.createDirectories(modsDir);
+        String staleUpdateName = String.join(".", "universalutilitybelt", "update", "jar");
+        Files.deleteIfExists(modsDir.resolve(staleUpdateName));
     }
 
     private static Path locateInstalledJar(Path modsDir) throws IOException {
@@ -285,13 +287,6 @@ public static void checkForUpdates() {
                     "More than one NeoForge Universal Utility Belt JAR is in the mods folder.");
             return matches.isEmpty() ? null : matches.get(0).toAbsolutePath();
         }
-    }
-
-    private static String digestValue(String digest) throws IOException {
-        int separator = digest.indexOf(':');
-        if (separator < 0 || !digest.substring(0, separator).equalsIgnoreCase("sha256"))
-            throw new IOException("The release asset does not provide a SHA-256 digest.");
-        return digest.substring(separator + 1).toLowerCase(Locale.ROOT);
     }
 
     private static String sha256(byte[] bytes) throws Exception {

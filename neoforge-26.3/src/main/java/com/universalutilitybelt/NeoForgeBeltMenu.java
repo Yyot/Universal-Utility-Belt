@@ -2,6 +2,8 @@ package com.universalutilitybelt;
 
 import eu.pb4.trinkets.api.TrinketsApi;
 import eu.pb4.trinkets.api.TrinketInventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,7 +20,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
 
     public NeoForgeBeltMenu(int id, Inventory inventory, ItemStack beltStack) {
         super(NeoForgeContent.BELT_MENU.get(), id);
-        this.belt = new NeoForgeBeltInventory(beltStack);
+        this.belt = new NeoForgeBeltInventory(beltStack, inventory.player);
         for (int i = 0; i < 9; i++) addSlot(new BeltSlot(belt, i, 8 + i * 18, 18));
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 9; col++)
@@ -63,6 +65,16 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         if (!player.level().isClientSide()) {
             if (!stillValid(player)) return;
             belt.refreshFromOwner();
+            if (player instanceof ServerPlayer serverPlayer && slotId >= 0 && slotId < 9) {
+                ItemStack carried = player.containerMenu.getCarried();
+                if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+                    if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, carried)) {
+                        serverPlayer.sendSystemMessage(Component.literal(
+                                "This borrowed tool has no active return record."), true);
+                    }
+                    return;
+                }
+            }
         }
         super.clicked(slotId, button, input, player);
     }
@@ -76,6 +88,11 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
+            if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer && index >= 9
+                    && NeoForgeBorrowedToolManager.isBorrowedToolStack(stack)) {
+                NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, stack);
+                return ItemStack.EMPTY;
+            }
             result = stack.copy();
             if (index < 9) {
                 if (!moveItemStackTo(stack, 9, slots.size(), true)) return ItemStack.EMPTY;

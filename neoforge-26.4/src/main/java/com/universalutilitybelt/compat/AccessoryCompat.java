@@ -31,6 +31,25 @@ public final class AccessoryCompat {
         return !expected.isEmpty() && getEquippedBelt(player) == expected;
     }
 
+    /** Re-set the exact equipped stack so Trinkets marks mutated belt contents dirty and syncs them. */
+    public static boolean syncEquippedBelt(Player player, ItemStack expected, Predicate<ItemStack> isBelt) {
+        if (expected == null || expected.isEmpty() || !isBelt.test(expected)) return false;
+        Object slot = getBeltSlot(player);
+        if (slot == null) return false;
+        try {
+            if (intValue(invoke(slot, "getContainerSize")) <= 0) return false;
+            Object current = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+            if (!(current instanceof ItemStack currentStack) || currentStack.isEmpty()
+                    || !isBelt.test(currentStack)) return false;
+            if (currentStack != expected) return false;
+            invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, expected);
+            Object stored = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+            return stored instanceof ItemStack actual && ItemStack.isSameItemSameComponents(actual, expected);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
     public static boolean tryEquipBelt(ServerPlayer player, InteractionHand hand, Predicate<ItemStack> isBelt) {
         Object slot = getBeltSlot(player);
         if (slot == null) return false;

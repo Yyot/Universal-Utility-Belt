@@ -32,7 +32,7 @@ final class BorrowedToolState {
     record PermanentToolSlotSettings(boolean enabled, int slot) {}
     static final Map<UUID, PermanentToolSlotSettings> PERMANENT_TOOL_SLOTS = new HashMap<>();
     /** Saved copy of one selection. The belt is found again when the player rejoins. */
-    record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId, boolean pending) {
+    record SavedSelection(int beltSlot, int hotbarSlot, Item borrowedItem, ItemStack previousStack, boolean automaticToolSelection, String trackingId, String beltIdentity, boolean pending) {
         static final Codec<SavedSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("belt_slot").forGetter(SavedSelection::beltSlot),
                 Codec.INT.fieldOf("hotbar_slot").forGetter(SavedSelection::hotbarSlot),
@@ -40,6 +40,7 @@ final class BorrowedToolState {
                 ItemStack.OPTIONAL_CODEC.fieldOf("previous_stack").forGetter(SavedSelection::previousStack),
                 Codec.BOOL.fieldOf("automatic").forGetter(SavedSelection::automaticToolSelection),
                 Codec.STRING.fieldOf("tracking_id").forGetter(SavedSelection::trackingId),
+                Codec.STRING.optionalFieldOf("belt_identity", "").forGetter(SavedSelection::beltIdentity),
                 Codec.BOOL.optionalFieldOf("pending", false).forGetter(SavedSelection::pending)
         ).apply(instance, SavedSelection::new));
     }

@@ -52,7 +52,7 @@ public final class NeoForgeBeltUpdaterScreen extends Screen {
         line(g, "Minecraft: " + SharedConstants.getCurrentVersion().name() + "  •  Loader: NeoForge",
                 x, top + 38, 0xFF9DD7FF);
         line(g, "Installed: " + NeoForgeBeltUpdater.installedVersion(), x, top + 60, 0xFFFFFFFF);
-        line(g, "Latest compatible release: " + NeoForgeBeltUpdater.availableVersion(), x, top + 78, 0xFFFFFFFF);
+        line(g, "Latest successful build: " + NeoForgeBeltUpdater.availableVersion(), x, top + 78, 0xFFFFFFFF);
         line(g, "Status: " + NeoForgeBeltUpdater.status(), x, top + 112, 0xFF8DFF9B);
         line(g, NeoForgeBeltUpdater.detail(), x, top + 132, 0xFFE0E0E0);
 

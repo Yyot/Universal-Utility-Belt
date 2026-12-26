@@ -189,7 +189,9 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
             NeoForgeClientConfig.setPermanentToolSlotEnabled(enabling);
             sendPermanentToolSettings();
             b.setMessage(permanentToolLabel());
-        }).bounds(center - 145, 98, 170, 20).build());
+        }).bounds(center - 145, 98, 170, 20).tooltip(
+                net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Tools in this hotbar slot will not automatically return to the belt."))).build());
 
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
             int nextSlot = (NeoForgeClientConfig.permanentToolSlot() + 1) % 9;

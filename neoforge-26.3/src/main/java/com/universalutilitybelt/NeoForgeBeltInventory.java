@@ -4,6 +4,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketInventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,10 +19,28 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "denied"));
     private final ItemStack owner;
+    private final Runnable updateCallback;
 
     public NeoForgeBeltInventory(ItemStack owner) {
+        this(owner, () -> {});
+    }
+
+    public NeoForgeBeltInventory(ItemStack owner, Player player) {
+        this(owner, () -> {
+            var attachment = TrinketsApi.getAttachment(player);
+            if (attachment == null) return;
+            TrinketInventory slot = attachment.getInventory("legs/belt");
+            if (slot == null || slot.getContainerSize() <= 0) return;
+            ItemStack current = slot.getItem(0);
+            if (current == owner)
+                slot.setItem(0, owner);
+        });
+    }
+
+    private NeoForgeBeltInventory(ItemStack owner, Runnable updateCallback) {
         super(SIZE);
         this.owner = owner;
+        this.updateCallback = updateCallback;
         this.slotCount = NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(owner);
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
@@ -51,6 +72,7 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         super.setChanged();
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.set(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.fromItems(getItems()));
+            updateCallback.run();
         }
     }
 

@@ -56,6 +56,22 @@ public final class AccessoryCompat {
      * Trinkets UI. This lets the vanilla E-screen equipment slot be a second
      * view of the actual worn belt rather than a separate, desynchronised copy.
      */
+    /** Re-set only the exact equipped stack after its custom-data inventory has changed. */
+    public static boolean syncEquippedBelt(Player player, ItemStack expected) {
+        if (expected == null || expected.isEmpty()) return false;
+        Object slot = getBeltSlot(player);
+        if (slot == null) return false;
+        try {
+            Object current = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+            if (current != expected) return false;
+            invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, expected);
+            Object stored = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+            return stored == expected;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
     public static boolean setEquippedBelt(Player player, ItemStack replacement) {
         Object slot = getBeltSlot(player);
         if (slot == null) return false;
