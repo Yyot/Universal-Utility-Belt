@@ -12,6 +12,7 @@
     "AbstractContainerMenuBorrowedCursorReturnMixin",
     "CraftingResultSlotBeltUpgradeMixin",
     "CraftingMenuBeltUpgradeGuardMixin",
+    "ItemCombinerMenuAccessor",
     "SmithingMenuBeltUpgradeMixin"
   ],
   "client": [
