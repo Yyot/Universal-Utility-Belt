@@ -119,7 +119,7 @@ public final class NeoForgeScreenVisualDebugTracker {
             String screenName = screen.getClass().getSimpleName();
 
             List<SlotState> current = new ArrayList<>();
-            List<Slot> slots = accessor.screen.getMenu().slots;
+            List<Slot> slots = screen.getMenu().slots;
             double mouseX = graphics.mouseX();
             double mouseY = graphics.mouseY();
             int hoveredIndex = -1;
