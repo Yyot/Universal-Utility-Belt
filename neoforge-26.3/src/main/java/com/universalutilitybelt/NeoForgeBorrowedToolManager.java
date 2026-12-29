@@ -250,22 +250,8 @@ public final class NeoForgeBorrowedToolManager {
             return;
         }
 
-        // Match Fabric's G-key behavior: deposit into the first valid empty slot.
-        // BeltInventory remains the authority for item acceptance; do not broaden its rules.
-        if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
-        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
-        if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
-        for (int slot = 0; slot < belt.getContainerSize(); slot++) {
-            if (!belt.getItem(slot).isEmpty() || !belt.canPlaceItem(slot, held)) continue;
-            belt.setItem(slot, held.copy());
-            player.getInventory().setItem(selected, ItemStack.EMPTY);
-            player.getInventory().setChanged();
-            player.containerMenu.broadcastChanges();
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "Item deposited into belt slot " + (slot + 1) + "."), true);
-            return;
-        }
+        // Match Fabric: this key returns a borrowed tool; ordinary items are
+        // deposited through the radial or inventory click transactions.
     }
 
     /** Deposit the carried cursor stack onto the exact belt item clicked in an inventory/container screen. */
