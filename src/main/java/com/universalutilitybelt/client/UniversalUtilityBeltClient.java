@@ -101,6 +101,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
     private static boolean automaticSelectionPending = false;
+    private static boolean combatSelectionBlockedLogged = false;
     private static int automaticSelectionRetryTicks = 0;
 
     private static boolean isImmatureCrop(BlockState state) {
@@ -753,6 +754,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     /** Stop a pending automatic tool swap from reclaiming a tool after manual hotbar navigation. */
     private static void onHotbarFocusChanged(Minecraft client) {
         CombatProtectionHandler.manualOverride();
+        combatSelectionBlockedLogged = false;
         automaticSelectionPending = false;
         automaticSelectionRetryTicks = 0;
         autoCooldown = 0;
@@ -772,7 +774,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         // Keep the currently used weapon in hand during combat, including brief
         // crosshair movements away from the target between repeated attacks.
-        if (CombatProtectionHandler.shouldProtectHeldItem(client)) return;
+        if (CombatProtectionHandler.shouldProtectHeldItem(client)) {
+            if (!combatSelectionBlockedLogged) {
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                        "AUTO_SELECTION_BLOCKED_COMBAT; held=" + client.player.getMainHandItem().getHoverName().getString());
+                combatSelectionBlockedLogged = true;
+            }
+            return;
+        }
+        combatSelectionBlockedLogged = false;
 
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
