@@ -207,6 +207,14 @@ public final class NeoForgeBorrowedToolManager {
             if (selected != null && repairBucket(player, selected, held)) selection = selected;
         }
 
+        // Resolve the belt and its tier capacity before touching a pouch. The
+        // radial UI can send any of the nine indices, but smaller belts expose
+        // fewer slots; reject locked/out-of-tier indices safely.
+        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+        if (beltStack.isEmpty()) return false;
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+        if (beltSlot >= belt.getContainerSize()) return false;
+
         // A borrowed item must always return through its loan record so its
         // displaced stack and original belt slot are restored correctly.
         if (selection != null) {
@@ -216,17 +224,28 @@ public final class NeoForgeBorrowedToolManager {
             return true;
         }
 
-        // Ordinary held tools/items can also be deposited directly into the
-        // empty radial slot. Validate again on the server; the client view may
-        // be stale or a forged payload may target an occupied/invalid slot.
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
-        ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
-        if (beltStack.isEmpty()) return false;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
-        if (!belt.getItem(beltSlot).isEmpty() || !belt.canPlaceItem(beltSlot, held)) return false;
 
-        belt.setItem(beltSlot, held.copy());
-        player.getInventory().setItem(selectedSlot, ItemStack.EMPTY);
+        ItemStack existing = belt.getItem(beltSlot);
+        int moved;
+        if (existing.isEmpty()) {
+            if (!belt.canPlaceItem(beltSlot, held)) return false;
+            moved = Math.min(held.getCount(), Math.min(belt.getMaxStackSize(), held.getMaxStackSize()));
+            if (moved <= 0) return false;
+            belt.setItem(beltSlot, held.copyWithCount(moved));
+        } else {
+            // Match Fabric radial deposits: merge compatible stacks and allow
+            // partial deposits instead of requiring an empty pouch.
+            if (!ItemStack.isSameItemSameComponents(existing, held)) return false;
+            int capacity = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount();
+            moved = Math.min(held.getCount(), capacity);
+            if (moved <= 0) return false;
+            existing.grow(moved);
+            belt.setChanged();
+        }
+
+        held.shrink(moved);
+        player.getInventory().setItem(selectedSlot, held.isEmpty() ? ItemStack.EMPTY : held);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
