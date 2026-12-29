@@ -233,6 +233,7 @@ public final class NeoForgeRadialScreen extends Screen {
             int x = drawX[i], y = drawY[i];
             if (!clickable[i] || mx < x || mx >= x + BOX || my < y || my >= y + BOX) continue;
             Minecraft client = Minecraft.getInstance();
+            CombatProtectionHandler.manualOverride();
             ItemStack carried = client.player == null ? ItemStack.EMPTY
                     : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
             boolean empty = i < inventory.getContainerSize() && inventory.getItem(i).isEmpty();
