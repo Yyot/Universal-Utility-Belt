@@ -65,24 +65,33 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
      * idle menu cannot overwrite newer belt contents from another view.
      */
     @Override public void clicked(int slotId, int button, ContainerInput input, Player player) {
-        if (!stillValid(player)) return;
-        belt.refreshFromOwner();
-        if (player instanceof ServerPlayer serverPlayer && slotId >= 0 && slotId < 9) {
-            ItemStack carried = player.containerMenu.getCarried();
-            if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
-                if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, carried)) {
-                    serverPlayer.sendSystemMessage(Component.literal(
+        // Preserve vanilla client-side click prediction. The client menu can
+        // temporarily lack the authoritative equipped-belt reference; validate
+        // and refresh only on the server before applying the actual mutation.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return;
+            belt.refreshFromOwner();
+            if (player instanceof ServerPlayer serverPlayer && slotId >= 0 && slotId < 9) {
+                ItemStack carried = player.containerMenu.getCarried();
+                if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+                    if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(serverPlayer, carried)) {
+                        serverPlayer.sendSystemMessage(Component.literal(
                                 "This borrowed tool has no active return record."), true);
+                    }
+                    return;
                 }
-                return;
             }
         }
         super.clicked(slotId, button, input, player);
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (!stillValid(player)) return ItemStack.EMPTY;
-        belt.refreshFromOwner();
+        // Let the client predict quick-move transfers; the server remains
+        // authoritative and refreshes the owner-bound inventory before moving.
+        if (!player.level().isClientSide()) {
+            if (!stillValid(player)) return ItemStack.EMPTY;
+            belt.refreshFromOwner();
+        }
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
