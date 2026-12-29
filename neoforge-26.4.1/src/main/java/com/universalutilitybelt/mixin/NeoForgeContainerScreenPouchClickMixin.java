@@ -28,7 +28,7 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
         if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem) return;
         int menuSlot = player.containerMenu.slots.indexOf(slot);
         if (menuSlot < 0) return;
-        NeoForgeClientNetwork.depositOntoBelt(player.containerMenu.containerId, menuSlot, button == 0);
+        com.universalutilitybelt.client.NeoForgeClientNetwork.depositOntoBelt(player.containerMenu.containerId, menuSlot, button == 0);
         ci.cancel();
     }
 
