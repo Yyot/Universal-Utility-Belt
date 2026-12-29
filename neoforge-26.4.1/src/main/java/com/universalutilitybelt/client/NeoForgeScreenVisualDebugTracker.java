@@ -1,6 +1,6 @@
 package com.universalutilitybelt.client;
 
-import com.universalutilitybelt.mixin.AbstractContainerScreenAccessor;
+import com.universalutilitybelt.mixin.NeoForgeContainerScreenDebugAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -113,13 +113,13 @@ public final class NeoForgeScreenVisualDebugTracker {
         frame++;
         overlayDrawing = true;
         try {
-            AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) screen;
-            int left = accessor.universalutilitybelt$leftPos();
-            int top = accessor.universalutilitybelt$topPos();
+            NeoForgeContainerScreenDebugAccess accessor = (NeoForgeContainerScreenDebugAccess) screen;
+            int left = accessor.universalutilitybelt$debugLeft();
+            int top = accessor.universalutilitybelt$debugTop();
             String screenName = screen.getClass().getSimpleName();
 
             List<SlotState> current = new ArrayList<>();
-            List<Slot> slots = accessor.universalutilitybelt$getMenu().slots;
+            List<Slot> slots = accessor.screen.getMenu().slots;
             double mouseX = graphics.mouseX();
             double mouseY = graphics.mouseY();
             int hoveredIndex = -1;
