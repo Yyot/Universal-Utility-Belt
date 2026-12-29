@@ -1,29 +1,33 @@
 # Feature Parity Matrix — 2026-12-29
 
-Reference implementation: Fabric 26.4.1.
+Reference: Fabric 26.4.1.
 
 | Area | Fabric 26.4 | Fabric 26.4.1 | Fabric 26.3 | NeoForge 26.4.1 | NeoForge 26.4 | NeoForge 26.3 |
 |---|---|---|---|---|---|---|
-| Core belt/item registration | Reference-equivalent | Reference | API-adapted source present | Implemented; review ongoing | Implemented; review ongoing | Implemented; review ongoing |
-| Tier capacity and locked pouches | Present | Present | Present | Present | Present | Present |
-| Recipes and resource paths | Present | Reference | Present | Present | Present | Present |
-| Borrow/return tracking | Present | Reference | Present; API-adapted | Present; return-path fixes applied | Present; return-path fixes applied | Present; return-path fixes applied |
-| Cursor/radial/native deposits | Present | Reference | Present; API-adapted | Deposit validation and return fixes applied | Deposit validation and return fixes applied | Deposit validation and return fixes applied |
-| Creative belt pickup | Present | Reference | Present | Vanilla creative handling retained | Vanilla creative handling retained | Vanilla creative handling retained |
-| Pick Block cache-first | Present | Reference | Present | Configured-key matching fixed | Configured-key matching fixed | Configured-key matching fixed |
-| Inventory diagnostics | Present | Reference | Present | Ported | Ported | Ported |
-| Visual screen tracing | F7 | F7 | F7/API-adapted | F7 | F7 | F7 |
-| F8 debug screen | Full diagnostics UI | Reference | API-adapted | Compact diagnostics UI | Compact diagnostics UI + ZIP export | Compact diagnostics UI + ZIP export |
-| Updater | Previously audited | Previously audited | Previously audited | Previously audited | Previously audited | Previously audited |
-| Build/packaging | Pass | Pass | Pass | Pass | Pass | Pass |
-| In-game verification | Pending | Partial user testing | Pending | Pending | Pending | Pending |
+| Core belt identity and inventory | Pass | Reference | API-adapted | Pass | Pass | Pass |
+| Tier capacity and locked pouches | Pass | Reference | Pass | Pass | Pass | Pass |
+| Recipes and resources | Pass | Reference | Pass | Pass | Pass | Pass |
+| Accessory equip and belt swap | Pass | Reference | Pass | Pass | Pass | Pass |
+| Borrow/return tracking | Pass | Reference | Pass | Pass | Pass | Pass |
+| Cursor, radial, native deposits | Pass | Reference | Pass | Pass | Pass | Pass |
+| Allow/deny validation on merges | Pass | Reference | Pass | Pass | Pass | Pass |
+| Shift+G cursor deposit | Pass | Reference | Pass | Pass | Pass | Pass |
+| Creative inventory pickup path | Pass | Reference | Pass | Pass | Pass | Pass |
+| Pick Block cache-first | Pass | Reference | Pass | Pass | Pass | Pass |
+| Inventory diagnostics | Pass | Reference | Pass | Pass | Pass | Pass |
+| F7 visual screen tracing | Pass | Reference | API-adapted | Pass | Pass | Pass |
+| F8 debug filters and views | Pass | Reference | API-adapted | Pass | Pass | Pass |
+| Updater artifact/SHA/restart safeguards | Pass | Reference | Pass | Pass | Pass | Pass |
+| Build and packaging checks | Pass | Pass | Pass | Pass | Pass | Pass |
+| In-game runtime verification | Pending | Partial user testing | Pending | Pending | Pending | Pending |
 
-## Important qualifications
+## Verification notes
 
-- Fabric 26.4 and 26.4.1 Java/resource content is identical except loader metadata.
-- Fabric 26.3 and NeoForge versions use version-specific APIs; source identity is not the parity criterion.
-- The latest six-target CI run is [52591833853](https://github.com/Yyot/Universal-Utility-Belt/actions/runs/52591833853), head `4bf2b3dc`.
-- A green build is not runtime proof.
-- NeoForge's fallback when the accessory slot is unavailable differs from Fabric and still needs a product decision.
-- NeoForge's debug screen is not yet a full UI feature-for-feature port of Fabric's richer diagnostics screen.
-- Full semantic review of every version-specific source difference is still in progress.
+- Fabric 26.4 and 26.4.1 source/resources are identical except `fabric.mod.json`.
+- NeoForge 26.4 and 26.4.1 were aligned for accessory synchronization, radial close behavior, key actions, and debug-screen controls.
+- NeoForge 26.3 uses older Trinkets and screen APIs; exact belt-owner validation and equip/swap behavior have been aligned.
+- Updater checks use successful Actions artifacts across branches, exact target artifact names, SHA-256 verification, non-JAR staging, and active Modrinth profile relaunch discovery.
+- Latest six-target CI run: [52596442834](https://github.com/Yyot/Universal-Utility-Belt/actions/runs/52596442834).
+- CI does not prove gameplay behavior. Runtime tests remain the user's responsibility.
+
+Removed from the requirements and intentionally not outstanding: the worn-belt leggings-hover indicator and the Specialist Atlas rename.
