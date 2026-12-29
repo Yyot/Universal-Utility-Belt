@@ -49,6 +49,22 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
 
     public ItemStack getOwnerStack() { return owner; }
 
+    /** Keep the menu attached to the exact belt stack it opened with. */
+    public boolean isOwnerInInventory(Player player) {
+        if (owner.isEmpty()) return false;
+        var attachment = TrinketsApi.getAttachment(player);
+        if (attachment != null) {
+            TrinketInventory slot = attachment.getInventory("legs/belt");
+            if (slot != null && slot.getContainerSize() > 0 && slot.getItem(0) == owner) return true;
+        }
+        if (player.containerMenu != null && player.containerMenu.getCarried() == owner) return true;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i) == owner) return true;
+        }
+        return false;
+    }
+
     public void refreshFromOwner() {
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY)
