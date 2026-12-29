@@ -61,7 +61,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static final Identifier UTILITY_BELT_ID =
-            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+            Identifier.fromNamespaceAndPath(MOD_ID, "worn_utility_belt");
 
     public static final Item UTILITY_BELT = Registry.register(
             BuiltInRegistries.ITEM,
@@ -72,7 +72,21 @@ public class UniversalUtilityBelt implements ModInitializer {
                     .rarity(Rarity.EPIC), 2)
     );
 
-    public static final Item WORN_UTILITY_BELT = registerTierBelt("worn_utility_belt", 2, false);
+    /**
+     * Kept registered so worlds created before the item was renamed retain
+     * their existing belt stacks and container data.
+     */
+    private static final Identifier LEGACY_UTILITY_BELT_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "utility_belt");
+    public static final Item LEGACY_UTILITY_BELT = Registry.register(
+            BuiltInRegistries.ITEM,
+            LEGACY_UTILITY_BELT_ID,
+            new UtilityBeltItem(new Item.Properties()
+                    .setId(ResourceKey.create(Registries.ITEM, LEGACY_UTILITY_BELT_ID))
+                    .stacksTo(1)
+                    .rarity(Rarity.EPIC), 2)
+    );
+
     public static final Item REINFORCED_COPPER_BELT = registerTierBelt("reinforced_utility_belt", 3, false);
     public static final Item ADVANCED_IRON_BELT = registerTierBelt("advanced_utility_belt", 4, false);
     public static final Item EXPERT_GOLD_BELT = registerTierBelt("expert_utility_belt", 5, false);
@@ -1302,7 +1316,7 @@ public class UniversalUtilityBelt implements ModInitializer {
     @Override
     public void onInitialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                 .register(output -> { output.accept(WORN_UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
+                 .register(output -> { output.accept(UTILITY_BELT); output.accept(REINFORCED_COPPER_BELT); output.accept(ADVANCED_IRON_BELT); output.accept(EXPERT_GOLD_BELT); output.accept(MASTERWORK_DIAMOND_BELT); output.accept(NETHERITE_BELT); });
         PayloadTypeRegistry.serverboundPlay().register(OpenBeltPayload.TYPE, OpenBeltPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositHeldItemPayload.TYPE, DepositHeldItemPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DepositCursorItemPayload.TYPE, DepositCursorItemPayload.CODEC);

@@ -380,7 +380,7 @@ public final class BeltDebugScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.y() >= panelTop() + 44 && event.y() < panelTop() + 62) {
             int x = panelLeft() + 12;
             int max = panelWidth() - 24;
             int gap = 5, buttonW = (max - gap * 5) / 6;

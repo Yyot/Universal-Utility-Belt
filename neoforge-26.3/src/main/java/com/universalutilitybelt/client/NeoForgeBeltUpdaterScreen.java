@@ -77,7 +77,7 @@ public final class NeoForgeBeltUpdaterScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         int left = panelLeft() + 14;
         int top = panelTop() + 202;
         int panelW = panelWidth() - 28;

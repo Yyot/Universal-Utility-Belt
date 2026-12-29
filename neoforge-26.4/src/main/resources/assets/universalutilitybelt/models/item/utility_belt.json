@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "universalutilitybelt:item/utility_belt_sprite"
+    "layer0": "universalutilitybelt:item/utility_belt_worn_sprite"
   }
 }

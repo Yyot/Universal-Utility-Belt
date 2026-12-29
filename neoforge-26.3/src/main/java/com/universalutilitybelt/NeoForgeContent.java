@@ -62,7 +62,8 @@ public final class NeoForgeContent {
         Item.Properties properties = new Item.Properties()
                 .setId(ResourceKey.create(Registries.ITEM,
                         Identifier.fromNamespaceAndPath(UniversalUtilityBeltNeoForge.MOD_ID, id)))
-                .stacksTo(1);
+                .stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.EPIC);
         if (fireResistant) properties.fireResistant();
         final int capacity = slots;
         return ITEMS.register(id, () -> new NeoForgeUtilityBeltItem(properties, capacity));
@@ -78,7 +79,6 @@ public final class NeoForgeContent {
             event.accept(EXPERT_BELT.get());
             event.accept(MASTERWORK_BELT.get());
             event.accept(SPECIALIST_BELT.get());
-            event.accept(UTILITY_BELT.get());
         }
     }
 

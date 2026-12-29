@@ -9,7 +9,7 @@
   "tooltip.universalutilitybelt.empty": "Empty",
   "tooltip.universalutilitybelt.contents": "%s item(s) stored",
   "screen.universalutilitybelt.radial": "Utility Belt",
-  "screen.universalutilitybelt.radial_hint": "Click an item to equip it in your hand",
+  "screen.universalutilitybelt.radial_hint": "Left-click: borrow tool  |  Right-click: swap with held item",
   "key.universalutilitybelt.toggle_enabled": "Toggle Automation",
   "key.universalutilitybelt.recover_cached": "Recover Cached",
   "key.universalutilitybelt.return_borrowed_tool": "Return Borrowed Tool",
@@ -27,5 +27,11 @@
   "item.universalutilitybelt.utility_belt_masterwork_diamond": "Masterwork Utility Belt",
   "item.universalutilitybelt.utility_belt_netherite": "Specialist Utility Belt",
   "key.universalutilitybelt.open_updater": "Open Universal Utility Belt Updater",
-  "key.universalutilitybelt.debug_window": "Open developer debug screen"
+  "key.universalutilitybelt.debug_window": "Open Utility Belt Debug Screen",
+  "settings.universalutilitybelt.inventory_first_hint": "When OFF, displaced stacks go to inventory first (whole stacks only), then cache.",
+  "item.universalutilitybelt.reinforced_utility_belt": "Reinforced Utility Belt",
+  "item.universalutilitybelt.advanced_utility_belt": "Advanced Utility Belt",
+  "item.universalutilitybelt.expert_utility_belt": "Expert Utility Belt",
+  "item.universalutilitybelt.masterwork_utility_belt": "Masterwork Utility Belt",
+  "key.universalutilitybelt.toggle_debug_hud": "Toggle Live Debug HUD"
 }

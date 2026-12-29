@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "LIL",
+    "LSL",
     " L "
   ],
   "key": {
     "L": "minecraft:leather",
-    "I": "minecraft:iron_ingot"
+    "S": "minecraft:string"
   },
   "result": {
     "id": "universalutilitybelt:worn_utility_belt",
