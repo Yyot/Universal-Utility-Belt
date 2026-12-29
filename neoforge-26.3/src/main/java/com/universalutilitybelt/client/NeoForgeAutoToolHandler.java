@@ -28,6 +28,7 @@ public final class NeoForgeAutoToolHandler {
     private static int cropProtectionTicks;
     private static boolean selectionPending;
     private static int retryTicks;
+    private static boolean combatSelectionBlockedLogged;
 
     private NeoForgeAutoToolHandler() {}
 
@@ -41,7 +42,15 @@ public final class NeoForgeAutoToolHandler {
 
         // Protect melee and ranged weapons during combat before mining selection
         // can react to a crosshair briefly passing over a block.
-        if (CombatProtectionHandler.shouldProtectHeldItem(client)) return;
+        if (CombatProtectionHandler.shouldProtectHeldItem(client)) {
+            if (!combatSelectionBlockedLogged) {
+                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
+                        "AUTO_SELECTION_BLOCKED_COMBAT; held=" + client.player.getMainHandItem().getHoverName().getString());
+                combatSelectionBlockedLogged = true;
+            }
+            return;
+        }
+        combatSelectionBlockedLogged = false;
         if (client.player.isUsingItem()) return;
 
         // Start the crop grace period only after the crop we were attacking is gone.
@@ -171,6 +180,8 @@ public final class NeoForgeAutoToolHandler {
 
     /** Prevents an automatic selection from reclaiming a tool after manual hotbar navigation. */
     public static void onHotbarFocusChanged(Minecraft client) {
+        CombatProtectionHandler.manualOverride();
+        combatSelectionBlockedLogged = false;
         selectionPending = false;
         retryTicks = 0;
         cooldown = 0;
