@@ -27,6 +27,11 @@ public final class AccessoryCompat {
         }
     }
 
+    /** True when the optional Trinkets API exposes the dedicated belt slot. */
+    public static boolean hasBeltSlot(Player player) {
+        return getBeltSlot(player) != null;
+    }
+
     public static boolean isEquipped(Player player, ItemStack expected) {
         return !expected.isEmpty() && getEquippedBelt(player) == expected;
     }
