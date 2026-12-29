@@ -13,6 +13,7 @@ public final class NeoForgeClientTickEvents {
     private NeoForgeClientTickEvents() {}
 
     public static void clientTick(ClientTickEvent.Post event) {
+        NeoForgeInventoryDebugTracker.tick(Minecraft.getInstance());
         if (Minecraft.getInstance().player == null) {
             lastSelectedSlot = -1;
             settingsSynced = false;
