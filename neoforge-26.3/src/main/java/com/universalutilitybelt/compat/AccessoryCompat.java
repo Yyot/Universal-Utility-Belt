@@ -58,13 +58,41 @@ public final class AccessoryCompat {
         try {
             if (intValue(invoke(slot, "getContainerSize")) <= 0) return false;
             Object existing = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
-            if (!(existing instanceof ItemStack existingStack) || !existingStack.isEmpty()) return false;
+            if (!(existing instanceof ItemStack existingStack)) return false;
+            // The dedicated belt slot may exchange belts, but must never displace
+            // an unrelated accessory or consume a stacked belt during a swap.
+            if (!existingStack.isEmpty() && !isBelt.test(existingStack)) return false;
+            if (!existingStack.isEmpty() && held.getCount() != 1) return false;
             Object canPlace = invoke(slot, "canPlaceItem", new Class<?>[]{int.class, ItemStack.class}, 0, held);
             if (!(canPlace instanceof Boolean allowed) || !allowed) return false;
-            ItemStack equipped = held.copyWithCount(1);
-            invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, equipped);
-            held.shrink(1);
-            player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+
+            // Preserve the exact previous stack object: borrowed-tool records use
+            // belt identity to return a loan to the belt that originally issued it.
+            ItemStack previous = existingStack;
+            ItemStack replacement = held.copyWithCount(1);
+            try {
+                invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, replacement);
+                Object updated = invoke(slot, "getItem", new Class<?>[]{int.class}, 0);
+                if (!(updated instanceof ItemStack updatedStack)
+                        || !ItemStack.isSameItemSameComponents(updatedStack, replacement)) {
+                    invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
+                    return false;
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+                try {
+                    invoke(slot, "setItem", new Class<?>[]{int.class, ItemStack.class}, 0, previous);
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    // Preserve the original failure result; the belt is not consumed.
+                }
+                return false;
+            }
+
+            if (previous.isEmpty()) {
+                held.shrink(1);
+                player.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+            } else {
+                player.setItemInHand(hand, previous);
+            }
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
             return true;
