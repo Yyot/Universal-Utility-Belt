@@ -1,35 +1,39 @@
 # Implementation Status — 2026-12-29
 
-## Current branch and verification
+## Branch and targets
 
 - Active branch: `develop`
 - Reference: Fabric 26.4.1
 - Targets: Fabric 26.4, Fabric 26.4.1, Fabric 26.3, NeoForge 26.4.1, NeoForge 26.4, NeoForge 26.3
-- Latest verified CI: [Run 52591833853](https://github.com/Yyot/Universal-Utility-Belt/actions/runs/52591833853)
-- CI head: `4bf2b3dc`
-- Result: all six build jobs and packaging checks passed; release publication skipped as expected.
 
-## Recent parity fixes
+## Latest technical work
 
-- Added NeoForge cursor-to-belt deposit handling and exact clicked-belt targeting.
-- Added NeoForge inventory diagnostics and F7 visual screen tracing.
-- Fixed NeoForge borrowed-tool return when the carried belt is clicked on the borrowed item; return is identity-checked against the issuing belt.
-- Enforced belt allow/deny rules before stack merges in NeoForge native item clicks, radial deposits, and cursor-to-belt deposits.
-- Rejected cursor deposits when the active container menu is invalid.
-- Aligned NeoForge G-key behavior with Fabric: G returns tracked borrowed tools; ordinary items are deposited through radial/inventory paths.
-- Aligned NeoForge Pick Block interception with the user's configured mouse binding.
+- Aligned NeoForge belt accessory equip/swap/failure behavior with Fabric, preserving the exact equipped stack identity.
+- Fixed equipped-belt synchronization in NeoForge 26.4.
+- Fixed exact owner-stack validation for NeoForge 26.3 belt menus.
+- Enforced allow/deny rules before cursor, radial, and native deposit stack merges in NeoForge.
+- Added identity-checked borrowed-tool return when the issuing belt is clicked onto the borrowed tool.
+- Aligned G and Shift+G behavior across all six targets.
+- Made NeoForge Pick Block respect the configured mouse binding.
+- Ported Fabric debug filters, pause, copy/clear, inventory snapshot, tracking view, and scrolling to all NeoForge versions.
+- Re-audited all six updaters; prevented stale-stage restart, added missing-install handling, guarded restart during active checks/downloads, and removed the fixed Modrinth install path.
+- Reviewed the remaining 26.4/26.4.1 and 26.3 API-specific source differences in the core inventory, accessory, borrowing, deposit, key, radial, debug, and updater paths.
 
-## Not yet certified
+## Verification
 
-- Full line-by-line semantic review of all version-specific code differences in Fabric 26.3 and NeoForge 26.4/26.3.
-- Decision on NeoForge's different fallback behavior when no accessory belt slot is available (NeoForge opens the belt menu; Fabric reports equip failure).
-- Full debug-screen UI parity: NeoForge has core diagnostics and export actions, but Fabric's inventory/tracking views, filters, and pause controls are richer.
-- Fresh updater audit.
-- Runtime testing on all six targets.
+- Latest six-target CI: [Run 52596442834](https://github.com/Yyot/Universal-Utility-Belt/actions/runs/52596442834)
+- Fabric 26.4: pass
+- Fabric 26.4.1: pass
+- Fabric 26.3: pass
+- NeoForge 26.4.1: pass
+- NeoForge 26.4: pass
+- NeoForge 26.3: pass
+- Packaging smoke tests: pass
+- Release publication: skipped as expected
 
-## Gameplay test ownership
+## Remaining work
 
-Gameplay testing is performed by the user. Do not mark a feature runtime-verified merely because Gradle/CI passes. Record the exact loader/version and test result when runtime feedback is provided.
+No known technical implementation gap remains from the latest parity audit. In-game verification is still pending and belongs to the user. Record each gameplay test with its loader/version and observed result; do not infer runtime success from a successful build.
 
 ## Requirements intentionally not outstanding
 
