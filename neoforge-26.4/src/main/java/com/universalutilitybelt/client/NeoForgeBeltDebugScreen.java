@@ -72,7 +72,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         int buttonW = (max - gap * 4) / 5;
         button(g, x, buttonY, buttonW, "Copy Logs", 0xFF424242);
         button(g, x + (buttonW + gap), buttonY, buttonW, "Clear Logs", 0xFF613B38);
-        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Server", 0xFF315B42);
+        button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
         button(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Export ZIP", 0xFF315B42);
         button(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Updater", 0xFF315B42);
 
@@ -169,7 +169,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         try {
             if (!Files.isRegularFile(latest)) throw new IllegalStateException("logs/latest.log was not found.");
             Minecraft.getInstance().keyboardHandler.setClipboard(Files.readString(latest));
-            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied latest.log to clipboard.");
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied latest.log (includes integrated server messages) to clipboard.");
         } catch (Exception e) {
             NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.ERROR, "Debug",
                     e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
