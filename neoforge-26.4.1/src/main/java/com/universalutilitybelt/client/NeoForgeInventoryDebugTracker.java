@@ -1,6 +1,6 @@
 package com.universalutilitybelt.client;
 
-import com.universalutilitybelt.NeoForgeBeltDebugLog.Level;
+import com.universalutilitybelt.client.NeoForgeBeltDebugLog.Level;
 import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
