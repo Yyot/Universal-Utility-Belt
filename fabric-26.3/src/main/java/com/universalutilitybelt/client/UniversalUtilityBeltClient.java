@@ -21,8 +21,7 @@ import com.universalutilitybelt.network.SetUseOptionsPayload;
 import com.universalutilitybelt.network.SetPermanentToolSlotPayload;
 import com.universalutilitybelt.network.ToggleActiveBeltSlotPayload;
 import com.universalutilitybelt.network.SelectHotbarSlotPayload;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -112,12 +111,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     public static BeltInventory findBelt(Minecraft client) {
         if (client.player == null) return null;
-        ItemStack equipped = ItemStack.EMPTY;
-        var attachment = TrinketsApi.getAttachment(client.player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(client.player);
 
         // Prefer a belt that actually contains tools. An empty belt earlier in
         // inventory order must not hide a stocked belt in a later slot.
@@ -212,10 +206,22 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                     lastObservedSelectedSlot = selectedSlot;
                 } else if (selectedSlot != lastObservedSelectedSlot) {
                     lastObservedSelectedSlot = selectedSlot;
+                    // A manual hotbar-focus change ends the current automatic tool selection.
+                    onHotbarFocusChanged(client);
                     ClientPlayNetworking.send(new SelectBeltSlotPayload(-1));
                 }
             }
-            while (OPEN_BELT.consumeClick()) ClientPlayNetworking.send(new OpenBeltPayload());
+            while (OPEN_BELT.consumeClick()) {
+                // Creative's cursor is client-side state. Do not carry it into a server-backed
+                // belt menu, where the server cannot validate or clear the creative cursor.
+                if (client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen creative
+                        && !creative.getMenu().getCarried().isEmpty()) {
+                    BeltDebugLog.add(BeltDebugLog.Level.WARNING, "Belt",
+                            "Creative belt opening blocked because the cursor holds an item.");
+                    continue;
+                }
+                ClientPlayNetworking.send(new OpenBeltPayload());
+            }
             while (DEPOSIT_HELD.consumeClick()) ClientPlayNetworking.send(new DepositHeldItemPayload());
             while (RECOVER_CACHED.consumeClick()) ClientPlayNetworking.send(new RecoverCachedItemPayload());
             while (OPEN_SETTINGS.consumeClick()) client.gui.setScreen(new BeltSettingsScreen(null, findBelt(client)));
@@ -716,6 +722,19 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new ToggleActiveBeltSlotPayload(slot, false));
                 return;
             }
+        }
+    }
+
+    /** Stop a pending automatic tool swap from reclaiming a tool after manual hotbar navigation. */
+    private static void onHotbarFocusChanged(Minecraft client) {
+        automaticSelectionPending = false;
+        automaticSelectionRetryTicks = 0;
+        autoCooldown = 0;
+        if (client != null && client.options.keyAttack.isDown()
+                && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            lastTarget = hit.getBlockPos();
+        } else {
+            lastTarget = null;
         }
     }
 
