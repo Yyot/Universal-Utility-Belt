@@ -35,8 +35,13 @@ public final class NeoForgeAutoToolHandler {
         if (client.player == null || client.level == null) return;
         if (!NeoForgeClientEvents.powerEnabled()) {
             reset();
+            CombatProtectionHandler.reset();
             return;
         }
+
+        // Protect melee and ranged weapons during combat before mining selection
+        // can react to a crosshair briefly passing over a block.
+        if (CombatProtectionHandler.shouldProtectHeldItem(client)) return;
         if (client.player.isUsingItem()) return;
 
         // Start the crop grace period only after the crop we were attacking is gone.
