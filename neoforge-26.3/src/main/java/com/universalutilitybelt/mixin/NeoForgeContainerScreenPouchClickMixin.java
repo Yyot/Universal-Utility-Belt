@@ -15,6 +15,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractContainerScreen.class)
 public abstract class NeoForgeContainerScreenPouchClickMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+    private void universalutilitybelt$depositCursorOntoBelt(
+            SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+        if (button != 0 && button != 1) return;
+        if ((Object) this instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) return;
+        var player = Minecraft.getInstance().player;
+        if (player == null || player.containerMenu == null) return;
+        Slot slot = slotWidget == null ? null : slotWidget.slot();
+        if (slot == null || !(slot.getItem().getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem)) return;
+        net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
+        if (carried.isEmpty() || carried.getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        int menuSlot = player.containerMenu.slots.indexOf(slot);
+        if (menuSlot < 0) return;
+        NeoForgeClientNetwork.depositOntoBelt(player.containerMenu.containerId, menuSlot, button == 0);
+        ci.cancel();
+    }
+
+    @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAfterLayoutMove(
             Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
         if (!((Object) this instanceof InventoryScreen)) return;
