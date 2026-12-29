@@ -353,6 +353,9 @@ public final class NeoForgeBorrowedToolManager {
 
         if (held.isEmpty() || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
 
+        // Do not let a compatible pre-existing stack bypass the current
+        // item allow/deny rules when depositing through the radial menu.
+        if (!belt.canPlaceItem(beltSlot, held)) return false;
         ItemStack existing = belt.getItem(beltSlot);
         int moved;
         if (existing.isEmpty()) {
