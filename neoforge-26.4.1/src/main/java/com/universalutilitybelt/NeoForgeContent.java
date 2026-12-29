@@ -152,9 +152,15 @@ public final class NeoForgeContent {
             if (action != net.minecraft.world.inventory.ClickAction.PRIMARY
                     && action != net.minecraft.world.inventory.ClickAction.SECONDARY) return false;
             if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
-            var custom = source.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-            if (custom != null && !custom.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) {
-                return true;
+            if (NeoForgeBorrowedToolManager.isBorrowedToolStack(source)) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                    if (NeoForgeBorrowedToolManager.returnBorrowedToBelt(serverPlayer, self, source)) return true;
+                    // A live loan cannot be deposited into a different belt. Only
+                    // an orphaned marker may fall through to ordinary deposit.
+                    if (!NeoForgeBorrowedToolManager.clearOrphanedBorrowedTracking(serverPlayer, source)) return true;
+                } else {
+                    return true;
+                }
             }
 
             int remaining = action == net.minecraft.world.inventory.ClickAction.PRIMARY ? source.getCount() : 1;
