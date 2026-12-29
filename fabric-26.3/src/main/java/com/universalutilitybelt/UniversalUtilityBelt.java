@@ -36,8 +36,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.entity.item.ItemEntity;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import com.mojang.serialization.Codec;
@@ -186,17 +184,9 @@ public class UniversalUtilityBelt implements ModInitializer {
     }
 
     private static BeltLocation findBelt(ServerPlayer player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) {
-                ItemStack stack = beltSlot.getItem(0);
-                if (stack.getItem() instanceof UtilityBeltItem) {
-                    // BeltInventory writes its container component directly to this stack.
-                    return new BeltLocation(stack, () -> beltSlot.setItem(0, stack));
-                }
-            }
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (equipped.getItem() instanceof UtilityBeltItem)
+            return new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
@@ -492,16 +482,10 @@ public class UniversalUtilityBelt implements ModInitializer {
         if (beltIdentity(cursor).equals(identity))
             found = new BeltLocation(cursor, player.containerMenu::broadcastChanges);
 
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-            if (beltSlot != null && beltSlot.getContainerSize() > 0) {
-                ItemStack equipped = beltSlot.getItem(0);
-                if (beltIdentity(equipped).equals(identity)) {
-                    if (found != null && found.stack() != equipped) return null;
-                    found = new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
-                }
-            }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (beltIdentity(equipped).equals(identity)) {
+            if (found != null && found.stack() != equipped) return null;
+            found = new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
         }
 
         var inventory = player.getInventory();
@@ -636,12 +620,7 @@ public class UniversalUtilityBelt implements ModInitializer {
         List<String> locations = new java.util.ArrayList<>();
         ItemStack cursor = player.containerMenu == null ? ItemStack.EMPTY : player.containerMenu.getCarried();
         if (beltIdentity(cursor).equals(identity)) locations.add("cursor");
-        ItemStack equipped = ItemStack.EMPTY;
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0) equipped = slot.getItem(0);
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
         if (beltIdentity(equipped).equals(identity)) locations.add("equipped");
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
