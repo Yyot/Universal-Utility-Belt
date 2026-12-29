@@ -27,6 +27,14 @@ public final class NeoForgeClientTickEvents {
             for (int i = 0; i < 9; i++) NeoForgeClientNetwork.setAutoReturn(i, NeoForgeClientConfig.autoReturn(i));
             settingsSynced = true;
         }
+        if (NeoForgeClientEvents.toggleScreenTraceKeyDown()) {
+            boolean enabled = !NeoForgeClientConfig.visualScreenTracking();
+            NeoForgeClientConfig.setVisualScreenTracking(enabled);
+            NeoForgeScreenVisualDebugTracker.reset();
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
+                    enabled ? "Inventory screen visual tracing enabled (F7 toggles)." : "Inventory screen visual tracing disabled.");
+        }
         int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
         if (lastSelectedSlot != -1 && selected != lastSelectedSlot) {
             // Treat a manual hotbar-focus change as the end of the current auto-tool selection.
