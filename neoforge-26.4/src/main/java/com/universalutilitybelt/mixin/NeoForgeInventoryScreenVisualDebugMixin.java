@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(InventoryScreen.class)
-public abstract class InventoryScreenVisualDebugMixin {
+public abstract class NeoForgeInventoryScreenVisualDebugMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"), remap = false)
     private void universalutilitybelt$beginScreenTrace(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         NeoForgeScreenVisualDebugTracker.beginFrame((InventoryScreen) (Object) this);
