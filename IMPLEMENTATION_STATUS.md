@@ -13,7 +13,6 @@
 
 - Added NeoForge cursor-to-belt deposit handling and exact clicked-belt targeting.
 - Added NeoForge inventory diagnostics and F7 visual screen tracing.
-- Added NeoForge diagnostic ZIP export and F8 screen action.
 - Fixed NeoForge borrowed-tool return when the carried belt is clicked on the borrowed item; return is identity-checked against the issuing belt.
 - Enforced belt allow/deny rules before stack merges in NeoForge native item clicks, radial deposits, and cursor-to-belt deposits.
 - Rejected cursor deposits when the active container menu is invalid.
