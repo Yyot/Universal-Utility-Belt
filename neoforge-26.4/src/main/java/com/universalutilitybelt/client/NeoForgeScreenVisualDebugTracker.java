@@ -70,7 +70,7 @@ public final class NeoForgeScreenVisualDebugTracker {
 
     /** Called at the start of InventoryScreen.extractRenderState. */
     public static void beginFrame(InventoryScreen screen) {
-        if (!BeltClientConfig.visualScreenTracking()) {
+        if (!NeoForgeClientConfig.visualScreenTracking()) {
             frameActive = false;
             return;
         }
@@ -84,7 +84,7 @@ public final class NeoForgeScreenVisualDebugTracker {
     }
 
     public static boolean isRecording() {
-        return frameActive && !overlayDrawing && BeltClientConfig.visualScreenTracking();
+        return frameActive && !overlayDrawing && NeoForgeClientConfig.visualScreenTracking();
     }
 
     /** Called by GuiGraphicsExtractor mixins for each submitted visual element. */
@@ -105,7 +105,7 @@ public final class NeoForgeScreenVisualDebugTracker {
 
     /** Called at the end of InventoryScreen.extractRenderState. */
     public static void render(InventoryScreen screen, GuiGraphicsExtractor graphics) {
-        if (!BeltClientConfig.visualScreenTracking() || !frameActive) {
+        if (!NeoForgeClientConfig.visualScreenTracking() || !frameActive) {
             frameActive = false;
             return;
         }
