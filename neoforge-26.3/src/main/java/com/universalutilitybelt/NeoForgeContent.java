@@ -106,31 +106,46 @@ public final class NeoForgeContent {
             belt.set(net.minecraft.core.component.DataComponents.CONTAINER, contents);
         }
 
-        /** Right-click equips one belt into the same Trinkets Updated slot as Fabric. */
+        /** Right-click equips or swaps a belt, matching the Fabric reference. */
         @Override
         public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player,
                                      InteractionHand hand) {
-            if (!(player instanceof ServerPlayer serverPlayer)) {
-                return InteractionResult.SUCCESS;
-            }
-
+            if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
             var attachment = TrinketsApi.getAttachment(serverPlayer);
-            if (attachment == null) return InteractionResult.PASS;
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot == null || slot.getContainerSize() == 0 || !slot.getItem(0).isEmpty()) {
-                return InteractionResult.PASS;
+            TrinketInventory slot = attachment == null ? null : attachment.getInventory("legs/belt");
+            if (slot == null || slot.getContainerSize() <= 0) {
+                serverPlayer.sendSystemMessage(Component.literal(
+                        "Equipping a belt requires the Trinkets accessory slot."), true);
+                return InteractionResult.FAIL;
             }
 
             ItemStack held = serverPlayer.getItemInHand(hand);
-            if (held.isEmpty() || !(held.getItem() instanceof NeoForgeUtilityBeltItem)
-                    || !slot.canPlaceItem(0, held)) {
-                return InteractionResult.PASS;
+            if (held.isEmpty() || !(held.getItem() instanceof NeoForgeUtilityBeltItem)) return InteractionResult.FAIL;
+            ItemStack previous = slot.getItem(0);
+            if (!previous.isEmpty() && !(previous.getItem() instanceof NeoForgeUtilityBeltItem)) {
+                serverPlayer.sendSystemMessage(Component.literal(
+                        "The belt slot is unavailable. Check that another accessory isn't occupying it."), true);
+                return InteractionResult.FAIL;
+            }
+            if (!previous.isEmpty() && held.getCount() != 1) return InteractionResult.FAIL;
+            if (!slot.canPlaceItem(0, held)) return InteractionResult.FAIL;
+
+            ItemStack replacement = held.copyWithCount(1);
+            slot.setItem(0, replacement);
+            ItemStack updated = slot.getItem(0);
+            if (updated.isEmpty() || !ItemStack.isSameItemSameComponents(updated, replacement)) {
+                slot.setItem(0, previous);
+                return InteractionResult.FAIL;
             }
 
-            ItemStack equipped = held.copyWithCount(1);
-            slot.setItem(0, equipped);
-            held.shrink(1);
-            serverPlayer.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+            if (previous.isEmpty()) {
+                held.shrink(1);
+                serverPlayer.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
+            } else {
+                // Return the original equipped stack, not a copy, so active
+                // borrowed-tool identity records remain attached to that belt.
+                serverPlayer.setItemInHand(hand, previous);
+            }
             serverPlayer.getInventory().setChanged();
             serverPlayer.containerMenu.broadcastChanges();
             return InteractionResult.SUCCESS;
