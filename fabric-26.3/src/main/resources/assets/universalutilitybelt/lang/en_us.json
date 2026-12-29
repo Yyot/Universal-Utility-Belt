@@ -30,5 +30,6 @@
   "item.universalutilitybelt.masterwork_utility_belt": "Masterwork Utility Belt",
   "item.universalutilitybelt.specialist_utility_belt": "Specialist Utility Belt",
   "key.universalutilitybelt.debug_window": "Open Utility Belt Debug Screen",
-  "key.universalutilitybelt.toggle_debug_hud": "Toggle Live Debug HUD"
+  "key.universalutilitybelt.toggle_debug_hud": "Toggle Live Debug HUD",
+  "key.universalutilitybelt.return_borrowed_tool": "Return Borrowed Tool"
 }
