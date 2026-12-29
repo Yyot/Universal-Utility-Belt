@@ -83,9 +83,14 @@ public final class NeoForgeClientEvents {
 
 
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != 2 || event.getAction() != InputConstants.PRESS) return;
+        if (event.getAction() != InputConstants.PRESS) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.gui.screen() != null) return;
+        // Match the user's configured Pick Block binding; do not hijack a
+        // middle mouse click when Pick Block has been remapped elsewhere.
+        InputConstants.Key pickKey = client.options.keyPickItem.getKey();
+        if (pickKey.getType() != InputConstants.Type.MOUSE
+                || pickKey.getValue() != event.getButton()) return;
         event.setCanceled(true);
         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
     }
