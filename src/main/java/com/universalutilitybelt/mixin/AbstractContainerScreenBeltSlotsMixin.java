@@ -1,7 +1,6 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
-import com.universalutilitybelt.item.UtilityBeltItem;
 import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +12,6 @@ import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -27,26 +25,11 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null && player.isCreative()) {
-            boolean beltOnCursor = !player.containerMenu.getCarried().isEmpty()
-                    && player.containerMenu.getCarried().getItem() instanceof UtilityBeltItem;
-            Slot slot = slotWidget == null ? null : slotWidget.slot();
-            boolean clickedBelt = slot != null && !slot.getItem().isEmpty()
-                    && slot.getItem().getItem() instanceof UtilityBeltItem;
-            if (beltOnCursor || clickedBelt) {
-                // Stop the UI event before vanilla's creative inventory handler
-                // can clone, move, replace, or otherwise mutate a belt stack.
-                ci.cancel();
-                return;
-            }
-        }
         if (!((Object) this instanceof InventoryScreen)) return;
         Slot slot = slotWidget == null ? null : slotWidget.slot();
         if (!(slot instanceof BeltPouchMenuSlot)) return;
         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
     }
-
 
     @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$includeBeltSlotsInPanel(double mouseX, double mouseY,
@@ -71,5 +54,4 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
             }
         }
     }
-
 }
