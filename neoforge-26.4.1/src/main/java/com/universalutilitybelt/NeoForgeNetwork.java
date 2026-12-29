@@ -76,6 +76,7 @@ public final class NeoForgeNetwork {
 
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
+        NeoForgeBorrowedToolManager.clearOrphanedBorrowedTracking(player, carried);
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
         if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
             if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(player, carried)) {
