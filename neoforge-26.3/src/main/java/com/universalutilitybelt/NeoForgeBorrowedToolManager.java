@@ -314,7 +314,7 @@ public final class NeoForgeBorrowedToolManager {
             moved = Math.min(held.getCount(), capacity);
             if (moved <= 0) return false;
             existing.grow(moved);
-            belt.setChanged();
+            belt.setItem(beltSlot, existing);
         }
 
         held.shrink(moved);
