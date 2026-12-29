@@ -425,6 +425,7 @@ public class RadialMenuScreen extends Screen {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 Minecraft client = Minecraft.getInstance();
+                CombatProtectionHandler.manualOverride();
                 ItemStack carried = depositCandidateForSlot(client, i);
                 if (event.button() == 1 && !carried.isEmpty()
                         && inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) {
