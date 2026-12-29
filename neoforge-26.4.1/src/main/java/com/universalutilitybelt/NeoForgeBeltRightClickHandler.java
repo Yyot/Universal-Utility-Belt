@@ -78,13 +78,23 @@ public final class NeoForgeBeltRightClickHandler {
                 || !isShearableTarget(target)) return;
 
         ItemStack held = player.getItemInHand(event.getHand());
-        if (hasNativeRightClickAction(held) || held.is(Items.SHEARS) || player.getOffhandItem().is(Items.SHEARS)) return;
+        ItemStack offhand = player.getOffhandItem();
+        if (held.is(Items.WHEAT) || held.is(Items.BOWL)
+                || offhand.is(Items.WHEAT) || offhand.is(Items.BOWL)) return;
+        if (hasNativeRightClickAction(held) || held.is(Items.SHEARS) || offhand.is(Items.SHEARS)) return;
 
         // Preserve native entity interactions (name tags, dyes, food, leads, etc.)
-        // before attempting the belt shears.
+        // before attempting the belt shears. Because this is a NeoForge event
+        // adapter (rather than a Fabric interaction callback), cancel the
+        // original interaction when we invoke the held item's action ourselves;
+        // otherwise vanilla can invoke the same action a second time.
         if (!held.isEmpty()) {
             InteractionResult heldResult = held.interactLivingEntity(player, target, event.getHand());
-            if (heldResult.consumesAction()) return;
+            if (heldResult.consumesAction()) {
+                event.setCancellationResult(heldResult);
+                event.setCanceled(true);
+                return;
+            }
         }
 
         NeoForgeBeltInventory belt = findBelt(player);
