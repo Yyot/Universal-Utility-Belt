@@ -292,7 +292,7 @@ public static void checkForUpdates() {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return updateReady && stagedDigest != null && stagedDigest.equals(assetDigest)
+        return !checking && !downloading && updateReady && stagedDigest != null && stagedDigest.equals(assetDigest)
                 && stagedJar != null && installedJar != null
                 && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
