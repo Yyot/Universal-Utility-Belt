@@ -1,7 +1,6 @@
 package com.universalutilitybelt.inventory;
 
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import com.universalutilitybelt.item.UtilityBeltItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,12 +23,7 @@ public final class BeltInventoryResolver {
     public BeltInventory getInventory() {
         int tick = owner.tickCount;
         if (tick != resolvedTick) {
-            ItemStack equipped = ItemStack.EMPTY;
-            var attachment = TrinketsApi.getAttachment(owner);
-            if (attachment != null) {
-                TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-                if (beltSlot != null && beltSlot.getContainerSize() > 0) equipped = beltSlot.getItem(0);
-            }
+            ItemStack equipped = AccessoryCompat.getEquippedBelt(owner);
             if (equipped != resolvedStack) {
                 resolvedStack = equipped;
                 inventory = !equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem
