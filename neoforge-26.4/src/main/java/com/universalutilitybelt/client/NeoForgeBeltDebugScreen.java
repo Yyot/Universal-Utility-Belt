@@ -146,7 +146,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
 
     private void copyLogs() {
         String text = NeoForgeBeltDebugLog.snapshotCombined().stream()
-                .map(com.universalutilitybelt.NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
+                .map(NeoForgeBeltDebugLog::format).collect(Collectors.joining("\n"));
         Minecraft.getInstance().keyboardHandler.setClipboard(text.isBlank() ? "No Universal Utility Belt diagnostics yet." : text);
         NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "Debug", "Copied in-memory logs to clipboard.");
     }
