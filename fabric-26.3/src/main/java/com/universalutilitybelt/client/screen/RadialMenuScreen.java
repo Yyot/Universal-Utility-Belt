@@ -1,5 +1,7 @@
 package com.universalutilitybelt.client.screen;
 
+import com.universalutilitybelt.client.CombatProtectionHandler;
+
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.client.BeltDebugLog;
