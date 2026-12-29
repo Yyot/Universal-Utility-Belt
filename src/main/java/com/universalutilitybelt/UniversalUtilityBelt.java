@@ -194,15 +194,28 @@ public class UniversalUtilityBelt implements ModInitializer {
 
     private static BeltLocation findBelt(ServerPlayer player) {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        ItemStack firstEmptyBelt = ItemStack.EMPTY;
         if (!equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem) {
-            // BeltInventory writes its container component directly to this stack.
-            return new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
+            // Prefer a belt that actually contains tools. An empty equipped belt
+            // must not hide a stocked belt elsewhere in the player's inventory.
+            if (!new BeltInventory(equipped).isEmpty()) {
+                return new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
+            }
+            firstEmptyBelt = equipped;
         }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof UtilityBeltItem) return new BeltLocation(stack, player.getInventory()::setChanged);
+            if (!(stack.getItem() instanceof UtilityBeltItem)) continue;
+            if (firstEmptyBelt.isEmpty()) firstEmptyBelt = stack;
+            if (!new BeltInventory(stack).isEmpty()) {
+                return new BeltLocation(stack, player.getInventory()::setChanged);
+            }
         }
-        return null;
+        if (firstEmptyBelt.isEmpty()) return null;
+        if (firstEmptyBelt == equipped) {
+            return new BeltLocation(equipped, () -> AccessoryCompat.syncEquippedBelt(player, equipped));
+        }
+        return new BeltLocation(firstEmptyBelt, player.getInventory()::setChanged);
     }
 
     public static void openBelt(ServerPlayer player) {
