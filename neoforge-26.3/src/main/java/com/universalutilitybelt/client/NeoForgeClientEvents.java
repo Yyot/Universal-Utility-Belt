@@ -13,6 +13,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
@@ -95,9 +96,14 @@ public final class NeoForgeClientEvents {
     }
 
     private static void onAttackInput(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isAttack() || !NeoForgeClientConfig.protectGrowingCrops()) return;
+        if (!event.isAttack()) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null || client.player.isSpectator()) return;
+
+        // This event is the actual client attack input, not merely a crosshair poll.
+        if (client.hitResult instanceof EntityHitResult) CombatProtectionHandler.recordAttack();
+
+        if (!NeoForgeClientConfig.protectGrowingCrops()) return;
         if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         if (isImmatureCrop(client.level.getBlockState(hit.getBlockPos()))) event.setCanceled(true);
     }
