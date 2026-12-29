@@ -23,7 +23,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_DEBUG;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_DEBUG, TOGGLE_SCREEN_TRACE;
     private static boolean powerEnabled = true;
 
     private NeoForgeClientEvents() {}
@@ -74,6 +74,7 @@ public final class NeoForgeClientEvents {
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
     public static boolean openDebugKeyDown() { return OPEN_DEBUG != null && OPEN_DEBUG.consumeClick(); }
+    public static boolean toggleScreenTraceKeyDown() { return TOGGLE_SCREEN_TRACE != null && TOGGLE_SCREEN_TRACE.consumeClick(); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
@@ -118,6 +119,7 @@ public final class NeoForgeClientEvents {
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
         OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
+        TOGGLE_SCREEN_TRACE = new KeyMapping("key.universalutilitybelt.screen_trace", InputConstants.KEY_F7, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
@@ -125,5 +127,6 @@ public final class NeoForgeClientEvents {
         event.register(RECOVER_BORROWED);
         event.register(OPEN_SETTINGS);
         event.register(OPEN_DEBUG);
+        event.register(TOGGLE_SCREEN_TRACE);
     }
 }
