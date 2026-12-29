@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 public final class NeoForgeClientEvents {
-    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, RETURN_BORROWED_TOOL, OPEN_SETTINGS, OPEN_UPDATER, OPEN_DEBUG, TOGGLE_SCREEN_TRACE;
+    private static KeyMapping OPEN_BELT, DEPOSIT_HELD, RADIAL_MENU, TOGGLE_POWER, RECOVER_BORROWED, OPEN_SETTINGS, OPEN_DEBUG, TOGGLE_SCREEN_TRACE;
     private static boolean powerEnabled = true;
     private static final DependentDeferredRegister.MenuScreen SCREENS =
             DependentDeferredRegister.createMenuScreens("universalutilitybelt");
@@ -70,12 +70,9 @@ public final class NeoForgeClientEvents {
     public static boolean radialMenuMatches(KeyEvent event) { return RADIAL_MENU != null && RADIAL_MENU.matches(event); }
     public static boolean togglePowerKeyDown() { return TOGGLE_POWER != null && TOGGLE_POWER.consumeClick(); }
     public static boolean recoverBorrowedKeyDown() { return RECOVER_BORROWED != null && RECOVER_BORROWED.consumeClick(); }
-    public static boolean returnBorrowedToolKeyDown() { return RETURN_BORROWED_TOOL != null && RETURN_BORROWED_TOOL.consumeClick(); }
     public static boolean openSettingsKeyDown() { return OPEN_SETTINGS != null && OPEN_SETTINGS.consumeClick(); }
-    public static boolean openUpdaterKeyDown() { return OPEN_UPDATER != null && OPEN_UPDATER.consumeClick(); }
     public static boolean openDebugKeyDown() { return OPEN_DEBUG != null && OPEN_DEBUG.consumeClick(); }
     public static boolean toggleScreenTraceKeyDown() { return TOGGLE_SCREEN_TRACE != null && TOGGLE_SCREEN_TRACE.consumeClick(); }
-    public static void openUpdater() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltUpdaterScreen(null)); }
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
@@ -123,9 +120,7 @@ public final class NeoForgeClientEvents {
         RADIAL_MENU = new KeyMapping("key.universalutilitybelt.radial_menu", InputConstants.KEY_R, category);
         TOGGLE_POWER = new KeyMapping("key.universalutilitybelt.toggle_enabled", InputConstants.KEY_H, category);
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
-        RETURN_BORROWED_TOOL = new KeyMapping("key.universalutilitybelt.return_borrowed_tool", InputConstants.Type.MOUSE, 2, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
-        OPEN_UPDATER = new KeyMapping("key.universalutilitybelt.open_updater", InputConstants.KEY_F9, category);
         OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
         TOGGLE_SCREEN_TRACE = new KeyMapping("key.universalutilitybelt.screen_trace", InputConstants.KEY_F7, category);
         event.register(OPEN_BELT);
@@ -133,9 +128,7 @@ public final class NeoForgeClientEvents {
         event.register(RADIAL_MENU);
         event.register(TOGGLE_POWER);
         event.register(RECOVER_BORROWED);
-        event.register(RETURN_BORROWED_TOOL);
         event.register(OPEN_SETTINGS);
-        event.register(OPEN_UPDATER);
         event.register(OPEN_DEBUG);
         event.register(TOGGLE_SCREEN_TRACE);
     }
