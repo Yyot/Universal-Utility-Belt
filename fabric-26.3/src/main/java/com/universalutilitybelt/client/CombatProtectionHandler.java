@@ -10,52 +10,50 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** Protects a held combat weapon from automatic mining-tool selection. */
+/** Protects the player's combat choice from automatic mining-tool selection. */
 public final class CombatProtectionHandler {
-    private static final int COMBAT_GRACE_TICKS = 15;
+    private static final int COMBAT_GRACE_TICKS = 30;
+    private static final int MINING_INTENT_CONFIRM_TICKS = 3;
     private static UUID trackedPlayer;
     private static int protectionTicks;
+    private static boolean lockLogged;
     private static BlockPos miningIntentTarget;
     private static int miningIntentTicks;
-    private static final int MINING_INTENT_CONFIRM_TICKS = 3;
 
     private CombatProtectionHandler() {}
 
-    /**
-     * Entity attacks and active weapon use refresh a short grace period. This
-     * prevents crosshair movement onto nearby blocks from replacing a weapon
-     * between repeated attacks or immediately after drawing/firing a projectile.
-     */
+    /** Called by loader attack callbacks when an entity attack is actually issued. */
+    public static void recordAttack() {
+        protectionTicks = COMBAT_GRACE_TICKS;
+        if (!lockLogged) {
+            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                    "COMBAT_ATTACK_DETECTED; automatic tool selection locked for " + COMBAT_GRACE_TICKS + " ticks.");
+            lockLogged = true;
+        }
+    }
+
+    /** Returns true while automatic tool changes must be suppressed, regardless of held stack. */
     public static boolean shouldProtectHeldItem(Minecraft client) {
         if (client == null || client.player == null) {
             reset();
             return false;
         }
-
         UUID playerId = client.player.getUUID();
         if (!playerId.equals(trackedPlayer)) {
             trackedPlayer = playerId;
             protectionTicks = 0;
+            lockLogged = false;
+            miningIntentTarget = null;
+            miningIntentTicks = 0;
         }
 
-        ItemStack held = client.player.getMainHandItem();
-        if (!isCombatWeapon(held)) {
-            protectionTicks = 0;
-            return false;
-        }
-
-        // A deliberate, sustained block-mining input takes priority over the
-        // combat grace period. Require the same block to remain targeted while
-        // attack is held for three consecutive client ticks; simply looking at
-        // a block or briefly clicking it cannot pull out a mining tool.
         boolean miningSameBlock = false;
         if (client.options.keyAttack.isDown()
                 && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK) {
             BlockPos target = blockHit.getBlockPos();
-            if (target.equals(miningIntentTarget)) {
-                miningIntentTicks++;
-            } else {
+            if (target.equals(miningIntentTarget)) miningIntentTicks++;
+            else {
                 miningIntentTarget = target.immutable();
                 miningIntentTicks = 1;
             }
@@ -66,36 +64,57 @@ public final class CombatProtectionHandler {
         }
 
         if (miningSameBlock) {
+            if (protectionTicks > 0) {
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                        "MINING_OVERRIDE target=" + miningIntentTarget.toShortString()
+                                + "; combat lock cleared after sustained block attack input.");
+            }
             protectionTicks = 0;
+            lockLogged = false;
             return false;
         }
 
+        // Fallback for attacks not captured by a loader callback. This only refreshes
+        // while the attack key is directed at an entity; the callback handles the hit itself.
         boolean attackingEntity = client.options.keyAttack.isDown()
                 && client.hitResult instanceof EntityHitResult;
-        boolean usingWeapon = client.player.isUsingItem();
+        if (attackingEntity) recordAttack();
 
-        if (attackingEntity || usingWeapon) {
-            protectionTicks = COMBAT_GRACE_TICKS;
-        } else if (protectionTicks > 0) {
+        if (protectionTicks > 0) {
             protectionTicks--;
+            if (protectionTicks == 0) {
+                lockLogged = false;
+                BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                        "COMBAT_LOCK_EXPIRED; automatic mining-tool selection may resume.");
+            }
         }
         return protectionTicks > 0;
+    }
+
+    /** A deliberate hotbar change is an explicit manual override. */
+    public static void manualOverride() {
+        if (protectionTicks > 0) {
+            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                    "COMBAT_LOCK_MANUAL_OVERRIDE; player changed hotbar selection.");
+        }
+        protectionTicks = 0;
+        lockLogged = false;
+        miningIntentTarget = null;
+        miningIntentTicks = 0;
     }
 
     public static void reset() {
         trackedPlayer = null;
         protectionTicks = 0;
+        lockLogged = false;
         miningIntentTarget = null;
         miningIntentTicks = 0;
     }
 
     private static boolean isCombatWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        return stack.is(ItemTags.SWORDS)
-                || stack.is(ItemTags.AXES)
-                || stack.is(Items.BOW)
-                || stack.is(Items.CROSSBOW)
-                || stack.is(Items.TRIDENT)
-                || stack.is(Items.MACE);
+        return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES)
+                || stack.is(Items.BOW) || stack.is(Items.CROSSBOW)
+                || stack.is(Items.TRIDENT) || stack.is(Items.MACE);
     }
 }
