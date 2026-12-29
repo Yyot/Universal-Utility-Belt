@@ -151,7 +151,7 @@ public final class NeoForgeContent {
 
             if (action != net.minecraft.world.inventory.ClickAction.PRIMARY
                     && action != net.minecraft.world.inventory.ClickAction.SECONDARY) return false;
-            if (source.getItem() instanceof NeoForgeUtilityBeltItem || !slot.mayPickup(player)) return false;
+            if (source.getItem() instanceof NeoForgeUtilityBeltItem) return false;
             if (NeoForgeBorrowedToolManager.isBorrowedToolStack(source)) {
                 if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                     if (NeoForgeBorrowedToolManager.returnBorrowedToBelt(serverPlayer, self, source)) return true;
@@ -162,6 +162,11 @@ public final class NeoForgeContent {
                     return true;
                 }
             }
+
+            // Match Fabric's authoritative deposit checks before merging. Existing
+            // stacks must not bypass the current DENIED/ALLOWED item rules.
+            if (!inventory.canPlaceItem(0, source)) return false;
+            if (!slot.mayPickup(player)) return true;
 
             int remaining = action == net.minecraft.world.inventory.ClickAction.PRIMARY ? source.getCount() : 1;
             int moved = 0;
