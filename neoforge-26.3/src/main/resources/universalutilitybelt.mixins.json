@@ -18,7 +18,8 @@
     "NeoForgeInventoryScreenBeltSlotsMixin",
     "NeoForgeContainerScreenPouchClickMixin",
     "NeoForgeInventoryScreenVisualDebugMixin",
-    "NeoForgeGuiGraphicsExtractorScreenTraceMixin"
+    "NeoForgeGuiGraphicsExtractorScreenTraceMixin",
+    "NeoForgeContainerScreenDebugAccess"
   ],
   "injectors": {
     "defaultRequire": 1
