@@ -191,6 +191,12 @@ public static void checkForUpdates() {
                 String artifactName = "UniversalUtilityBelt-Fabric-" + mcVersion;
                 loadLatestSuccessfulArtifact(artifactName, "UniversalUtilityBelt-Fabric-" + mcVersion);
                 Path currentJar = locateInstalledJar(modsDir);
+                if (currentJar == null) {
+                    updateReady = false;
+                    status = "Installed JAR not found";
+                    detail = "Could not safely identify this Fabric mod JAR in the active instance mods folder.";
+                    return;
+                }
                 String expectedDigest = assetDigest;
                 if (currentJar != null && sha256(Files.readAllBytes(currentJar)).equals(expectedDigest)) {
                     updateReady = false;
