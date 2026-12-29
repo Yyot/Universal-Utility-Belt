@@ -244,7 +244,8 @@ public static void checkForUpdates() {
     }
 
     public static boolean canRestartThroughModrinth() {
-        return stagedJar != null && installedJar != null
+        return updateReady && stagedDigest != null && stagedDigest.equals(assetDigest)
+                && stagedJar != null && installedJar != null
                 && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
 
