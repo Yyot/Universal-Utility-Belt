@@ -26,7 +26,7 @@ public final class CombatProtectionHandler {
     public static void recordAttack() {
         protectionTicks = COMBAT_GRACE_TICKS;
         if (!lockLogged) {
-            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
                     "COMBAT_ATTACK_DETECTED; automatic tool selection locked for " + COMBAT_GRACE_TICKS + " ticks.");
             lockLogged = true;
         }
@@ -65,7 +65,7 @@ public final class CombatProtectionHandler {
 
         if (miningSameBlock) {
             if (protectionTicks > 0) {
-                BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
                         "MINING_OVERRIDE target=" + miningIntentTarget.toShortString()
                                 + "; combat lock cleared after sustained block attack input.");
             }
@@ -84,7 +84,7 @@ public final class CombatProtectionHandler {
             protectionTicks--;
             if (protectionTicks == 0) {
                 lockLogged = false;
-                BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
                         "COMBAT_LOCK_EXPIRED; automatic mining-tool selection may resume.");
             }
         }
@@ -94,7 +94,7 @@ public final class CombatProtectionHandler {
     /** A deliberate hotbar change is an explicit manual override. */
     public static void manualOverride() {
         if (protectionTicks > 0) {
-            BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
+            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
                     "COMBAT_LOCK_MANUAL_OVERRIDE; player changed hotbar selection.");
         }
         protectionTicks = 0;
