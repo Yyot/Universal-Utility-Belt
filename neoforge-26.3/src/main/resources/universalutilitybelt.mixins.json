@@ -16,7 +16,9 @@
     "NeoForgeSlotPositionAccess",
     "NeoForgeRecipeBookAccess",
     "NeoForgeInventoryScreenBeltSlotsMixin",
-    "NeoForgeContainerScreenPouchClickMixin"
+    "NeoForgeContainerScreenPouchClickMixin",
+    "NeoForgeInventoryScreenVisualDebugMixin",
+    "NeoForgeGuiGraphicsExtractorScreenTraceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
