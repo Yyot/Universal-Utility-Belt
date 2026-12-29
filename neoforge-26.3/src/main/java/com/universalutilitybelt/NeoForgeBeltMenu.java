@@ -57,7 +57,7 @@ public final class NeoForgeBeltMenu extends AbstractContainerMenu {
     public NeoForgeBeltInventory getBeltInventory() { return belt; }
 
     @Override public boolean stillValid(Player player) {
-        return player.isAlive() && findBeltStack(player) == belt.getOwnerStack();
+        return player.isAlive() && belt.isOwnerInInventory(player);
     }
 
     /** Refresh the exact belt before server-side clicks; preserve client prediction. */
