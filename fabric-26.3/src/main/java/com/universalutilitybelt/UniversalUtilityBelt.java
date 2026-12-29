@@ -208,6 +208,11 @@ public class UniversalUtilityBelt implements ModInitializer {
         return null;
     }
 
+    private static String describeRadialStack(ItemStack stack) {
+        return stack.isEmpty() ? "empty"
+                : stack.getHoverName().getString() + "x" + stack.getCount();
+    }
+
     /** Deposits the authoritative cursor stack without changing the inventory screen layout. */
         private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
