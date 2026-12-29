@@ -286,6 +286,9 @@ public final class NeoForgeBorrowedToolManager {
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
 
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(targetBelt, player);
+        // Validate the item against the belt's current allow/deny rules before
+        // considering merges; an already-present stack must not bypass DENIED.
+        if (!belt.canPlaceItem(0, carried)) return false;
         int remaining = all ? carried.getCount() : 1;
         int movedTotal = 0;
         for (int i = 0; i < belt.getContainerSize() && remaining > 0; i++) {
