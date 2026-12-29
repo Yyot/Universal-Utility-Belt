@@ -268,6 +268,57 @@ public final class NeoForgeBorrowedToolManager {
         }
     }
 
+    /** Deposit the carried cursor stack onto the exact belt item clicked in an inventory/container screen. */
+    public static boolean depositCursorOntoBeltSlot(ServerPlayer player, int menuSlot, boolean all) {
+        if (player.containerMenu == null || menuSlot < 0 || menuSlot >= player.containerMenu.slots.size()) return false;
+        var targetSlot = player.containerMenu.slots.get(menuSlot);
+        if (targetSlot == null || !targetSlot.hasItem()) return false;
+        ItemStack targetBelt = targetSlot.getItem();
+        if (!(targetBelt.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return false;
+
+        ItemStack carried = player.containerMenu.getCarried();
+        clearOrphanedBorrowedTracking(player, carried);
+        if (isBorrowedToolStack(carried)) {
+            boolean returned = returnBorrowedCursor(player, carried);
+            player.containerMenu.broadcastChanges();
+            return returned;
+        }
+        if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return false;
+
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(targetBelt, player);
+        int remaining = all ? carried.getCount() : 1;
+        int movedTotal = 0;
+        for (int i = 0; i < belt.getContainerSize() && remaining > 0; i++) {
+            ItemStack existing = belt.getItem(i);
+            if (!existing.isEmpty()) {
+                if (!ItemStack.isSameItemSameComponents(existing, carried)) continue;
+                int limit = Math.min(belt.getMaxStackSize(), existing.getMaxStackSize());
+                int moved = Math.min(remaining, Math.max(0, limit - existing.getCount()));
+                if (moved <= 0) continue;
+                existing.grow(moved);
+                belt.setItem(i, existing);
+                remaining -= moved;
+                movedTotal += moved;
+            } else if (belt.canPlaceItem(i, carried)) {
+                int moved = Math.min(remaining, Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
+                if (moved <= 0) continue;
+                belt.setItem(i, carried.copyWithCount(moved));
+                remaining -= moved;
+                movedTotal += moved;
+            }
+        }
+        if (movedTotal <= 0) return false;
+        carried.shrink(movedTotal);
+        player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+        targetSlot.setChanged();
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+        NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.SUCCESS, "InventoryDeposit",
+                "CURSOR_DEPOSIT menuSlot=" + menuSlot + " beltSlot=" + targetSlot.getClass().getSimpleName()
+                        + " moved=" + movedTotal + " remaining=" + remaining);
+        return true;
+    }
+
     public static boolean depositToBeltSlot(ServerPlayer player, int beltSlot) {
         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return false;
 
