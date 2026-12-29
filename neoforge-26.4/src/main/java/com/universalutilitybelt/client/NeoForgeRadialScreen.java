@@ -118,7 +118,10 @@ public final class NeoForgeRadialScreen extends Screen {
         if (success) beginClosing();
     }
 
-    private void beginClosing() { closing = true; }
+    private void beginClosing() {
+        if (closing) return;
+        closing = true;
+    }
 
     private void updateLayout(ItemStack carried) {
         inventory.refreshFromOwner();
