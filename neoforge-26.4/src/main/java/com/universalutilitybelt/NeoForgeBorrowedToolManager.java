@@ -237,6 +237,7 @@ public final class NeoForgeBorrowedToolManager {
     public static void depositHeld(ServerPlayer player) {
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
+        clearOrphanedBorrowedTracking(player, held);
         Selection selection = findSelection(player, held);
         if (selection == null) {
             Selection selectedLoan = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(selected);
@@ -271,6 +272,7 @@ public final class NeoForgeBorrowedToolManager {
 
         int selectedSlot = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selectedSlot);
+        clearOrphanedBorrowedTracking(player, held);
         Selection selection = findSelection(player, held);
         if (selection == null) {
             Selection selected = ACTIVE.getOrDefault(player.getUUID(), Map.of()).get(selectedSlot);
@@ -361,6 +363,31 @@ public final class NeoForgeBorrowedToolManager {
     /** True when a stack still carries a borrowed-tool tracking marker. */
     public static boolean isBorrowedToolStack(ItemStack stack) {
         return isMarked(stack);
+    }
+
+    /**
+     * Remove a stale loan marker only when this player has no active or pending
+     * record for its tracking ID. Valid loans remain protected while displaced
+     * or temporarily inaccessible.
+     */
+    public static boolean clearOrphanedBorrowedTracking(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty() || !isMarked(stack)) return false;
+        String trackingId = debugTrackingId(stack);
+        if (trackingId.isEmpty() || findSelection(player, stack) != null) return false;
+        removeMark(stack);
+        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "Return",
+                "RECOVERED_ORPHANED_MARKER trackingId=" + trackingId
+                        + " item=" + stack.getItem());
+        return true;
+    }
+
+    private static void clearOrphanedBorrowedMarkers(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            clearOrphanedBorrowedTracking(player, inventory.getItem(slot));
+        if (player.containerMenu != null)
+            clearOrphanedBorrowedTracking(player, player.containerMenu.getCarried());
     }
 
     /** Return a cursor-held loan through its original belt and pouch record. */
@@ -732,6 +759,7 @@ public final class NeoForgeBorrowedToolManager {
             }
         }
         completePending(player);
+        clearOrphanedBorrowedMarkers(player);
     }
 
     private static boolean repairBucket(ServerPlayer player, Selection selection, ItemStack current) {
