@@ -100,7 +100,7 @@ public final class NeoForgeNetwork {
                 if (moved <= 0) continue;
                 existing.grow(moved);
                 carried.shrink(moved);
-                belt.setChanged();
+                belt.setItem(slot, existing);
             } else if (belt.canPlaceItem(slot, carried)) {
                 int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
                 ItemStack inserted = carried.copy();
