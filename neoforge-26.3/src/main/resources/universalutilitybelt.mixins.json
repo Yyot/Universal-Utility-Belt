@@ -7,7 +7,6 @@
     "NeoForgeMenuAccess",
     "NeoForgeInventoryMenuBeltSlotsMixin",
     "NeoForgeAbstractContainerMenuBorrowedCursorReturnMixin",
-    "NeoForgeAbstractContainerMenuCreativeBeltClickMixin",
     "NeoForgeCraftingResultSlotBeltUpgradeMixin",
     "NeoForgeCraftingMenuBeltUpgradeGuardMixin",
     "NeoForgeSmithingMenuBeltUpgradeMixin"
