@@ -269,7 +269,8 @@ public final class NeoForgeBorrowedToolManager {
 
     /** Deposit the carried cursor stack onto the exact belt item clicked in an inventory/container screen. */
     public static boolean depositCursorOntoBeltSlot(ServerPlayer player, int menuSlot, boolean all) {
-        if (player.containerMenu == null || menuSlot < 0 || menuSlot >= player.containerMenu.slots.size()) return false;
+        if (player.containerMenu == null || !player.containerMenu.stillValid(player)
+                || menuSlot < 0 || menuSlot >= player.containerMenu.slots.size()) return false;
         var targetSlot = player.containerMenu.slots.get(menuSlot);
         if (targetSlot == null || !targetSlot.hasItem()) return false;
         ItemStack targetBelt = targetSlot.getItem();
