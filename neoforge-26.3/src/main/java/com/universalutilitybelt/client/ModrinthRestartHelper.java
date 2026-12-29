@@ -68,13 +68,6 @@ public final class ModrinthRestartHelper {
                     Select-Object -First 1 -ExpandProperty ExecutablePath
 
                 if (-not $launcher) {
-                    $candidate = Join-Path $env:LOCALAPPDATA 'Programs/Modrinth App/Modrinth App.exe'
-                    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-                        $launcher = $candidate
-                    }
-                }
-
-                if (-not $launcher) {
                     $uninstallRoots = @(
                         'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*',
                         'HKLM:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*',
