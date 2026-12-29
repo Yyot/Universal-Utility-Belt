@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * accessory pop-outs that Trinkets draws without adding slots to the menu list.
  */
 @Mixin(GuiGraphicsExtractor.class)
-public abstract class GuiGraphicsExtractorScreenTraceMixin {
+public abstract class NeoForgeGuiGraphicsExtractorScreenTraceMixin {
     @Inject(method = "fill(IIIII)V", at = @At("HEAD"), remap = false)
     private void universalutilitybelt$traceFill(int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
         NeoForgeScreenVisualDebugTracker.recordDraw((GuiGraphicsExtractor) (Object) this,
