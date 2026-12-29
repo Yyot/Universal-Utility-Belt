@@ -26,6 +26,7 @@ import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -162,6 +163,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Optional, client-side protection: cancel the initial left-click attack
         // only for immature blocks tagged as crops. With the setting off, this
         // callback always passes through and vanilla behavior is unchanged.
+        AttackEntityCallback.EVENT.register((player, world, hand, target, hitResult) -> {
+            if (world.isClientSide() && player == Minecraft.getInstance().player) {
+                CombatProtectionHandler.recordAttack();
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!BeltClientConfig.protectGrowingCrops() || !world.isClientSide() || player.isSpectator())
                 return net.minecraft.world.InteractionResult.PASS;
@@ -745,6 +752,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
     /** Stop a pending automatic tool swap from reclaiming a tool after manual hotbar navigation. */
     private static void onHotbarFocusChanged(Minecraft client) {
+        CombatProtectionHandler.manualOverride();
         automaticSelectionPending = false;
         automaticSelectionRetryTicks = 0;
         autoCooldown = 0;
