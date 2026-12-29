@@ -144,7 +144,7 @@ public final class NeoForgeScreenVisualDebugTracker {
             }
             if (screenChanged || changed > 0) {
                 if (lastChangeFrame != frame) {
-                    BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                    NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
                             screenName + " frame=" + frame + " slots=" + current.size()
                                     + " changed=" + changed + " hoveredSlot=" + hoveredIndex);
                     for (SlotState state : current) {
@@ -154,7 +154,7 @@ public final class NeoForgeScreenVisualDebugTracker {
                         String owner = state.owner().toLowerCase();
                         if (changedSlot && (state.index() >= 46 || owner.contains("trinket")
                                 || owner.contains("accessor"))) {
-                            BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
                                     "slot #" + state.index() + " at (" + state.x() + "," + state.y()
                                             + ") type=" + state.owner() + " contents=" + state.item());
                         }
@@ -181,7 +181,7 @@ public final class NeoForgeScreenVisualDebugTracker {
                 baselineTop = top;
                 baselineReady = true;
                 popupStatus = "Baseline captured (" + BASELINE_DRAWS.size() + " draw calls). Hover Legs.";
-                BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
                         "visual baseline captured: draws=" + BASELINE_DRAWS.size()
                                 + " gui=" + graphics.guiWidth() + "x" + graphics.guiHeight());
             }
@@ -195,7 +195,7 @@ public final class NeoForgeScreenVisualDebugTracker {
                     lastPopupSignature = signature;
                     if (added.isEmpty()) {
                         popupStatus = "Legs hovered: no extra GUI draws detected.";
-                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                        NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
                                 "Legs hover produced no draw-call difference from baseline.");
                     } else {
                         popupStatus = "Legs pop-out: " + added.size() + " new draws, "
@@ -203,9 +203,9 @@ public final class NeoForgeScreenVisualDebugTracker {
                                 + (popupBounds == null ? "" : " at [" + popupBounds.left() + ","
                                 + popupBounds.top() + " .. " + popupBounds.right() + ","
                                 + popupBounds.bottom() + "]");
-                        BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace", popupStatus);
+                        NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace", popupStatus);
                         for (DrawEvent event : popupItems) {
-                            BeltDebugLog.add(BeltDebugLog.Level.INFO, "ScreenTrace",
+                            NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
                                     "pop-out item " + event.detail() + " at (" + event.x() + "," + event.y() + ")");
                         }
                     }
