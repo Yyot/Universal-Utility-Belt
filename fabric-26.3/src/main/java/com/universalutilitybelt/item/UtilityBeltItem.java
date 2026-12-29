@@ -3,6 +3,7 @@ package com.universalutilitybelt.item;
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.inventory.BeltDeposit;
 import com.universalutilitybelt.UniversalUtilityBelt;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import eu.pb4.trinkets.api.callback.TrinketCallback;
 import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.minecraft.core.Holder;
@@ -52,55 +53,23 @@ public class UtilityBeltItem extends Item implements TrinketCallback {
         stack.set(net.minecraft.core.component.DataComponents.CONTAINER, inventory.toComponentContents());
     }
 
-    /** Right-click equips the belt into the Trinkets legs/belt slot when it is available. */
+    /** Right-click only equips or swaps the belt; it never opens the contents screen. */
     @Override
     public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-
-        var attachment = TrinketsApi.getAttachment(serverPlayer);
-        if (attachment == null) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "Equipping a belt requires the Trinkets accessory slot."), true);
-            return InteractionResult.FAIL;
+        if (player instanceof ServerPlayer serverPlayer) {
+            boolean equipped = AccessoryCompat.tryEquipBelt(serverPlayer, hand,
+                    stack -> stack.getItem() instanceof UtilityBeltItem);
+            if (!equipped) {
+                String reason = AccessoryCompat.hasBeltSlot(serverPlayer)
+                        ? "The belt slot is unavailable. Check that another accessory isn't occupying it."
+                        : "Equipping a belt requires the Trinkets accessory slot.";
+                serverPlayer.sendSystemMessage(Component.literal(reason), true);
+                return InteractionResult.FAIL;
+            }
         }
-        TrinketInventory beltSlot = attachment.getInventory("legs/belt");
-        if (beltSlot == null || beltSlot.getContainerSize() <= 0) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "Equipping a belt requires the Trinkets legs/belt slot."), true);
-            return InteractionResult.FAIL;
-        }
-
-        ItemStack held = serverPlayer.getItemInHand(hand);
-        if (held.isEmpty() || !(held.getItem() instanceof UtilityBeltItem)
-                || !beltSlot.canPlaceItem(0, held)) return InteractionResult.PASS;
-        ItemStack previous = beltSlot.getItem(0);
-        if (!previous.isEmpty() && !(previous.getItem() instanceof UtilityBeltItem)) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "The belt slot is occupied by another accessory."), true);
-            return InteractionResult.FAIL;
-        }
-        if (!previous.isEmpty() && held.getCount() != 1) return InteractionResult.PASS;
-
-        ItemStack replacement = held.copyWithCount(1);
-        beltSlot.setItem(0, replacement);
-        ItemStack updated = beltSlot.getItem(0);
-        if (updated.isEmpty() || !ItemStack.isSameItemSameComponents(updated, replacement)) {
-            beltSlot.setItem(0, previous);
-            return InteractionResult.FAIL;
-        }
-
-        // Empty slot: consume the held belt. Occupied slot: exchange the
-        // two belts, returning the exact previous stack to the player's hand.
-        if (previous.isEmpty()) {
-            held.shrink(1);
-            serverPlayer.setItemInHand(hand, held.isEmpty() ? ItemStack.EMPTY : held);
-        } else {
-            serverPlayer.setItemInHand(hand, previous);
-        }
-        serverPlayer.getInventory().setChanged();
-        serverPlayer.containerMenu.broadcastChanges();
         return InteractionResult.SUCCESS;
     }
+
     @Override
     public void forEachTrinketModifier(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier id,
                                        BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
