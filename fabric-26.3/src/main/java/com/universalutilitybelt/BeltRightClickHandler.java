@@ -2,8 +2,7 @@ package com.universalutilitybelt;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,15 +77,9 @@ public final class BeltRightClickHandler {
     }
 
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0) {
-                ItemStack equipped = slot.getItem(0);
-                if (equipped.getItem() instanceof UtilityBeltItem)
-                    return UtilityBeltItem.getInventory(equipped);
-            }
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem)
+            return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof UtilityBeltItem)
