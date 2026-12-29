@@ -50,16 +50,14 @@ This report separates source/build evidence from gameplay verification. A succes
 
 ### Diagnostics
 
-- Added a local diagnostic ZIP exporter to all three NeoForge targets and wired it into the F8 debug screen.
-- The archive includes available local Minecraft logs, recent crash reports, and UUB diagnostic entries. It does not upload or send the archive.
-- NeoForge debug screens now expose Copy Logs, Clear Logs, Copy Server Log, Export ZIP, and Updater actions.
+- NeoForge debug screens expose Copy Logs, Clear Logs, Copy Server Log, and Updater actions. No ZIP exporter is required for parity because the Fabric reference does not provide one.
 
 ## Remaining technical review items
 
 These are real remaining review items, not gameplay-test failures:
 
 1. **Accessory-slot fallback difference:** Fabric belt right-click reports an equip failure when the accessory slot is unavailable. NeoForge currently opens the belt inventory when equipping fails. Confirm whether this is an intentional loader-specific fallback or should be aligned with Fabric.
-2. **Debug-screen feature parity:** NeoForge has the key diagnostics, inventory/visual trackers, log-copy actions, and ZIP export, but its F8 screen is more compact than Fabric's screen (which also has richer inventory/tracking views, filtering, and pause controls). Exact UI parity is not yet established.
+2. **Debug-screen feature parity:** NeoForge has the key diagnostics, inventory/visual trackers, and log-copy actions, but its F8 screen is more compact than Fabric's screen (which also has richer inventory/tracking views, filtering, and pause controls). Exact UI parity is not yet established.
 3. **Version-specific semantic review:** The 26.3 and NeoForge 26.4/26.3 source differences include API adaptations. The core paths listed above were inspected, but every changed method across all API-specific files has not yet received a line-by-line semantic sign-off.
 4. **Updater:** The updater was not re-audited in this pass. Earlier checks covered artifact selection, success status, SHA-256, staging, and restart behavior; do not treat that earlier check as a fresh certification.
 5. **Runtime behavior:** No in-game testing was performed. Runtime verification remains separate from the code audit.
