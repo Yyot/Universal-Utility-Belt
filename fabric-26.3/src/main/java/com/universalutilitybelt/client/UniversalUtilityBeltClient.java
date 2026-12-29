@@ -720,7 +720,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     }
 
     private static void tickAutomatic(Minecraft client) {
-        if (client.player == null || client.level == null) return;
+        if (client.player == null || client.level == null) {
+            CombatProtectionHandler.reset();
+            return;
+        }
+
+        // Keep the currently used weapon in hand during combat, including brief
+        // crosshair movements away from the target between repeated attacks.
+        if (CombatProtectionHandler.shouldProtectHeldItem(client)) return;
 
         // Do not auto-switch mining tools while another item is being used.
         if (client.player.isUsingItem()) return;
