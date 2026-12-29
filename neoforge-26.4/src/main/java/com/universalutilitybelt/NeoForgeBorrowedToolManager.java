@@ -446,6 +446,28 @@ public final class NeoForgeBorrowedToolManager {
     }
 
     /** Return a cursor-held loan through its original belt and pouch record. */
+    /** Return a borrowed stack clicked with its issuing belt carried on the cursor. */
+    public static boolean returnBorrowedToBelt(ServerPlayer player, ItemStack targetBelt, ItemStack borrowedStack) {
+        if (player == null || targetBelt == null || targetBelt.isEmpty()
+                || !(targetBelt.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
+                || borrowedStack == null || borrowedStack.isEmpty()) return false;
+        Selection selection = findSelection(player, borrowedStack);
+        if (selection == null) return false;
+        String targetIdentity = beltIdentity(targetBelt);
+        if (targetIdentity.isEmpty() || !targetIdentity.equals(selection.beltIdentity())) {
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.WARNING, "CursorReturn",
+                    "BELT_CURSOR_RETURN_REJECTED trackingId=" + selection.trackingId()
+                            + " targetIdentity=" + debugBeltIdentity(targetBelt)
+                            + " issuingIdentity=" + selection.beltIdentity());
+            return false;
+        }
+        deactivate(player, selection);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Returned to original belt slot " + (selection.beltSlot() + 1) + "."), true);
+        return true;
+    }
+
     public static boolean returnBorrowedCursor(ServerPlayer player, ItemStack cursor) {
         Selection selection = findSelection(player, cursor);
         if (selection == null) {
