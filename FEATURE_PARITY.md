@@ -13,7 +13,7 @@ Reference implementation: Fabric 26.4.1.
 | Pick Block cache-first | Present | Reference | Present | Configured-key matching fixed | Configured-key matching fixed | Configured-key matching fixed |
 | Inventory diagnostics | Present | Reference | Present | Ported | Ported | Ported |
 | Visual screen tracing | F7 | F7 | F7/API-adapted | F7 | F7 | F7 |
-| F8 debug screen | Full diagnostics UI | Reference | API-adapted | Compact diagnostics UI + ZIP export | Compact diagnostics UI + ZIP export | Compact diagnostics UI + ZIP export |
+| F8 debug screen | Full diagnostics UI | Reference | API-adapted | Compact diagnostics UI | Compact diagnostics UI + ZIP export | Compact diagnostics UI + ZIP export |
 | Updater | Previously audited | Previously audited | Previously audited | Previously audited | Previously audited | Previously audited |
 | Build/packaging | Pass | Pass | Pass | Pass | Pass | Pass |
 | In-game verification | Pending | Partial user testing | Pending | Pending | Pending | Pending |
