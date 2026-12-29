@@ -7,7 +7,6 @@
     "NeoForgeMenuAccess",
     "NeoForgeInventoryMenuBeltSlotsMixin",
     "NeoForgeAbstractContainerMenuBorrowedCursorReturnMixin",
-    "NeoForgeAbstractContainerMenuCreativeBeltClickMixin",
     "NeoForgeCraftingResultSlotBeltUpgradeMixin",
     "NeoForgeCraftingMenuBeltUpgradeGuardMixin",
     "NeoForgeSmithingMenuBeltUpgradeMixin"
@@ -17,8 +16,7 @@
     "NeoForgeSlotPositionAccess",
     "NeoForgeRecipeBookAccess",
     "NeoForgeInventoryScreenBeltSlotsMixin",
-    "NeoForgeContainerScreenPouchClickMixin",
-    "NeoForgeCreativeModeInventoryScreenBeltClickMixin"
+    "NeoForgeContainerScreenPouchClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
