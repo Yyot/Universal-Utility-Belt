@@ -280,7 +280,7 @@ public final class NeoForgeBorrowedToolManager {
         ItemStack carried = player.containerMenu.getCarried();
         clearOrphanedBorrowedTracking(player, carried);
         if (isBorrowedToolStack(carried)) {
-            boolean returned = returnBorrowedCursor(player, carried);
+            boolean returned = returnBorrowedToBelt(player, targetBelt, carried);
             player.containerMenu.broadcastChanges();
             return returned;
         }
