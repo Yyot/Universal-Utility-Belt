@@ -105,11 +105,15 @@ public final class NeoForgeContent {
         public InteractionResult use(Level level, net.minecraft.world.entity.player.Player player,
                                      InteractionHand hand) {
             if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-            if (AccessoryCompat.tryEquipBelt(serverPlayer, hand,
-                    stack -> stack.getItem() instanceof NeoForgeUtilityBeltItem)) {
-                return InteractionResult.SUCCESS;
+            boolean equipped = AccessoryCompat.tryEquipBelt(serverPlayer, hand,
+                    stack -> stack.getItem() instanceof NeoForgeUtilityBeltItem);
+            if (!equipped) {
+                String reason = AccessoryCompat.hasBeltSlot(serverPlayer)
+                        ? "The belt slot is unavailable. Check that another accessory isn't occupying it."
+                        : "Equipping a belt requires the Trinkets accessory slot.";
+                serverPlayer.sendSystemMessage(Component.literal(reason), true);
+                return InteractionResult.FAIL;
             }
-            NeoForgeBeltMenu.open(serverPlayer);
             return InteractionResult.SUCCESS;
         }
 
