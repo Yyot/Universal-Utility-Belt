@@ -48,7 +48,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     private int panelLeft() { return (width - Math.min(850, Math.max(320, width - 24))) / 2; }
     private int panelTop() { return (height - Math.min(620, Math.max(300, height - 24))) / 2; }
     private int panelWidth() { return Math.min(850, Math.max(320, width - 24)); }
-    private int panelHeight() { return Math.min(520, Math.max(280, height - 24)); }
+    private int panelHeight() { return Math.min(620, Math.max(300, height - 24)); }
 
     private void line(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
         while (!text.isEmpty() && font.width(text) > maxWidth) text = text.substring(0, text.length() - 1);
