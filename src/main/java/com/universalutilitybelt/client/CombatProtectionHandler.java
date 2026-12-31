@@ -4,6 +4,9 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
@@ -12,7 +15,6 @@ import net.minecraft.world.phys.HitResult;
 
 /** Protects the player's combat choice from automatic mining-tool selection. */
 public final class CombatProtectionHandler {
-    private static final int COMBAT_GRACE_TICKS = 30;
     private static final int MINING_INTENT_CONFIRM_TICKS = 3;
     private static UUID trackedPlayer;
     private static int protectionTicks;
@@ -24,10 +26,11 @@ public final class CombatProtectionHandler {
 
     /** Called by loader attack callbacks when an entity attack is actually issued. */
     public static void recordAttack() {
-        protectionTicks = COMBAT_GRACE_TICKS;
+        CombatSettings.load();
+        protectionTicks = CombatSettings.lockTicks;
         if (!lockLogged) {
             BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
-                    "COMBAT_ATTACK_DETECTED; automatic tool selection locked for " + COMBAT_GRACE_TICKS + " ticks.");
+                    "COMBAT_ATTACK_DETECTED; automatic tool selection locked for " + CombatSettings.lockTicks + " ticks.");
             lockLogged = true;
         }
     }
@@ -47,6 +50,13 @@ public final class CombatProtectionHandler {
             miningIntentTicks = 0;
         }
 
+        CombatSettings.load();
+        if (!CombatSettings.protection) {
+            protectionTicks = 0;
+            lockLogged = false;
+            return false;
+        }
+
         boolean miningSameBlock = false;
         if (client.options.keyAttack.isDown()
                 && client.hitResult instanceof BlockHitResult blockHit
@@ -57,13 +67,26 @@ public final class CombatProtectionHandler {
                 miningIntentTarget = target.immutable();
                 miningIntentTicks = 1;
             }
-            miningSameBlock = miningIntentTicks >= MINING_INTENT_CONFIRM_TICKS;
+            boolean guarded = protectionTicks > 0 || isCombatWeapon(client.player.getMainHandItem());
+            miningSameBlock = miningIntentTicks >= (guarded ? CombatSettings.holdTicks : MINING_INTENT_CONFIRM_TICKS);
         } else {
             miningIntentTarget = null;
             miningIntentTicks = 0;
         }
 
-        if (miningSameBlock) {
+        // Sneaking while mining is a deliberate request for the tool.
+        boolean forced = CombatSettings.sneakOverride && miningIntentTarget != null
+                && client.options.keyShift.isDown();
+
+        // With a weapon out, a click on a block is treated as a missed swing
+        // while a hostile mob is close, or until the block has been held.
+        if (!forced && miningIntentTarget != null && isCombatWeapon(client.player.getMainHandItem())
+                && (!miningSameBlock || CombatSettings.threatCheck && hostileNearby(client))) {
+            if (protectionTicks > 0) protectionTicks--;
+            return true;
+        }
+
+        if (forced || miningSameBlock) {
             if (protectionTicks > 0) {
                 BeltDebugLog.add(BeltDebugLog.Level.INFO, "Combat",
                         "MINING_OVERRIDE target=" + miningIntentTarget.toShortString()
@@ -111,9 +134,18 @@ public final class CombatProtectionHandler {
         miningIntentTicks = 0;
     }
 
+    private static boolean hostileNearby(Minecraft client) {
+        if (client.level == null) return false;
+        return !client.level.getEntitiesOfClass(Mob.class,
+                client.player.getBoundingBox().inflate(CombatSettings.threatRadius),
+                mob -> mob instanceof Enemy && (!(mob instanceof NeutralMob) || mob.isAggressive())
+                        && mob.isAlive() && client.player.hasLineOfSight(mob)).isEmpty();
+    }
+
+    // Axes are left out because they are also mining tools; a hit still starts the combat lock.
     private static boolean isCombatWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES)
+        return stack.is(ItemTags.SWORDS)
                 || stack.is(Items.BOW) || stack.is(Items.CROSSBOW)
                 || stack.is(Items.TRIDENT) || stack.is(Items.MACE);
     }
