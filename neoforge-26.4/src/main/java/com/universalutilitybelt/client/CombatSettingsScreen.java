@@ -27,20 +27,20 @@ public final class CombatSettingsScreen extends Screen {
         Component heading = title.copy().withStyle(style -> style.withColor(0xFFAA00));
         addRenderableWidget(new StringWidget(width / 2 - font.width(heading) / 2, 16,
                 font.width(heading), 10, heading, font));
-        toggle(x, 40, "Combat Protection", () -> CombatSettings.protection,
+        toggle(x, 34, "Combat Protection", () -> CombatSettings.protection,
                 () -> CombatSettings.protection = !CombatSettings.protection);
-        toggle(x, 64, "Nearby Mob Check", () -> CombatSettings.threatCheck,
+        toggle(x, 58, "Nearby Mob Check", () -> CombatSettings.threatCheck,
                 () -> CombatSettings.threatCheck = !CombatSettings.threatCheck);
-        toggle(x, 88, "Sneak Override", () -> CombatSettings.sneakOverride,
+        toggle(x, 82, "Sneak Override", () -> CombatSettings.sneakOverride,
                 () -> CombatSettings.sneakOverride = !CombatSettings.sneakOverride);
-        slider(x, 112, 1, 20, CombatSettings.holdTicks, v -> CombatSettings.holdTicks = v,
+        slider(x, 106, 1, 20, CombatSettings.holdTicks, v -> CombatSettings.holdTicks = v,
                 v -> seconds(v), "Hold Delay");
-        slider(x, 136, 0, 200, CombatSettings.lockTicks, v -> CombatSettings.lockTicks = v,
+        slider(x, 130, 0, 200, CombatSettings.lockTicks, v -> CombatSettings.lockTicks = v,
                 v -> seconds(v), "Combat Lock");
-        slider(x, 160, 1, 16, CombatSettings.threatRadius, v -> CombatSettings.threatRadius = v,
+        slider(x, 154, 1, 16, CombatSettings.threatRadius, v -> CombatSettings.threatRadius = v,
                 v -> v + " blocks", "Mob Radius");
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(x, 190, 200, 20).build());
+                .bounds(x, 184, 200, 20).build());
     }
 
     private static String seconds(int ticks) {
@@ -98,4 +98,3 @@ public final class CombatSettingsScreen extends Screen {
         Minecraft.getInstance().gui.setScreen(parent);
     }
 }
-
