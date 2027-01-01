@@ -1,6 +1,6 @@
 package com.universalutilitybelt.client;
 
-/** Set when a right click really placed or used a block; lasts until the button is released. */
+/** Prevents belt-tool takeover after a successful block placement or native right-click action until release. */
 public final class PlacementLatch {
     public static boolean placed;
     private PlacementLatch() {}
