@@ -24,4 +24,5 @@ public interface AbstractContainerScreenAccessor {
 
     @Invoker("updateSlotWidgets")
     void universalutilitybelt$refreshSlotWidgets();
+    @Accessor("hoveredSlot") net.minecraft.world.inventory.Slot universalutilitybelt$getHoveredSlot();
 }
