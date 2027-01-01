@@ -1,0 +1,1774 @@
+From fba541f0450d639fdc1a5d8a5e2030d33a250303 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 21:36:12 +0000
+Subject: [PATCH] Fix Pick Block recovery, belt grid, placement latch and auto
+ tool hand-off
+
+- Pick Block only intercepts while holding a borrowed tool; reports real recovery
+- Belt grid opens from the belt, Ctrl pins, display-only until pinned
+- Use Minecraft.hasAlt/Shift/ControlDown instead of window key polling
+- Latch belt tool use off after a successful placement until right click is released
+- Borrow the next tool as soon as an automatic loan has been returned
+All six targets. Not compiled.
+---
+ .../UniversalUtilityBelt.java                 | 10 ++--
+ .../client/BeltTooltipState.java              | 47 +++++++++++--------
+ .../client/PlacementLatch.java                |  7 +++
+ .../client/UniversalUtilityBeltClient.java    | 21 +++++++--
+ ...AbstractContainerScreenBeltSlotsMixin.java | 28 ++++++-----
+ .../mixin/BlockPlacementLatchMixin.java       | 34 ++++++++++++++
+ .../mixin/MouseHandlerPickBlockMixin.java     |  3 ++
+ .../universalutilitybelt.mixins.json          |  1 +
+ .../UniversalUtilityBelt.java                 | 10 ++--
+ .../client/BeltTooltipState.java              | 47 +++++++++++--------
+ .../client/PlacementLatch.java                |  7 +++
+ .../client/UniversalUtilityBeltClient.java    | 21 +++++++--
+ ...AbstractContainerScreenBeltSlotsMixin.java | 28 ++++++-----
+ .../mixin/BlockPlacementLatchMixin.java       | 34 ++++++++++++++
+ .../mixin/MouseHandlerPickBlockMixin.java     |  3 ++
+ .../universalutilitybelt.mixins.json          |  1 +
+ .../UniversalUtilityBelt.java                 | 10 ++--
+ .../client/BeltTooltipState.java              | 47 +++++++++++--------
+ .../client/PlacementLatch.java                |  7 +++
+ .../client/UniversalUtilityBeltClient.java    | 21 +++++++--
+ ...AbstractContainerScreenBeltSlotsMixin.java | 28 ++++++-----
+ .../mixin/BlockPlacementLatchMixin.java       | 34 ++++++++++++++
+ .../mixin/MouseHandlerPickBlockMixin.java     |  3 ++
+ .../universalutilitybelt.mixins.json          |  1 +
+ .../NeoForgeBorrowedToolManager.java          | 16 +++++++
+ .../universalutilitybelt/NeoForgeNetwork.java |  2 +-
+ .../client/NeoForgeAutoToolHandler.java       |  9 +++-
+ .../client/NeoForgeBeltToolUseHandler.java    |  8 ++++
+ .../client/NeoForgeBeltTooltipState.java      | 47 +++++++++++--------
+ .../client/NeoForgeClientEvents.java          |  3 ++
+ .../client/PlacementLatch.java                |  7 +++
+ .../NeoForgeBlockPlacementLatchMixin.java     | 34 ++++++++++++++
+ ...eoForgeContainerScreenPouchClickMixin.java | 27 +++++++----
+ .../universalutilitybelt.mixins.json          |  1 +
+ .../NeoForgeBorrowedToolManager.java          | 16 +++++++
+ .../universalutilitybelt/NeoForgeNetwork.java |  2 +-
+ .../client/NeoForgeAutoToolHandler.java       |  9 +++-
+ .../client/NeoForgeBeltToolUseHandler.java    |  8 ++++
+ .../client/NeoForgeBeltTooltipState.java      | 47 +++++++++++--------
+ .../client/NeoForgeClientEvents.java          |  3 ++
+ .../client/PlacementLatch.java                |  7 +++
+ .../NeoForgeBlockPlacementLatchMixin.java     | 34 ++++++++++++++
+ ...eoForgeContainerScreenPouchClickMixin.java | 27 +++++++----
+ .../universalutilitybelt.mixins.json          |  1 +
+ .../NeoForgeBorrowedToolManager.java          | 16 +++++++
+ .../universalutilitybelt/NeoForgeNetwork.java |  2 +-
+ .../client/NeoForgeAutoToolHandler.java       |  9 +++-
+ .../client/NeoForgeBeltToolUseHandler.java    |  8 ++++
+ .../client/NeoForgeBeltTooltipState.java      | 47 +++++++++++--------
+ .../client/NeoForgeClientEvents.java          |  3 ++
+ .../client/PlacementLatch.java                |  7 +++
+ .../NeoForgeBlockPlacementLatchMixin.java     | 34 ++++++++++++++
+ ...eoForgeContainerScreenPouchClickMixin.java | 27 +++++++----
+ .../universalutilitybelt.mixins.json          |  1 +
+ 54 files changed, 702 insertions(+), 213 deletions(-)
+ create mode 100644 fabric-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 fabric-26.3/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+ create mode 100644 fabric-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+ create mode 100644 fabric-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 fabric-26.4/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+ create mode 100644 neoforge-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+ create mode 100644 neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+ create mode 100644 neoforge-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+ create mode 100644 neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index efc705e7..f441b056 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -1441,11 +1441,15 @@ public class UniversalUtilityBelt implements ModInitializer {
+                 context.server().execute(() -> {
+                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                     boolean recovered = false;
+-                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
++                    var data = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                    String id = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
++                    if (active != null && !id.isEmpty()) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+-                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
++                        if (!id.equals(selection.trackingId())
++                                || permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                         deactivateBeltItem(context.player(), selection);
+-                        recovered = true;
++                        var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                        recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+                     }
+                     ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
+                 }));
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+index 5e315833..8ea3f61f 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class BeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private BeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof BeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof BeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 4a7c94fe..0aef512f 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -103,6 +103,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         pendingToolUseTicks = 0;
+     }
+     private static boolean automaticSelectionPending = false;
++    private static boolean awaitingLoanReturn = false;
+     private static boolean combatSelectionBlockedLogged = false;
+     private static int automaticSelectionRetryTicks = 0;
+ 
+@@ -311,6 +312,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack heldStack = client.player.getMainHandItem();
+ 
+         // Right-clicking a container is an interaction, not a request to borrow its mining tool.
+@@ -849,11 +858,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         if (autoCooldown > 0) { autoCooldown--; return; }
+         if (targetPos.equals(lastTarget)) {
+             if (!automaticSelectionPending) return;
+-            // Selection/swap packets can be rejected when inventory state
+-            // changes between client prediction and server handling. Retry
+-            // periodically; a successful swap is detected by the normal
+-            // suitable-held-tool check before another packet is sent.
+-            if (++automaticSelectionRetryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = BeltClientConfig.permanentToolSlotEnabled()
++                    ? BeltClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingLoanReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++automaticSelectionRetryTicks < 20) return;
++            awaitingLoanReturn = false;
+             automaticSelectionRetryTicks = 0;
+             automaticSelectionPending = false;
+             lastTarget = null;
+@@ -874,6 +884,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+             automaticSelectionPending = true;
+             automaticSelectionRetryTicks = 0;
+             autoCooldown = 2;
++            awaitingLoanReturn = true;
+             return;
+         }
+ 
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+index 905cb47b..0fa412ac 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+@@ -16,22 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class AbstractContainerScreenBeltSlotsMixin {
+-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
+-    private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,
+-            boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+-        if (!((Object) this instanceof InventoryScreen) || event.button() != 0
+-                || !com.universalutilitybelt.client.BeltTooltipState.isControlDown()) return;
+-        Slot hovered = ((AbstractContainerScreenAccessor) this).universalutilitybelt$getHoveredSlot();
+-        if (hovered instanceof BeltPouchMenuSlot && hovered.isActive()) {
+-            com.universalutilitybelt.client.BeltTooltipState.togglePinned();
+-            cir.setReturnValue(true);
+-        }
+-    }
++
+ 
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$guardPouchClickAfterLayoutMove(
+             Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
+         if (!((Object) this instanceof InventoryScreen) || !(slot instanceof BeltPouchMenuSlot)) return;
++        if (slot instanceof BeltPouchMenuSlot && com.universalutilitybelt.client.BeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
+     }
+ 
+@@ -44,6 +38,18 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
+         var screen = (AbstractContainerScreenAccessor) this;
+         int left = screen.universalutilitybelt$leftPos();
+         int top = screen.universalutilitybelt$topPos();
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.BeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof BeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$leftPos() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$topPos() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : player.containerMenu.slots) {
+             if (!(slot instanceof BeltPouchMenuSlot) || !slot.isActive()) continue;
+             int x = left + slot.x, y = top + slot.y;
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..9302a8c4
+--- /dev/null
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class BlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index 686c3465..4b7d3071 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -23,6 +23,9 @@ abstract class MouseHandlerPickBlockMixin {
+         Minecraft client = Minecraft.getInstance();
+         if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
+                 || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+diff --git a/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
+index 185ff288..559e2b86 100644
+--- a/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
+@@ -16,6 +16,7 @@
+     "AbstractContainerMenuBorrowedCursorReturnMixin"
+   ],
+   "client": [
++    "BlockPlacementLatchMixin",
+     "MouseHandlerPickBlockMixin",
+     "GuiGraphicsExtractorScreenTraceMixin",
+     "InventoryScreenVisualDebugMixin",
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index 463b2bb2..e2cc6ad0 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -1466,11 +1466,15 @@ public class UniversalUtilityBelt implements ModInitializer {
+                 context.server().execute(() -> {
+                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                     boolean recovered = false;
+-                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
++                    var data = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                    String id = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
++                    if (active != null && !id.isEmpty()) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+-                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
++                        if (!id.equals(selection.trackingId())
++                                || permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                         deactivateBeltItem(context.player(), selection);
+-                        recovered = true;
++                        var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                        recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+                     }
+                     ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
+                 }));
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+index 5e315833..8ea3f61f 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class BeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private BeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof BeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof BeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 807788af..35d2ded6 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -111,6 +111,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         pendingToolUseTicks = 0;
+     }
+     private static boolean automaticSelectionPending = false;
++    private static boolean awaitingLoanReturn = false;
+     private static boolean combatSelectionBlockedLogged = false;
+     private static int automaticSelectionRetryTicks = 0;
+ 
+@@ -325,6 +326,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack heldStack = client.player.getMainHandItem();
+ 
+         // Right-clicking a container is an interaction, not a request to borrow its mining tool.
+@@ -864,11 +873,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         if (autoCooldown > 0) { autoCooldown--; return; }
+         if (targetPos.equals(lastTarget)) {
+             if (!automaticSelectionPending) return;
+-            // Selection/swap packets can be rejected when inventory state
+-            // changes between client prediction and server handling. Retry
+-            // periodically; a successful swap is detected by the normal
+-            // suitable-held-tool check before another packet is sent.
+-            if (++automaticSelectionRetryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = BeltClientConfig.permanentToolSlotEnabled()
++                    ? BeltClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingLoanReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++automaticSelectionRetryTicks < 20) return;
++            awaitingLoanReturn = false;
+             automaticSelectionRetryTicks = 0;
+             automaticSelectionPending = false;
+             lastTarget = null;
+@@ -889,6 +899,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+             automaticSelectionPending = true;
+             automaticSelectionRetryTicks = 0;
+             autoCooldown = 2;
++            awaitingLoanReturn = true;
+             return;
+         }
+ 
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+index bb049f24..c45c1bc6 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+@@ -22,17 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+  */
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class AbstractContainerScreenBeltSlotsMixin {
+-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
+-    private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,
+-            boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+-        if (!((Object) this instanceof InventoryScreen) || event.button() != 0
+-                || !com.universalutilitybelt.client.BeltTooltipState.isControlDown()) return;
+-        Slot hovered = ((AbstractContainerScreenAccessor) this).universalutilitybelt$getHoveredSlot();
+-        if (hovered instanceof BeltPouchMenuSlot && hovered.isActive()) {
+-            com.universalutilitybelt.client.BeltTooltipState.togglePinned();
+-            cir.setReturnValue(true);
+-        }
+-    }
++
+ 
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
+@@ -40,6 +30,10 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
+         if (!((Object) this instanceof InventoryScreen)) return;
+         Slot slot = slotWidget == null ? null : slotWidget.slot();
+         if (!(slot instanceof BeltPouchMenuSlot)) return;
++        if (slot instanceof BeltPouchMenuSlot && com.universalutilitybelt.client.BeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
+     }
+ 
+@@ -56,6 +50,18 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
+         int topPos = screen.universalutilitybelt$topPos();
+         var slots = player.containerMenu.slots;
+ 
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.BeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof BeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$leftPos() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$topPos() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : slots) {
+             if (!(slot instanceof BeltPouchMenuSlot) || !slot.isActive()) continue;
+             int left = leftPos + slot.x;
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..9302a8c4
+--- /dev/null
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class BlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index 686c3465..4b7d3071 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -23,6 +23,9 @@ abstract class MouseHandlerPickBlockMixin {
+         Minecraft client = Minecraft.getInstance();
+         if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
+                 || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+diff --git a/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+index 03d42016..52087706 100644
+--- a/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+@@ -16,6 +16,7 @@
+     "SmithingMenuBeltUpgradeMixin"
+   ],
+   "client": [
++    "BlockPlacementLatchMixin",
+     "GuiGraphicsExtractorScreenTraceMixin",
+     "AbstractContainerScreenAccessor",
+     "InventoryScreenVisualDebugMixin",
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/fabric-26.4/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index 463b2bb2..e2cc6ad0 100644
+--- a/fabric-26.4/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -1466,11 +1466,15 @@ public class UniversalUtilityBelt implements ModInitializer {
+                 context.server().execute(() -> {
+                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                     boolean recovered = false;
+-                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
++                    var data = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                    String id = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
++                    if (active != null && !id.isEmpty()) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
+-                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
++                        if (!id.equals(selection.trackingId())
++                                || permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                         deactivateBeltItem(context.player(), selection);
+-                        recovered = true;
++                        var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
++                        recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+                     }
+                     ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
+                 }));
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java b/fabric-26.4/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+index 5e315833..8ea3f61f 100644
+--- a/fabric-26.4/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/client/BeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class BeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private BeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof BeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof BeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.item.UtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/fabric-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/fabric-26.4/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 807788af..35d2ded6 100644
+--- a/fabric-26.4/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -111,6 +111,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         pendingToolUseTicks = 0;
+     }
+     private static boolean automaticSelectionPending = false;
++    private static boolean awaitingLoanReturn = false;
+     private static boolean combatSelectionBlockedLogged = false;
+     private static int automaticSelectionRetryTicks = 0;
+ 
+@@ -325,6 +326,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack heldStack = client.player.getMainHandItem();
+ 
+         // Right-clicking a container is an interaction, not a request to borrow its mining tool.
+@@ -864,11 +873,12 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         if (autoCooldown > 0) { autoCooldown--; return; }
+         if (targetPos.equals(lastTarget)) {
+             if (!automaticSelectionPending) return;
+-            // Selection/swap packets can be rejected when inventory state
+-            // changes between client prediction and server handling. Retry
+-            // periodically; a successful swap is detected by the normal
+-            // suitable-held-tool check before another packet is sent.
+-            if (++automaticSelectionRetryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = BeltClientConfig.permanentToolSlotEnabled()
++                    ? BeltClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingLoanReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++automaticSelectionRetryTicks < 20) return;
++            awaitingLoanReturn = false;
+             automaticSelectionRetryTicks = 0;
+             automaticSelectionPending = false;
+             lastTarget = null;
+@@ -889,6 +899,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+             automaticSelectionPending = true;
+             automaticSelectionRetryTicks = 0;
+             autoCooldown = 2;
++            awaitingLoanReturn = true;
+             return;
+         }
+ 
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+index bb049f24..c45c1bc6 100644
+--- a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/AbstractContainerScreenBeltSlotsMixin.java
+@@ -22,17 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+  */
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class AbstractContainerScreenBeltSlotsMixin {
+-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
+-    private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,
+-            boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+-        if (!((Object) this instanceof InventoryScreen) || event.button() != 0
+-                || !com.universalutilitybelt.client.BeltTooltipState.isControlDown()) return;
+-        Slot hovered = ((AbstractContainerScreenAccessor) this).universalutilitybelt$getHoveredSlot();
+-        if (hovered instanceof BeltPouchMenuSlot && hovered.isActive()) {
+-            com.universalutilitybelt.client.BeltTooltipState.togglePinned();
+-            cir.setReturnValue(true);
+-        }
+-    }
++
+ 
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
+@@ -40,6 +30,10 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
+         if (!((Object) this instanceof InventoryScreen)) return;
+         Slot slot = slotWidget == null ? null : slotWidget.slot();
+         if (!(slot instanceof BeltPouchMenuSlot)) return;
++        if (slot instanceof BeltPouchMenuSlot && com.universalutilitybelt.client.BeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
+     }
+ 
+@@ -56,6 +50,18 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
+         int topPos = screen.universalutilitybelt$topPos();
+         var slots = player.containerMenu.slots;
+ 
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.BeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof BeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$leftPos() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$topPos() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : slots) {
+             if (!(slot instanceof BeltPouchMenuSlot) || !slot.isActive()) continue;
+             int left = leftPos + slot.x;
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..9302a8c4
+--- /dev/null
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/BlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class BlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+index 686c3465..4b7d3071 100644
+--- a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/MouseHandlerPickBlockMixin.java
+@@ -23,6 +23,9 @@ abstract class MouseHandlerPickBlockMixin {
+         Minecraft client = Minecraft.getInstance();
+         if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
+                 || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
+         ci.cancel();
+     }
+diff --git a/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
+index 03d42016..52087706 100644
+--- a/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
+@@ -16,6 +16,7 @@
+     "SmithingMenuBeltUpgradeMixin"
+   ],
+   "client": [
++    "BlockPlacementLatchMixin",
+     "GuiGraphicsExtractorScreenTraceMixin",
+     "AbstractContainerScreenAccessor",
+     "InventoryScreenVisualDebugMixin",
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index aafb851e..e81283ee 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -496,6 +496,22 @@ public final class NeoForgeBorrowedToolManager {
+         return true;
+     }
+ 
++    /** Returns only the borrowed tool in the main hand. True once it has left the hand. */
++    public static boolean recoverHeld(ServerPlayer player) {
++        var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++        String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
++        if (id.isEmpty()) return false;
++        for (Selection s : new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())) {
++            if (!id.equals(s.trackingId())) continue;
++            if (NeoForgeNetwork.permanentSlotEnabled(player)
++                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
++            deactivate(player, s);
++            var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++            return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
++        }
++        return false;
++    }
++
+     public static boolean recoverCached(ServerPlayer player) {
+         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+         if (selections == null || selections.isEmpty()) return false;
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+index f02fe32e..e55ed6bc 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+@@ -182,7 +182,7 @@ public final class NeoForgeNetwork {
+         registrar.playToServer(NeoForgeRecoverCachedForPickPayload.TYPE, NeoForgeRecoverCachedForPickPayload.CODEC,
+                 (payload, context) -> {
+                     if (context.player() instanceof ServerPlayer player) {
+-                        boolean recovered = NeoForgeBorrowedToolManager.recoverCached(player);
++                        boolean recovered = NeoForgeBorrowedToolManager.recoverHeld(player);
+                         PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload(recovered));
+                     }
+                 });
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+index 7d298bd4..ba784a13 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+@@ -28,6 +28,7 @@ public final class NeoForgeAutoToolHandler {
+     private static int cropProtectionTicks;
+     private static boolean selectionPending;
+     private static int retryTicks;
++    private static boolean awaitingReturn;
+     private static boolean combatSelectionBlockedLogged;
+ 
+     private NeoForgeAutoToolHandler() {}
+@@ -95,7 +96,12 @@ public final class NeoForgeAutoToolHandler {
+         if (cooldown > 0) { cooldown--; return; }
+         if (target.equals(lastTarget)) {
+             if (!selectionPending) return;
+-            if (++retryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = NeoForgeClientConfig.permanentToolSlotEnabled()
++                    ? NeoForgeClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++retryTicks < 20) return;
++            awaitingReturn = false;
+             retryTicks = 0;
+             selectionPending = false;
+             lastTarget = null;
+@@ -116,6 +122,7 @@ public final class NeoForgeAutoToolHandler {
+             selectionPending = true;
+             retryTicks = 0;
+             cooldown = 2;
++            awaitingReturn = true;
+             return;
+         }
+ 
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+index 6984d849..be5bfc35 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+@@ -55,6 +55,14 @@ public final class NeoForgeBeltToolUseHandler {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack hand = client.player.getMainHandItem();
+ 
+         // Opening a container is a block interaction, not a request to borrow its mining tool.
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+index 6236bed1..34454d68 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class NeoForgeBeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private NeoForgeBeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof NeoForgeBeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof NeoForgeBeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+index 667e147f..2a8d4bbe 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+@@ -109,6 +109,9 @@ public final class NeoForgeClientEvents {
+         InputConstants.Key pickKey = client.options.keyPickItem.getKey();
+         if (pickKey.getType() != InputConstants.Type.MOUSE
+                 || pickKey.getValue() != event.getButton()) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         event.setCanceled(true);
+         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
+     }
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..a6b1de13
+--- /dev/null
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class NeoForgeBlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+index 4a08793f..e5ba4562 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+@@ -15,16 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class NeoForgeContainerScreenPouchClickMixin {
+- @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true,remap=false)
+- private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
+-         CallbackInfoReturnable<Boolean> cir){
+-  if(!((Object)this instanceof InventoryScreen)||event.button()!=0
+-          ||!com.universalutilitybelt.client.NeoForgeBeltTooltipState.isControlDown())return;
+-  Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
+-  if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
+-   com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
+-  }
+- }
++
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$depositCursorOntoBelt(
+             Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
+@@ -45,6 +36,10 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+     private void universalutilitybelt$guardPouchClickAfterLayoutMove(
+             Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
+         if (!((Object) this instanceof InventoryScreen)) return;
++        if (slot instanceof NeoForgeBeltPouchMenuSlot && com.universalutilitybelt.client.NeoForgeBeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (slot instanceof NeoForgeBeltPouchMenuSlot && NeoForgeBeltScreenInputGuard.consumeIfArmed()) {
+             ci.cancel();
+         }
+@@ -59,6 +54,18 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+         var screen = (NeoForgeContainerScreenAccess) this;
+         int left = screen.universalutilitybelt$left();
+         int top = screen.universalutilitybelt$top();
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.NeoForgeBeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof NeoForgeBeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$left() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$top() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : player.containerMenu.slots) {
+             if (slot instanceof NeoForgeBeltPouchMenuSlot && slot.isActive()) {
+                 int x = left + slot.x;
+diff --git a/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
+index e4fe1235..d661ca3e 100644
+--- a/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
+@@ -14,6 +14,7 @@
+     "NeoForgeSmithingMenuBeltUpgradeMixin"
+   ],
+   "client": [
++    "NeoForgeBlockPlacementLatchMixin",
+     "NeoForgeContainerScreenAccess",
+     "NeoForgeSlotPositionAccess",
+     "NeoForgeRecipeBookAccess",
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index 942e1375..96d446c4 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -498,6 +498,22 @@ public final class NeoForgeBorrowedToolManager {
+         return true;
+     }
+ 
++    /** Returns only the borrowed tool in the main hand. True once it has left the hand. */
++    public static boolean recoverHeld(ServerPlayer player) {
++        var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++        String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
++        if (id.isEmpty()) return false;
++        for (Selection s : new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())) {
++            if (!id.equals(s.trackingId())) continue;
++            if (NeoForgeNetwork.permanentSlotEnabled(player)
++                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
++            deactivate(player, s);
++            var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++            return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
++        }
++        return false;
++    }
++
+     public static boolean recoverCached(ServerPlayer player) {
+         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+         if (selections == null || selections.isEmpty()) return false;
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+index 96166328..d8dbe1fd 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+@@ -191,7 +191,7 @@ public final class NeoForgeNetwork {
+         registrar.playToServer(NeoForgeRecoverCachedForPickPayload.TYPE, NeoForgeRecoverCachedForPickPayload.CODEC,
+                 (payload, context) -> {
+                     if (context.player() instanceof ServerPlayer player) {
+-                        boolean recovered = NeoForgeBorrowedToolManager.recoverCached(player);
++                        boolean recovered = NeoForgeBorrowedToolManager.recoverHeld(player);
+                         PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload(recovered));
+                     }
+                 });
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+index 7d298bd4..ba784a13 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+@@ -28,6 +28,7 @@ public final class NeoForgeAutoToolHandler {
+     private static int cropProtectionTicks;
+     private static boolean selectionPending;
+     private static int retryTicks;
++    private static boolean awaitingReturn;
+     private static boolean combatSelectionBlockedLogged;
+ 
+     private NeoForgeAutoToolHandler() {}
+@@ -95,7 +96,12 @@ public final class NeoForgeAutoToolHandler {
+         if (cooldown > 0) { cooldown--; return; }
+         if (target.equals(lastTarget)) {
+             if (!selectionPending) return;
+-            if (++retryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = NeoForgeClientConfig.permanentToolSlotEnabled()
++                    ? NeoForgeClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++retryTicks < 20) return;
++            awaitingReturn = false;
+             retryTicks = 0;
+             selectionPending = false;
+             lastTarget = null;
+@@ -116,6 +122,7 @@ public final class NeoForgeAutoToolHandler {
+             selectionPending = true;
+             retryTicks = 0;
+             cooldown = 2;
++            awaitingReturn = true;
+             return;
+         }
+ 
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+index 97727e92..340b2481 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+@@ -55,6 +55,14 @@ public final class NeoForgeBeltToolUseHandler {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack hand = client.player.getMainHandItem();
+ 
+         // Opening a container is a block interaction, not a request to borrow its mining tool.
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+index 6236bed1..34454d68 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class NeoForgeBeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private NeoForgeBeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof NeoForgeBeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof NeoForgeBeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+index 191e470f..6be552ea 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+@@ -102,6 +102,9 @@ public final class NeoForgeClientEvents {
+         InputConstants.Key pickKey = client.options.keyPickItem.getKey();
+         if (pickKey.getType() != InputConstants.Type.MOUSE
+                 || pickKey.getValue() != event.getButton()) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         event.setCanceled(true);
+         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
+     }
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..a6b1de13
+--- /dev/null
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class NeoForgeBlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+index c55db605..84837e94 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+@@ -16,16 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class NeoForgeContainerScreenPouchClickMixin {
+- @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true,remap=false)
+- private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
+-         CallbackInfoReturnable<Boolean> cir){
+-  if(!((Object)this instanceof InventoryScreen)||event.button()!=0
+-          ||!com.universalutilitybelt.client.NeoForgeBeltTooltipState.isControlDown())return;
+-  Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
+-  if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
+-   com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
+-  }
+- }
++
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$depositCursorOntoBelt(
+             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+@@ -48,6 +39,10 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+         if (!((Object) this instanceof InventoryScreen)) return;
+         Slot slot = slotWidget == null ? null : slotWidget.slot();
++        if (slot instanceof NeoForgeBeltPouchMenuSlot && com.universalutilitybelt.client.NeoForgeBeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (slot instanceof NeoForgeBeltPouchMenuSlot && NeoForgeBeltScreenInputGuard.consumeIfArmed()) {
+             ci.cancel();
+         }
+@@ -62,6 +57,18 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+         var screen = (NeoForgeContainerScreenAccess) this;
+         int left = screen.universalutilitybelt$left();
+         int top = screen.universalutilitybelt$top();
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.NeoForgeBeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof NeoForgeBeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$left() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$top() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : player.containerMenu.slots) {
+             if (slot instanceof NeoForgeBeltPouchMenuSlot && slot.isActive()) {
+                 int x = left + slot.x;
+diff --git a/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+index e4fe1235..d661ca3e 100644
+--- a/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+@@ -14,6 +14,7 @@
+     "NeoForgeSmithingMenuBeltUpgradeMixin"
+   ],
+   "client": [
++    "NeoForgeBlockPlacementLatchMixin",
+     "NeoForgeContainerScreenAccess",
+     "NeoForgeSlotPositionAccess",
+     "NeoForgeRecipeBookAccess",
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index 6a6b265b..fd0c27ff 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -497,6 +497,22 @@ public final class NeoForgeBorrowedToolManager {
+         return true;
+     }
+ 
++    /** Returns only the borrowed tool in the main hand. True once it has left the hand. */
++    public static boolean recoverHeld(ServerPlayer player) {
++        var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++        String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
++        if (id.isEmpty()) return false;
++        for (Selection s : new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())) {
++            if (!id.equals(s.trackingId())) continue;
++            if (NeoForgeNetwork.permanentSlotEnabled(player)
++                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
++            deactivate(player, s);
++            var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
++            return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
++        }
++        return false;
++    }
++
+     public static boolean recoverCached(ServerPlayer player) {
+         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
+         if (selections == null || selections.isEmpty()) return false;
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+index d577cf18..49e14345 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeNetwork.java
+@@ -187,7 +187,7 @@ public final class NeoForgeNetwork {
+         registrar.playToServer(NeoForgeRecoverCachedForPickPayload.TYPE, NeoForgeRecoverCachedForPickPayload.CODEC,
+                 (payload, context) -> {
+                     if (context.player() instanceof ServerPlayer player) {
+-                        boolean recovered = NeoForgeBorrowedToolManager.recoverCached(player);
++                        boolean recovered = NeoForgeBorrowedToolManager.recoverHeld(player);
+                         PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload(recovered));
+                     }
+                 });
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+index 7d298bd4..ba784a13 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeAutoToolHandler.java
+@@ -28,6 +28,7 @@ public final class NeoForgeAutoToolHandler {
+     private static int cropProtectionTicks;
+     private static boolean selectionPending;
+     private static int retryTicks;
++    private static boolean awaitingReturn;
+     private static boolean combatSelectionBlockedLogged;
+ 
+     private NeoForgeAutoToolHandler() {}
+@@ -95,7 +96,12 @@ public final class NeoForgeAutoToolHandler {
+         if (cooldown > 0) { cooldown--; return; }
+         if (target.equals(lastTarget)) {
+             if (!selectionPending) return;
+-            if (++retryTicks < 20) return;
++            net.minecraft.world.entity.player.Inventory current = client.player.getInventory();
++            int working = NeoForgeClientConfig.permanentToolSlotEnabled()
++                    ? NeoForgeClientConfig.permanentToolSlot() : current.getSelectedSlot();
++            boolean returned = awaitingReturn && !isBorrowedBeltStack(current.getItem(working));
++            if (!returned && ++retryTicks < 20) return;
++            awaitingReturn = false;
+             retryTicks = 0;
+             selectionPending = false;
+             lastTarget = null;
+@@ -116,6 +122,7 @@ public final class NeoForgeAutoToolHandler {
+             selectionPending = true;
+             retryTicks = 0;
+             cooldown = 2;
++            awaitingReturn = true;
+             return;
+         }
+ 
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+index 6984d849..be5bfc35 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltToolUseHandler.java
+@@ -55,6 +55,14 @@ public final class NeoForgeBeltToolUseHandler {
+         }
+ 
+         boolean held = client.options.keyUse.isDown();
++        if (!held) PlacementLatch.placed = false;
++        if (PlacementLatch.placed) {
++            pendingToolUseSlot = -1;
++            pendingToolUseExpectedItem = null;
++            pendingToolUseBorrowed = false;
++            pendingToolUseInteractionSent = false;
++            return;
++        }
+         ItemStack hand = client.player.getMainHandItem();
+ 
+         // Opening a container is a block interaction, not a request to borrow its mining tool.
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+index 6236bed1..34454d68 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeBeltTooltipState.java
+@@ -2,7 +2,6 @@ package com.universalutilitybelt.client;
+ 
+ import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
+ import net.minecraft.client.Minecraft;
+-import com.mojang.blaze3d.platform.InputConstants;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+ import net.minecraft.world.inventory.Slot;
+ 
+@@ -10,26 +9,34 @@ import net.minecraft.world.inventory.Slot;
+ public final class NeoForgeBeltTooltipState {
+     private static boolean pinned;
+     private static boolean modifierExpanded;
++    private static boolean expanded;
++    private static boolean controlWasDown;
++    private static InventoryScreen screenSeen;
++
+     private NeoForgeBeltTooltipState() {}
+-    public static boolean isPinned() { return pinned; }
+-    public static boolean isControlDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+-    }
+-    private static boolean isAltShiftDown() {
+-        long window = Minecraft.getInstance().getWindow().getWindow();
+-        boolean alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+-        boolean shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
+-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+-        return alt && shift;
+-    }
+-    public static void togglePinned() { pinned = !pinned; }
++
++    /** Expanded by Alt+Shift but not pinned: look, do not touch. */
++    public static boolean isDisplayOnly() { return expanded && !pinned; }
++
++    public static boolean wasExpanded() { return expanded; }
++
+     public static boolean isExpanded(InventoryScreen screen, Slot hovered) {
+-        boolean modifiersDown = isAltShiftDown();
+-        if (!modifiersDown) modifierExpanded = false;
+-        else if (hovered instanceof NeoForgeBeltPouchMenuSlot) modifierExpanded = true;
+-        return pinned || modifierExpanded;
++        if (screen != screenSeen) {
++            screenSeen = screen;
++            pinned = false;
++            modifierExpanded = false;
++        }
++        Minecraft client = Minecraft.getInstance();
++        boolean overBelt = hovered != null && (hovered instanceof NeoForgeBeltPouchMenuSlot
++                || hovered.getItem().getItem() instanceof com.universalutilitybelt.NeoForgeContent.NeoForgeUtilityBeltItem);
++        if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
++        else if (overBelt) modifierExpanded = true;
++
++        boolean control = client.hasControlDown();
++        if (control && !controlWasDown && (pinned || modifierExpanded)) pinned = !pinned;
++        controlWasDown = control;
++
++        expanded = pinned || modifierExpanded;
++        return expanded;
+     }
+ }
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+index 630cb1ad..910b49e7 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/NeoForgeClientEvents.java
+@@ -107,6 +107,9 @@ public final class NeoForgeClientEvents {
+         InputConstants.Key pickKey = client.options.keyPickItem.getKey();
+         if (pickKey.getType() != InputConstants.Type.MOUSE
+                 || pickKey.getValue() != event.getButton()) return;
++        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
++        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
++        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
+         event.setCanceled(true);
+         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
+     }
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+new file mode 100644
+index 00000000..7af9a60c
+--- /dev/null
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/client/PlacementLatch.java
+@@ -0,0 +1,7 @@
++package com.universalutilitybelt.client;
++
++/** Set when a right click really placed or used a block; lasts until the button is released. */
++public final class PlacementLatch {
++    public static boolean placed;
++    private PlacementLatch() {}
++}
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+new file mode 100644
+index 00000000..a6b1de13
+--- /dev/null
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeBlockPlacementLatchMixin.java
+@@ -0,0 +1,34 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.client.PlacementLatch;
++import net.minecraft.client.multiplayer.MultiPlayerGameMode;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.InteractionResult;
++import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.phys.BlockHitResult;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Detects successful placement, even when it used the last block in the stack. */
++@Mixin(MultiPlayerGameMode.class)
++public abstract class NeoForgeBlockPlacementLatchMixin {
++    @Unique private boolean universalutilitybelt$heldBlock;
++
++    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, remap = false)
++    private void universalutilitybelt$beforeUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        universalutilitybelt$heldBlock = player.getItemInHand(hand).getItem() instanceof BlockItem;
++        // Held-button repeats after a placement must not reach a belt tool.
++        if (PlacementLatch.placed && !universalutilitybelt$heldBlock) cir.setReturnValue(InteractionResult.PASS);
++    }
++
++    @Inject(method = "useItemOn", at = @At("RETURN"), remap = false)
++    private void universalutilitybelt$afterUse(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
++            CallbackInfoReturnable<InteractionResult> cir) {
++        if (universalutilitybelt$heldBlock && cir.getReturnValue().consumesAction()) PlacementLatch.placed = true;
++    }
++}
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+index c55db605..84837e94 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeContainerScreenPouchClickMixin.java
+@@ -16,16 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(AbstractContainerScreen.class)
+ public abstract class NeoForgeContainerScreenPouchClickMixin {
+- @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true,remap=false)
+- private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
+-         CallbackInfoReturnable<Boolean> cir){
+-  if(!((Object)this instanceof InventoryScreen)||event.button()!=0
+-          ||!com.universalutilitybelt.client.NeoForgeBeltTooltipState.isControlDown())return;
+-  Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
+-  if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
+-   com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
+-  }
+- }
++
+     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
+     private void universalutilitybelt$depositCursorOntoBelt(
+             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+@@ -48,6 +39,10 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
+         if (!((Object) this instanceof InventoryScreen)) return;
+         Slot slot = slotWidget == null ? null : slotWidget.slot();
++        if (slot instanceof NeoForgeBeltPouchMenuSlot && com.universalutilitybelt.client.NeoForgeBeltTooltipState.isDisplayOnly()) {
++            ci.cancel();
++            return;
++        }
+         if (slot instanceof NeoForgeBeltPouchMenuSlot && NeoForgeBeltScreenInputGuard.consumeIfArmed()) {
+             ci.cancel();
+         }
+@@ -62,6 +57,18 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
+         var screen = (NeoForgeContainerScreenAccess) this;
+         int left = screen.universalutilitybelt$left();
+         int top = screen.universalutilitybelt$top();
++        // The whole expanded panel counts as inside, including gaps and locked cells.
++        if (com.universalutilitybelt.client.NeoForgeBeltTooltipState.wasExpanded()) {
++            for (Slot pouch : player.containerMenu.slots) {
++                if (!(pouch instanceof NeoForgeBeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
++                double panelX = screen.universalutilitybelt$left() + pouch.x - 3;
++                double panelY = screen.universalutilitybelt$top() + pouch.y - 4;
++                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
++                    cir.setReturnValue(false);
++                    return;
++                }
++            }
++        }
+         for (Slot slot : player.containerMenu.slots) {
+             if (slot instanceof NeoForgeBeltPouchMenuSlot && slot.isActive()) {
+                 int x = left + slot.x;
+diff --git a/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
+index e4fe1235..d661ca3e 100644
+--- a/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
+@@ -14,6 +14,7 @@
+     "NeoForgeSmithingMenuBeltUpgradeMixin"
+   ],
+   "client": [
++    "NeoForgeBlockPlacementLatchMixin",
+     "NeoForgeContainerScreenAccess",
+     "NeoForgeSlotPositionAccess",
+     "NeoForgeRecipeBookAccess",
+-- 
+2.43.0
+
