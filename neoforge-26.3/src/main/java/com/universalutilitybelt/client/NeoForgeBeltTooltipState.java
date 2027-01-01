@@ -1,3 +1,4 @@
+package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
 import net.minecraft.client.Minecraft;

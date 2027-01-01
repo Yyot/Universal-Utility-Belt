@@ -56,10 +56,7 @@ public final class NeoForgeBeltToolUseHandler {
 
         boolean held = client.options.keyUse.isDown();
         if (PlacementLatch.placed) {
-            pendingToolUseSlot = -1;
-            pendingToolUseExpectedItem = null;
-            pendingToolUseBorrowed = false;
-            pendingToolUseInteractionSent = false;
+            reset();
             return;
         }
         ItemStack hand = client.player.getMainHandItem();

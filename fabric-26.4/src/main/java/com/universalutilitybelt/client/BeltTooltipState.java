@@ -1,3 +1,4 @@
+package com.universalutilitybelt.client;
 
 import com.universalutilitybelt.inventory.BeltPouchMenuSlot;
 import net.minecraft.client.Minecraft;
