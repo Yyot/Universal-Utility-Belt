@@ -93,6 +93,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
     private static long blockPlacementGraceUntilTick = Long.MIN_VALUE;
+    /** Called before vanilla placement, before a BlockItem stack can be consumed. */
+    public static void markBlockPlacementAttempt(long gameTime) {
+        blockPlacementGraceUntilTick = Math.max(blockPlacementGraceUntilTick, gameTime + 4);
+        pendingToolUseSlot = -1;
+        pendingToolUseExpectedItem = null;
+        pendingToolUseBorrowed = false;
+        pendingToolUseInteractionSent = false;
+        pendingToolUseTicks = 0;
+    }
     private static boolean automaticSelectionPending = false;
     private static boolean combatSelectionBlockedLogged = false;
     private static int automaticSelectionRetryTicks = 0;
@@ -147,6 +156,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         MenuScreens.register(UniversalUtilityBelt.BELT_MENU, BeltScreen::new);
         BeltClientConfig.load();
+        // Observe placement before vanilla can consume the final BlockItem.
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (level.isClientSide() && player == Minecraft.getInstance().player
+                    && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).getItem() instanceof BlockItem) {
+                markBlockPlacementAttempt(level.getGameTime());
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         BeltItemDepositClient.register();
         enabled = BeltClientConfig.beltEnabled();
         // Optional, client-side protection: cancel the initial left-click attack
@@ -850,6 +867,15 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         int selectedSlot = BeltClientConfig.permanentToolSlotEnabled()
                 ? BeltClientConfig.permanentToolSlot() : playerInventory.getSelectedSlot();
         ItemStack held = playerInventory.getItem(selectedSlot);
+
+        // Return an unsuitable automatic loan first. The next tick evaluates the restored hand normally.
+        if (isBorrowedBeltStack(held) && !isSuitableTool(held, state)) {
+            ClientPlayNetworking.send(new SelectBeltSlotPayload(-2));
+            automaticSelectionPending = true;
+            automaticSelectionRetryTicks = 0;
+            autoCooldown = 2;
+            return;
+        }
 
         // Move a tool already in another hotbar slot into the working slot first
         // when that slot is empty. This preserves the user's normal tool instead
