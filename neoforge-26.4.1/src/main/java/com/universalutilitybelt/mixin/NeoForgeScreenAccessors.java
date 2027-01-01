@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 interface NeoForgeContainerScreenAccess {
  @Accessor("leftPos") int universalutilitybelt$left();
  @Accessor("topPos") int universalutilitybelt$top();
+ @Accessor("hoveredSlot") Slot universalutilitybelt$getHoveredSlot();
  @Invoker("updateSlotWidgets") void universalutilitybelt$refreshWidgets();
 }
 @Mixin(Slot.class)
