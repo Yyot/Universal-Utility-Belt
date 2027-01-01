@@ -1,0 +1,517 @@
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..2b3b2847
+--- /dev/null
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.item.UtilityBeltItem;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class ShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof UtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof UtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
+index 64a33b3e..185ff288 100644
+--- a/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.3/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "ShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "ItemEntityMixin",
+     "AbstractContainerMenuAddSlotInvoker",
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..2b3b2847
+--- /dev/null
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.item.UtilityBeltItem;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class ShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof UtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof UtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+index 0afd56f2..03d42016 100644
+--- a/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "ShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "ItemEntityMixin",
+     "AbstractContainerMenuAddSlotInvoker",
+diff --git a/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..2b3b2847
+--- /dev/null
++++ b/fabric-26.4/src/main/java/com/universalutilitybelt/mixin/ShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.item.UtilityBeltItem;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class ShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof UtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof UtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json b/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
+index 0afd56f2..03d42016 100644
+--- a/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
++++ b/fabric-26.4/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "ShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "ItemEntityMixin",
+     "AbstractContainerMenuAddSlotInvoker",
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index be7f2fcc..bcfb5484 100644
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -375,20 +375,37 @@ public final class NeoForgeBorrowedToolManager {
+         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+         int selected = player.getInventory().getSelectedSlot();
+         ItemStack held = player.getInventory().getItem(selected);
+-        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
+-                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
++        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
++        if (isMarked(held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Return the borrowed tool first (left-click it again)."), true);
++            return;
++        }
++        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That hotbar slot holds a borrowed belt tool. Pick another slot to swap."), true);
++            return;
++        }
+         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+         if (beltStack.isEmpty()) return;
+         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+         if (beltSlot >= belt.getContainerSize()) return;
+         ItemStack stored = belt.getItem(beltSlot);
+-        if (stored.isEmpty() || isMarked(stored)) return;
+-        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
++        if (stored.isEmpty()) return;
++        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That item can't be stored in the belt."), true);
++            return;
++        }
+         ItemStack toHand = stored.copy();
++        // A permanent swap must not carry an old borrowed-tool mark.
++        if (isMarked(toHand)) removeMark(toHand);
+         belt.setItem(beltSlot, held.copy());
+         player.getInventory().setItem(selected, toHand);
+         player.getInventory().setChanged();
+         player.containerMenu.broadcastChanges();
++        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Swapped with belt slot " + (beltSlot + 1) + "."), true);
+     }
+ 
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+@@ -1002,6 +1019,8 @@ public final class NeoForgeBorrowedToolManager {
+ 
+     public static void onPickup(ItemEntityPickupEvent.Pre event) {
+         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
++        // Pre fires before the normal pickup rules, so leave delayed or refused items alone.
++        if (event.canPickup().isFalse() || event.getItemEntity().hasPickUpDelay()) return;
+         ItemStack pickup = event.getItemEntity().getItem();
+         routePickup(player, pickup);
+         if (pickup.isEmpty()) {
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..3500d07e
+--- /dev/null
++++ b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.NeoForgeContent;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class NeoForgeShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
+index 409305e4..e4fe1235 100644
+--- a/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.3/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "NeoForgeShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "NeoForgeItemCombinerMenuAccessor",
+     "NeoForgeMenuAccess",
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index e8ad1611..dceed378 100644
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -375,22 +375,39 @@ public final class NeoForgeBorrowedToolManager {
+         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+         int selected = player.getInventory().getSelectedSlot();
+         ItemStack held = player.getInventory().getItem(selected);
+-        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
+-                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
++        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
++        if (isMarked(held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Return the borrowed tool first (left-click it again)."), true);
++            return;
++        }
++        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That hotbar slot holds a borrowed belt tool. Pick another slot to swap."), true);
++            return;
++        }
+ 
+         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+         if (beltStack.isEmpty()) return;
+         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+         if (beltSlot >= belt.getContainerSize()) return;
+         ItemStack stored = belt.getItem(beltSlot);
+-        if (stored.isEmpty() || isMarked(stored)) return;
+-        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
++        if (stored.isEmpty()) return;
++        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That item can't be stored in the belt."), true);
++            return;
++        }
+ 
+         ItemStack toHand = stored.copy();
++        // A permanent swap must not carry an old borrowed-tool mark.
++        if (isMarked(toHand)) removeMark(toHand);
+         belt.setItem(beltSlot, held.copy());
+         player.getInventory().setItem(selected, toHand);
+         player.getInventory().setChanged();
+         player.containerMenu.broadcastChanges();
++        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Swapped with belt slot " + (beltSlot + 1) + "."), true);
+     }
+ 
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+@@ -996,6 +1013,8 @@ public final class NeoForgeBorrowedToolManager {
+ 
+     public static void onPickup(ItemEntityPickupEvent.Pre event) {
+         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
++        // Pre fires before the normal pickup rules, so leave delayed or refused items alone.
++        if (event.canPickup().isFalse() || event.getItemEntity().hasPickUpDelay()) return;
+         ItemStack pickup = event.getItemEntity().getItem();
+         routePickup(player, pickup);
+         if (pickup.isEmpty()) {
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..3500d07e
+--- /dev/null
++++ b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.NeoForgeContent;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class NeoForgeShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+index 409305e4..e4fe1235 100644
+--- a/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.4.1/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "NeoForgeShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "NeoForgeItemCombinerMenuAccessor",
+     "NeoForgeMenuAccess",
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+index e9b91ce6..356b0f2e 100644
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/NeoForgeBorrowedToolManager.java
+@@ -374,22 +374,39 @@ public final class NeoForgeBorrowedToolManager {
+         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
+         int selected = player.getInventory().getSelectedSlot();
+         ItemStack held = player.getInventory().getItem(selected);
+-        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
+-                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
++        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
++        if (isMarked(held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Return the borrowed tool first (left-click it again)."), true);
++            return;
++        }
++        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That hotbar slot holds a borrowed belt tool. Pick another slot to swap."), true);
++            return;
++        }
+ 
+         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
+         if (beltStack.isEmpty()) return;
+         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+         if (beltSlot >= belt.getContainerSize()) return;
+         ItemStack stored = belt.getItem(beltSlot);
+-        if (stored.isEmpty() || isMarked(stored)) return;
+-        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
++        if (stored.isEmpty()) return;
++        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) {
++            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "That item can't be stored in the belt."), true);
++            return;
++        }
+ 
+         ItemStack toHand = stored.copy();
++        // A permanent swap must not carry an old borrowed-tool mark.
++        if (isMarked(toHand)) removeMark(toHand);
+         belt.setItem(beltSlot, held.copy());
+         player.getInventory().setItem(selected, toHand);
+         player.getInventory().setChanged();
+         player.containerMenu.broadcastChanges();
++        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
++                    "Swapped with belt slot " + (beltSlot + 1) + "."), true);
+     }
+ 
+     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
+@@ -997,6 +1014,8 @@ public final class NeoForgeBorrowedToolManager {
+ 
+     public static void onPickup(ItemEntityPickupEvent.Pre event) {
+         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
++        // Pre fires before the normal pickup rules, so leave delayed or refused items alone.
++        if (event.canPickup().isFalse() || event.getItemEntity().hasPickUpDelay()) return;
+         ItemStack pickup = event.getItemEntity().getItem();
+         routePickup(player, pickup);
+         if (pickup.isEmpty()) {
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+new file mode 100644
+index 00000000..3500d07e
+--- /dev/null
++++ b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeShapedRecipeBeltUpgradeMixin.java
+@@ -0,0 +1,40 @@
++package com.universalutilitybelt.mixin;
++
++import com.universalutilitybelt.NeoForgeContent;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.component.CustomData;
++import net.minecraft.world.item.component.ItemContainerContents;
++import net.minecraft.world.item.crafting.CraftingInput;
++import net.minecraft.world.item.crafting.ShapedRecipe;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * Puts the old belt's data on a tier upgrade as soon as the result is made, so it
++ * survives shift-clicking and the Crafter, which do not go through a plain result take.
++ */
++@Mixin(ShapedRecipe.class)
++public abstract class NeoForgeShapedRecipeBeltUpgradeMixin {
++    @Inject(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/world/item/ItemStack;",
++            at = @At("RETURN"), remap = false, require = 1)
++    private void universalutilitybelt$keepBeltData(CraftingInput input, CallbackInfoReturnable<ItemStack> cir) {
++        ItemStack result = cir.getReturnValue();
++        if (!(result.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return;
++
++        for (int i = 0; i < input.size(); i++) {
++            ItemStack old = input.getItem(i);
++            if (!(old.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) || old.getItem() == result.getItem()) continue;
++
++            ItemContainerContents contents = old.get(DataComponents.CONTAINER);
++            if (contents != null) result.set(DataComponents.CONTAINER, contents);
++            CustomData data = old.get(DataComponents.CUSTOM_DATA);
++            if (data != null) result.set(DataComponents.CUSTOM_DATA, data);
++            var name = old.get(DataComponents.CUSTOM_NAME);
++            if (name != null) result.set(DataComponents.CUSTOM_NAME, name);
++            return;
++        }
++    }
++}
+diff --git a/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json b/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
+index 409305e4..e4fe1235 100644
+--- a/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
++++ b/neoforge-26.4/src/main/resources/universalutilitybelt.mixins.json
+@@ -4,6 +4,7 @@
+   "package": "com.universalutilitybelt.mixin",
+   "compatibilityLevel": "JAVA_25",
+   "mixins": [
++    "NeoForgeShapedRecipeBeltUpgradeMixin",
+     "ExperienceOrbBeltMendingMixin",
+     "NeoForgeItemCombinerMenuAccessor",
+     "NeoForgeMenuAccess",
