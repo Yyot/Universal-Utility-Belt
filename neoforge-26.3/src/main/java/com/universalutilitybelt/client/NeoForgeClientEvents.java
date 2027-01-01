@@ -39,6 +39,14 @@ public final class NeoForgeClientEvents {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientTickEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onAttackInput);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onMouseButtonPre);
+        NeoForge.EVENT_BUS.addListener(NeoForgeClientEvents::onRightClickBlock);
+    }
+
+    /** Observe placement before vanilla can consume the final BlockItem. */
+    private static void onRightClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getLevel().isClientSide() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem)) return;
+        NeoForgeBeltToolUseHandler.markBlockPlacementAttempt(event.getLevel().getGameTime());
     }
 
     private static void registerClientPayloads(RegisterClientPayloadHandlersEvent event) {
