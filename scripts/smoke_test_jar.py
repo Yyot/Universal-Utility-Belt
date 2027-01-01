@@ -200,6 +200,10 @@ def main() -> None:
                 any(mod.get("modId") == "universalutilitybelt" for mod in mods),
                 "NeoForge metadata declares universalutilitybelt",
             )
+            require(
+                any(mod.get("iconFile") == "assets/universalutilitybelt/icon.png" for mod in mods),
+                "NeoForge mod-list icon points to the packaged artwork",
+            )
             neo_classes = [
                 "com/universalutilitybelt/UniversalUtilityBeltNeoForge.class",
                 "com/universalutilitybelt/NeoForgeContent.class",
