@@ -18,7 +18,6 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
 - **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
-- **Tier upgrades:** Every tier-upgrade recipe requires an empty source belt. Worn and Specialist belts have no upgrade recipes.
 
 ### Radial selector and borrowing
 
