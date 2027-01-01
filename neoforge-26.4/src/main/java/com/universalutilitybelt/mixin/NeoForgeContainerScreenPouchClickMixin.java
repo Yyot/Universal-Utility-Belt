@@ -16,16 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class NeoForgeContainerScreenPouchClickMixin {
- @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true,remap=false)
- private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
-         CallbackInfoReturnable<Boolean> cir){
-  if(!((Object)this instanceof InventoryScreen)||event.button()!=0
-          ||!com.universalutilitybelt.client.NeoForgeBeltTooltipState.isControlDown())return;
-  Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
-  if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
-   com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
-  }
- }
+
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$depositCursorOntoBelt(
             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
@@ -48,6 +39,10 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
             SlotWidget slotWidget, int button, int slotAction, ContainerInput clickType, CallbackInfo ci) {
         if (!((Object) this instanceof InventoryScreen)) return;
         Slot slot = slotWidget == null ? null : slotWidget.slot();
+        if (slot instanceof NeoForgeBeltPouchMenuSlot && com.universalutilitybelt.client.NeoForgeBeltTooltipState.isDisplayOnly()) {
+            ci.cancel();
+            return;
+        }
         if (slot instanceof NeoForgeBeltPouchMenuSlot && NeoForgeBeltScreenInputGuard.consumeIfArmed()) {
             ci.cancel();
         }
@@ -62,6 +57,18 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
         var screen = (NeoForgeContainerScreenAccess) this;
         int left = screen.universalutilitybelt$left();
         int top = screen.universalutilitybelt$top();
+        // The whole expanded panel counts as inside, including gaps and locked cells.
+        if (com.universalutilitybelt.client.NeoForgeBeltTooltipState.wasExpanded()) {
+            for (Slot pouch : player.containerMenu.slots) {
+                if (!(pouch instanceof NeoForgeBeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
+                double panelX = screen.universalutilitybelt$left() + pouch.x - 3;
+                double panelY = screen.universalutilitybelt$top() + pouch.y - 4;
+                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
+                    cir.setReturnValue(false);
+                    return;
+                }
+            }
+        }
         for (Slot slot : player.containerMenu.slots) {
             if (slot instanceof NeoForgeBeltPouchMenuSlot && slot.isActive()) {
                 int x = left + slot.x;

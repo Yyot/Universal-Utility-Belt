@@ -16,6 +16,9 @@
     "AbstractContainerMenuBorrowedCursorReturnMixin"
   ],
   "client": [
+    "PlacementSuccessMixin",
+    "PlacementReleaseMixin",
+    "BlockPlacementLatchMixin",
     "MouseHandlerPickBlockMixin",
     "GuiGraphicsExtractorScreenTraceMixin",
     "InventoryScreenVisualDebugMixin",

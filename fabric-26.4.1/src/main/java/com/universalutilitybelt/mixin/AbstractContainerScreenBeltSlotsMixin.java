@@ -22,17 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenBeltSlotsMixin {
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
-    private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,
-            boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (!((Object) this instanceof InventoryScreen) || event.button() != 0
-                || !com.universalutilitybelt.client.BeltTooltipState.isControlDown()) return;
-        Slot hovered = ((AbstractContainerScreenAccessor) this).universalutilitybelt$getHoveredSlot();
-        if (hovered instanceof BeltPouchMenuSlot && hovered.isActive()) {
-            com.universalutilitybelt.client.BeltTooltipState.togglePinned();
-            cir.setReturnValue(true);
-        }
-    }
+
 
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$guardPouchClickAcrossRecipeBookTransition(
@@ -40,6 +30,10 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
         if (!((Object) this instanceof InventoryScreen)) return;
         Slot slot = slotWidget == null ? null : slotWidget.slot();
         if (!(slot instanceof BeltPouchMenuSlot)) return;
+        if (slot instanceof BeltPouchMenuSlot && com.universalutilitybelt.client.BeltTooltipState.isDisplayOnly()) {
+            ci.cancel();
+            return;
+        }
         if (BeltScreenInputGuard.consumeIfArmed()) ci.cancel();
     }
 
@@ -56,6 +50,18 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
         int topPos = screen.universalutilitybelt$topPos();
         var slots = player.containerMenu.slots;
 
+        // The whole expanded panel counts as inside, including gaps and locked cells.
+        if (com.universalutilitybelt.client.BeltTooltipState.wasExpanded()) {
+            for (Slot pouch : player.containerMenu.slots) {
+                if (!(pouch instanceof BeltPouchMenuSlot view) || view.universalutilitybelt$getBeltIndex() != 0 || !pouch.isActive()) continue;
+                double panelX = screen.universalutilitybelt$leftPos() + pouch.x - 3;
+                double panelY = screen.universalutilitybelt$topPos() + pouch.y - 4;
+                if (mouseX >= panelX && mouseX < panelX + 56 && mouseY >= panelY && mouseY < panelY + 56) {
+                    cir.setReturnValue(false);
+                    return;
+                }
+            }
+        }
         for (Slot slot : slots) {
             if (!(slot instanceof BeltPouchMenuSlot) || !slot.isActive()) continue;
             int left = leftPos + slot.x;

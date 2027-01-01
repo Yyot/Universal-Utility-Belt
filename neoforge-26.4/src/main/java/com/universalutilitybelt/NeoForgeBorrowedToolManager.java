@@ -497,6 +497,22 @@ public final class NeoForgeBorrowedToolManager {
         return true;
     }
 
+    /** Returns only the borrowed tool in the main hand. True once it has left the hand. */
+    public static boolean recoverHeld(ServerPlayer player) {
+        var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+        String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
+        if (id.isEmpty()) return false;
+        for (Selection s : new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())) {
+            if (!id.equals(s.trackingId())) continue;
+            if (NeoForgeNetwork.permanentSlotEnabled(player)
+                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
+            deactivate(player, s);
+            var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+            return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
+        }
+        return false;
+    }
+
     public static boolean recoverCached(ServerPlayer player) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
         if (selections == null || selections.isEmpty()) return false;

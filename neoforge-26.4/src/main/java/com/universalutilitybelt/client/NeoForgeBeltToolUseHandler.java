@@ -55,6 +55,13 @@ public final class NeoForgeBeltToolUseHandler {
         }
 
         boolean held = client.options.keyUse.isDown();
+        if (PlacementLatch.placed) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
         ItemStack hand = client.player.getMainHandItem();
 
         // Opening a container is a block interaction, not a request to borrow its mining tool.

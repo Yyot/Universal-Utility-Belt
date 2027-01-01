@@ -1466,11 +1466,15 @@ public class UniversalUtilityBelt implements ModInitializer {
                 context.server().execute(() -> {
                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
                     boolean recovered = false;
-                    if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                    var data = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
+                    String id = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
+                    if (active != null && !id.isEmpty()) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
-                        if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
+                        if (!id.equals(selection.trackingId())
+                                || permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
                         deactivateBeltItem(context.player(), selection);
-                        recovered = true;
+                        var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
+                        recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
                     }
                     ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
                 }));

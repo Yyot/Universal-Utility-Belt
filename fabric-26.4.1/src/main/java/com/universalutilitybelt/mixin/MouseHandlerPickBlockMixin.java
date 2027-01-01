@@ -23,6 +23,9 @@ abstract class MouseHandlerPickBlockMixin {
         Minecraft client = Minecraft.getInstance();
         if (!client.options.keyPickItem.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo)) || action != 1 || client.player == null || client.gui.screen() != null
                 || !ClientPlayNetworking.canSend(RecoverCachedForPickPayload.TYPE)) return;
+        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
+        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
         ClientPlayNetworking.send(new RecoverCachedForPickPayload());
         ci.cancel();
     }

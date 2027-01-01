@@ -107,6 +107,9 @@ public final class NeoForgeClientEvents {
         InputConstants.Key pickKey = client.options.keyPickItem.getKey();
         if (pickKey.getType() != InputConstants.Type.MOUSE
                 || pickKey.getValue() != event.getButton()) return;
+        // Only a held borrowed tool needs recovering; otherwise vanilla keeps this click.
+        var data = client.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || data.copyTag().getString("universalutilitybelt_borrowed_id").orElse("").isEmpty()) return;
         event.setCanceled(true);
         NeoForgeClientNetwork.recoverCachedBeforePickBlock();
     }

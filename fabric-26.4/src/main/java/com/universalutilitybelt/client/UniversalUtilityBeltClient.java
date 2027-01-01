@@ -325,6 +325,13 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         }
 
         boolean held = client.options.keyUse.isDown();
+        if (PlacementLatch.placed) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            return;
+        }
         ItemStack heldStack = client.player.getMainHandItem();
 
         // Right-clicking a container is an interaction, not a request to borrow its mining tool.

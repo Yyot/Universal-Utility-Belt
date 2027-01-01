@@ -16,6 +16,9 @@
     "SmithingMenuBeltUpgradeMixin"
   ],
   "client": [
+    "PlacementSuccessMixin",
+    "PlacementReleaseMixin",
+    "BlockPlacementLatchMixin",
     "GuiGraphicsExtractorScreenTraceMixin",
     "AbstractContainerScreenAccessor",
     "InventoryScreenVisualDebugMixin",
