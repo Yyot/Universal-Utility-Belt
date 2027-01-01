@@ -1,0 +1,116 @@
+name: Apply and verify assistant review fixes
+
+on:
+  push:
+    branches:
+      - assistant/review-fixes-1-2-3-no-auto-switch-change
+
+permissions:
+  contents: write
+
+jobs:
+  apply-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - name: Apply fixes 1 and 2, omit fix 4, and replace fix 3 placement detection
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin patches
+          git show origin/patches:review-four-fixes.patch > /tmp/review-four-fixes.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          patch = Path('/tmp/review-four-fixes.patch').read_text()
+          chunks = re.split(r'(?=^diff --git )', patch, flags=re.M)
+          kept = []
+          for chunk in chunks:
+              if not chunk.startswith('diff --git '):
+                  continue
+              path = re.match(r'diff --git a/(.*?) b/', chunk).group(1)
+              if path.endswith('/client/NeoForgeAutoToolHandler.java'):
+                  continue
+              kept.append(chunk)
+          filtered = ''.join(kept)
+          Path('/tmp/filtered.patch').write_text(filtered)
+          subprocess.run(['git','apply','--check','/tmp/filtered.patch'],check=True)
+          subprocess.run(['git','apply','/tmp/filtered.patch'],check=True)
+          # Fix #3: latch only when BlockItem.place actually changes the intended target state.
+          success_files = list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/PlacementSuccessMixin.java'))
+          success_files += list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/NeoForgePlacementSuccessMixin.java'))
+          if len(success_files) != 6:
+              raise SystemExit(f'Expected six placement success mixins, found {len(success_files)}')
+          for path in success_files:
+              s = path.read_text()
+              marker = '@Inject(method = "place", at = @At("RETURN"), remap = false, require = 1)'
+              if marker not in s:
+                  raise SystemExit(f'Expected RETURN injection not found: {path}')
+              capture = '''@Inject(method = "place", at = @At("HEAD"), remap = false, require = 1)
+              private void universalutilitybelt$captureTarget(BlockPlaceContext context,
+                      CallbackInfoReturnable<InteractionResult> cir) {
+                  if (context.getLevel().isClientSide() && context.getPlayer() == Minecraft.getInstance().player) {
+                      PlacementLatch.beforeState = context.getLevel().getBlockState(context.getClickedPos());
+                      PlacementLatch.target = context.getClickedPos();
+                  }
+              }
+
+              '''
+              if 'PlacementLatch.beforeState' not in s:
+                  s = s.replace(marker, capture + marker, 1)
+              old = '&& cir.getReturnValue().consumesAction()'
+              new = '''&& PlacementLatch.target != null
+                      && PlacementLatch.target.equals(context.getClickedPos())
+                      && !context.getLevel().getBlockState(context.getClickedPos()).equals(PlacementLatch.beforeState)'''
+              if old not in s:
+                  raise SystemExit(f'Expected consumesAction proxy not found in {path}')
+              s = s.replace(old, new, 1)
+              close = '''            PlacementLatch.placed = true;
+          }
+      }'''
+              replacement = '''            PlacementLatch.placed = true;
+          }
+          PlacementLatch.beforeState = null;
+          PlacementLatch.target = null;
+      }'''
+              if close not in s:
+                  raise SystemExit(f'Could not insert placement state cleanup in {path}')
+              s = s.replace(close, replacement, 1)
+              path.write_text(s)
+          latch_files = list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/PlacementLatch.java'))
+          if len(latch_files) != 6:
+              raise SystemExit(f'Expected six placement latch classes, found {len(latch_files)}')
+          for path in latch_files:
+              s = path.read_text()
+              s = s.replace('public static boolean placed;', 'public static boolean placed;\n    public static net.minecraft.world.level.block.state.BlockState beforeState;\n    public static net.minecraft.core.BlockPos target;')
+              path.write_text(s)
+          PY
+      - name: Build and smoke-test all six targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          for module in fabric-26.3 fabric-26.4 fabric-26.4.1 neoforge-26.3 neoforge-26.4 neoforge-26.4.1; do
+            bash scripts/gradle_retry.sh ./gradlew --no-daemon -p "$module" clean build --stacktrace
+            if [[ "$module" == fabric-* ]]; then loader=fabric; else loader=neoforge; fi
+            python3 scripts/smoke_test_jar.py "$loader" "$module/build/libs"
+          done
+      - name: Commit verified changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply verified fixes 1-3 without changing auto tool switching"
+          git push origin HEAD:assistant/review-fixes-1-2-3-no-auto-switch-change
