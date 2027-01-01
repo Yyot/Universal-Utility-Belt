@@ -92,6 +92,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
+    private static long blockPlacementGraceUntilTick = Long.MIN_VALUE;
     private static boolean automaticSelectionPending = false;
     private static boolean combatSelectionBlockedLogged = false;
     private static int automaticSelectionRetryTicks = 0;
@@ -346,10 +347,22 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
+            // Keep placement protected after the stack is consumed; the same
+            // right-click must not immediately become an automatic hoe action.
+            blockPlacementGraceUntilTick = client.level.getGameTime() + 4;
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
             pendingToolUseInteractionSent = false;
+            return;
+        }
+
+        if (client.level.getGameTime() <= blockPlacementGraceUntilTick) {
+            pendingToolUseSlot = -1;
+            pendingToolUseExpectedItem = null;
+            pendingToolUseBorrowed = false;
+            pendingToolUseInteractionSent = false;
+            pendingToolUseTicks = 0;
             return;
         }
 
