@@ -28,9 +28,13 @@ public abstract class NeoForgeInventoryScreenBeltSlotsMixin {
    NeoForgeBeltScreenInputGuard.armForLayoutTransition();
   universalutilitybelt$hasBookState=true;
   int count=0; boolean changed=false;
+  boolean expanded=com.universalutilitybelt.client.NeoForgeBeltTooltipState.isExpanded(
+          (InventoryScreen)(Object)this,((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot());
   for(Slot slot:menu.slots) if(slot instanceof NeoForgeBeltPouchMenuSlot pouch) {
    if(slot.isActive())count++;
-   int x=book?180:-20,y=18+pouch.universalutilitybelt$getBeltIndex()*18-15;
+   int index=pouch.universalutilitybelt$getBeltIndex();
+   int x=expanded?(book?180:-56):(book?180:-20),y=expanded?18+(index/3)*18:18+index*18-15;
+   if(expanded)x+=(index%3)*18;
    NeoForgeSlotPositionAccess access=(NeoForgeSlotPositionAccess)slot;
    if(slot.x!=x||slot.y!=y){access.universalutilitybelt$setX(x);access.universalutilitybelt$setY(y);changed=true;}
   }
@@ -47,12 +51,15 @@ public abstract class NeoForgeInventoryScreenBeltSlotsMixin {
   if(active==0)return;
   var access=(NeoForgeContainerScreenAccess)this;
   boolean book=((NeoForgeRecipeBookAccess)this).universalutilitybelt$recipeBook().isVisible();
-  int left=access.universalutilitybelt$left()+(book?177:-23),top=access.universalutilitybelt$top()-1;
-  int right=left+22,bottom=access.universalutilitybelt$top()+3+(active-1)*18+20;
+  boolean expanded=com.universalutilitybelt.client.NeoForgeBeltTooltipState.isExpanded(
+          (InventoryScreen)(Object)this,access.universalutilitybelt$getHoveredSlot());
+  int left=access.universalutilitybelt$left()+(expanded?(book?177:-59):(book?177:-23));
+  int top=access.universalutilitybelt$top()+(expanded?14:-1);
+  int right=left+(expanded?56:22),bottom=expanded?top+56:access.universalutilitybelt$top()+3+(active-1)*18+20;
   g.fill(left,top,right,bottom,0xFF21100B);g.fill(left+1,top+1,right-1,bottom-1,0xFF56301F);
   g.fill(left+2,top+2,right-2,bottom-2,0xFF805034);g.fill(left+3,top+3,left+4,bottom-3,0xFFB87943);
   g.fill(right-4,top+3,right-3,bottom-3,0xFF482719);
-  for(int y=top+8;y<bottom-7;y+=6){g.fill(left+5,y,left+6,y+2,0xFFE0AD70);g.fill(right-6,y,right-5,y+2,0xFFE0AD70);}
-  g.fill(left+9,top+3,left+13,top+7,0xFFD99B45);g.fill(left+9,bottom-7,left+13,bottom-3,0xFFD99B45);
+  if(expanded){g.fill(left+3,top+3,left+7,top+7,0xFFD99B45);g.fill(right-7,top+3,right-3,top+7,0xFFD99B45);g.fill(left+3,bottom-7,left+7,bottom-3,0xFFD99B45);g.fill(right-7,bottom-7,right-3,bottom-3,0xFFD99B45);}
+  else {for(int y=top+8;y<bottom-7;y+=6){g.fill(left+5,y,left+6,y+2,0xFFE0AD70);g.fill(right-6,y,right-5,y+2,0xFFE0AD70);}g.fill(left+9,top+3,left+13,top+7,0xFFD99B45);g.fill(left+9,bottom-7,left+13,bottom-3,0xFFD99B45);}
  }
 }
