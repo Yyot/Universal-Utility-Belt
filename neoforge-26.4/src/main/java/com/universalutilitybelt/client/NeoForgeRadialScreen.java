@@ -49,6 +49,12 @@ public final class NeoForgeRadialScreen extends Screen {
         }
     }
 
+    /** Clears hotbar-linked radial selection state when the client session ends. */
+    public static void resetSessionState() {
+        activeSlot = -1;
+        activeHotbarSlot = -1;
+    }
+
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean keyReleased(KeyEvent event) {
         if (NeoForgeClientEvents.radialMenuMatches(event)) {
