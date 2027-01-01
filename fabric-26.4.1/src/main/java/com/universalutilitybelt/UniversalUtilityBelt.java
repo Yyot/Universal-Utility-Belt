@@ -1117,6 +1117,17 @@ public class UniversalUtilityBelt implements ModInitializer {
         }
     }
 
+    /** Return automatic loans when the mining target changes to an unsuitable tool category. */
+    private static void returnAutomaticToolSelections(ServerPlayer player) {
+        Map<Integer, ActiveBeltSelection> selections = ACTIVE_BELT_SELECTIONS.get(player.getUUID());
+        if (selections == null) return;
+        for (ActiveBeltSelection selection : new java.util.ArrayList<>(selections.values())) {
+            if (selection.automaticToolSelection()) deactivateBeltItem(player, selection);
+        }
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     private static void toggleActiveBeltItem(ServerPlayer player, int slot, boolean takeWholeStack, boolean automaticToolSelection) {
         if (slot < 0 || slot >= UtilityBeltItem.SLOT_COUNT) return;
         Map<Integer, ActiveBeltSelection> active = activeSelections(player);
@@ -1424,7 +1435,9 @@ public class UniversalUtilityBelt implements ModInitializer {
         // otherwise it retains the standard active-selection behavior.
         ServerPlayNetworking.registerGlobalReceiver(SelectBeltSlotPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    if (payload.slot() < 0) {
+                    if (payload.slot() == -2) {
+                        returnAutomaticToolSelections(context.player());
+                    } else if (payload.slot() == -1) {
                         clearActiveIfHotbarChanged(context.player());
                     } else {
                         toggleActiveBeltItem(context.player(), payload.slot(), false, true);
