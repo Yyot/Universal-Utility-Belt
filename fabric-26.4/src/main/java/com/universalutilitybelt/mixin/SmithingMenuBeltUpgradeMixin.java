@@ -44,6 +44,11 @@ public abstract class SmithingMenuBeltUpgradeMixin {
         if (metadata == null) result.remove(DataComponents.CUSTOM_DATA);
         else result.set(DataComponents.CUSTOM_DATA, metadata);
 
+        // Preserve the player's custom belt name as well as contents and identity.
+        var customName = base.get(DataComponents.CUSTOM_NAME);
+        if (customName == null) result.remove(DataComponents.CUSTOM_NAME);
+        else result.set(DataComponents.CUSTOM_NAME, customName);
+
         // Re-publish the modified result so its issuing-belt identity reaches the client.
         SmithingMenu menu = (SmithingMenu) (Object) this;
         int resultSlot = menu.getResultSlot();

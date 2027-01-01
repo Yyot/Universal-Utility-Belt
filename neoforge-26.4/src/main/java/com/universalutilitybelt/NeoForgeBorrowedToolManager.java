@@ -398,9 +398,12 @@ public final class NeoForgeBorrowedToolManager {
             return;
         }
 
+        if (isMarked(stored)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That pouch contains a borrowed tool. Return the loan before swapping it."), true);
+            return;
+        }
         ItemStack toHand = stored.copy();
-        // A permanent swap must not carry an old borrowed-tool mark.
-        if (isMarked(toHand)) removeMark(toHand);
         belt.setItem(beltSlot, held.copy());
         player.getInventory().setItem(selected, toHand);
         player.getInventory().setChanged();
@@ -511,7 +514,10 @@ public final class NeoForgeBorrowedToolManager {
         if (hotbarSlot == selected) return;
         ItemStack tool = player.getInventory().getItem(hotbarSlot);
         ItemStack held = player.getInventory().getItem(selected);
-        if (tool.isEmpty() || isMarked(tool) || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        Map<Integer, Selection> active = ACTIVE.getOrDefault(player.getUUID(), Map.of());
+        if (tool.isEmpty() || isMarked(tool) || isMarked(held)
+                || active.containsKey(hotbarSlot) || active.containsKey(selected)
+                || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
         player.getInventory().setItem(selected, tool);
         player.getInventory().setItem(hotbarSlot, held);
         if (NeoForgeNetwork.permanentSlotEnabled(player)) NeoForgeNetwork.selectHotbarSlot(player, selected);
@@ -525,7 +531,9 @@ public final class NeoForgeBorrowedToolManager {
                 ? NeoForgeNetwork.permanentSlotIndex(player) : player.getInventory().getSelectedSlot();
         ItemStack tool = player.getInventory().getItem(inventorySlot);
         ItemStack held = player.getInventory().getItem(selected);
-        if (tool.isEmpty() || isMarked(tool) || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        Map<Integer, Selection> active = ACTIVE.getOrDefault(player.getUUID(), Map.of());
+        if (tool.isEmpty() || isMarked(tool) || isMarked(held) || active.containsKey(selected)
+                || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
         player.getInventory().setItem(selected, tool);
         player.getInventory().setItem(inventorySlot, held);
         if (NeoForgeNetwork.permanentSlotEnabled(player)) NeoForgeNetwork.selectHotbarSlot(player, selected);
