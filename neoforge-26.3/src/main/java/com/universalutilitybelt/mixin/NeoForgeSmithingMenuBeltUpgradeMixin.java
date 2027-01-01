@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Preserve belt identity through smithing upgrades, but require an empty belt. */
 @Mixin(SmithingMenu.class)
 public abstract class NeoForgeSmithingMenuBeltUpgradeMixin {
-    private ItemCombinerMenuAccessor universalutilitybelt$accessor() {
+    private NeoForgeItemCombinerMenuAccessor universalutilitybelt$accessor() {
         return (ItemCombinerMenuAccessor) (Object) this;
     }
 

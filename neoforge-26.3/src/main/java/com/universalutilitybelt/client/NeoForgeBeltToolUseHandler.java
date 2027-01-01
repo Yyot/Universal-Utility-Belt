@@ -113,16 +113,6 @@ public final class NeoForgeBeltToolUseHandler {
 
         if (!held || !NeoForgeClientConfig.beltToolUse()) return;
 
-        if (NeoForgeClientConfig.permanentToolSlotEnabled()) {
-            int previous = client.player.getInventory().getSelectedSlot();
-            int reserved = NeoForgeClientConfig.permanentToolSlot();
-            if (previous != reserved) {
-                client.player.getInventory().setSelectedSlot(reserved);
-                if (isCurrentHandToolForTarget(client)) return;
-                client.player.getInventory().setSelectedSlot(previous);
-            }
-        }
-
         if (isCurrentHandToolForTarget(client)) return;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(NeoForgeBeltMenu.findBeltStack(client.player));
         int slot = findRightClickTool(belt, client);
@@ -132,7 +122,9 @@ public final class NeoForgeBeltToolUseHandler {
         pendingExpectedItem = belt.getItem(slot).getItem();
         pendingTicks = 0;
         interactionSent = false;
-        NeoForgeClientNetwork.toggleBeltSlot(slot, false, NeoForgeClientConfig.permanentToolSlotEnabled());
+        // Right-click tool use is a manual loan, not automatic mining selection.
+        // Keep it in the selected slot and let the pouch's Auto Return setting apply.
+        NeoForgeClientNetwork.toggleBeltSlot(slot, false);
     }
 
     /** True when right-clicking this block opens or is handled by a container/menu. */

@@ -191,7 +191,7 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
             b.setMessage(permanentToolLabel());
         }).bounds(center - 145, 98, 170, 20).tooltip(
                 net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                        "Tools in this hotbar slot will not automatically return to the belt."))).build());
+                        "Permanent Tool reserves this hotbar slot for automatic mining-tool selection. Manual right-click loans still use your selected slot: Auto Return ON returns them when you switch away; OFF leaves them in that slot."))).build());
 
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
             int nextSlot = (NeoForgeClientConfig.permanentToolSlot() + 1) % 9;
