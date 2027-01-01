@@ -178,7 +178,7 @@ All six target builds require **Java 25**. Use the JAR that matches both your Mi
 | **26.4** | Fabric 0.20.1+ | `fabric-26.4/` | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 (optional; wearable slot) |
 | **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 (optional; wearable slot) |
 | **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Trinkets Updated 4.3.1+26.4 (optional; accessory slot) |
-| **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Trinkets Updated 4.3.1+26.4 (optional; accessory slot) (optional; wearable slot) |
+| **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Trinkets Updated 4.3.1+26.4 (optional; accessory slot) |
 
 Mod Menu is an optional configuration integration for Fabric. Trinkets Updated provides the wearable/accessory slot: it is required on the 26.3 targets and optional on 26.4/26.4.1, where the belt still works from the inventory without it. NeoForge 26.4 and 26.4.1 target the corresponding NeoForge beta loader lines shown above.
 
