@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Preserve stored belt contents and metadata through smithing upgrades. */
+/** Preserve pouch contents, belt metadata, and identity through smithing upgrades. */
 @Mixin(SmithingMenu.class)
 public abstract class SmithingMenuBeltUpgradeMixin {
     private ItemCombinerMenuAccessor universalutilitybelt$accessor() {
