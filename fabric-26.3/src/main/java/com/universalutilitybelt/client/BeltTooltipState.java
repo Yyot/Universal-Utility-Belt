@@ -35,7 +35,7 @@ public final class BeltTooltipState {
             modifierExpanded = false;
         }
         boolean overBelt = !equipped.isEmpty() && hovered != null && (hovered instanceof BeltPouchMenuSlot
-                || ItemStack.isSameItemSameComponents(hovered.getItem(), equipped));
+                || hovered.getItem() == equipped);
         if (!(client.hasAltDown() && client.hasShiftDown())) modifierExpanded = false;
         else if (overBelt) modifierExpanded = true;
 

@@ -371,8 +371,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         if (held && client.hitResult instanceof BlockHitResult blockHit
                 && blockHit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
-            // Keep placement protected after the stack is consumed; the same
-            // right-click must not immediately become an automatic hoe action.
+            // While a BlockItem remains in hand, let vanilla own the click. If a
+            // successful placement consumes it, PlacementLatch protects this press.
             blockPlacementGraceUntilTick = client.level.getGameTime() + 4;
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;

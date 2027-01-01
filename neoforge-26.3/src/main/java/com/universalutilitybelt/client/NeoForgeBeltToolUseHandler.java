@@ -98,8 +98,8 @@ public final class NeoForgeBeltToolUseHandler {
         if (held && client.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client, hit, hand)) {
-            // Preserve the placement decision briefly after the BlockItem stack
-            // is consumed so the same click cannot become an automatic hoe use.
+            // While a BlockItem remains in hand, let vanilla own the click. If a
+            // successful placement consumes it, PlacementLatch protects this press.
             blockPlacementGraceUntilTick = client.level.getGameTime() + 4;
             reset();
             return;
