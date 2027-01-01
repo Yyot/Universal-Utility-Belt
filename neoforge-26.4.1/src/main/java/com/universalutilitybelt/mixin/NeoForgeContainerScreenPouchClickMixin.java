@@ -20,7 +20,7 @@ public abstract class NeoForgeContainerScreenPouchClickMixin {
  private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
          CallbackInfoReturnable<Boolean> cir){
   if(!((Object)this instanceof InventoryScreen)||event.button()!=0
-          ||!net.minecraft.client.gui.screens.Screen.hasControlDown())return;
+          ||!com.universalutilitybelt.client.NeoForgeBeltTooltipState.isControlDown())return;
   Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
   if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
    com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
