@@ -209,7 +209,12 @@ public class BeltSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
             BeltClientConfig.setProtectGrowingCrops(!BeltClientConfig.protectGrowingCrops());
             b.setMessage(cropProtectionLabel());
-        }).bounds(center - 90, 122, 180, 18).build());
+        }).bounds(center - 145, 122, 170, 18).build());
+
+        addRenderableWidget(Button.builder(Component.literal("\u2620 Combat Settings"),
+                b -> Minecraft.getInstance().gui.setScreen(
+                        new com.universalutilitybelt.client.CombatSettingsScreen(this)))
+                .bounds(center + 28, 122, 117, 18).build());
 
         int gridWidth = Math.min(450, width - 32);
         int gridGap = 4;
