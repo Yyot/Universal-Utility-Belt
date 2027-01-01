@@ -413,6 +413,8 @@ jobs:
           # paths are valid when downloaded directly from the GitHub Release.
           (cd release-assets && sha256sum *.jar > SHA256SUMS)
           (cd release-assets && sha256sum --check SHA256SUMS)
+          (cd release-assets && zip -9 UniversalUtilityBelt-review-six-builds.zip *.jar SHA256SUMS)
+          unzip -l release-assets/UniversalUtilityBelt-review-six-builds.zip
           ls -lh release-assets/
 
       - name: Publish prerelease with direct JAR downloads
@@ -422,7 +424,7 @@ jobs:
         run: |
           set -euo pipefail
           release_tag="${GITHUB_REF_NAME//\//-}-${GITHUB_RUN_NUMBER}"
-          gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS \
+          gh release create "$release_tag" release-assets/*.jar release-assets/SHA256SUMS release-assets/UniversalUtilityBelt-review-six-builds.zip \
             --repo "$GITHUB_REPOSITORY" \
             --title "Universal Utility Belt ${GITHUB_REF_NAME} build ${GITHUB_RUN_NUMBER}" \
             --notes "Automated prerelease from branch ${GITHUB_REF_NAME}, commit ${GITHUB_SHA}. This is not a stable release. Download the JAR matching your loader and Minecraft version. Verify downloads with SHA256SUMS. Only releases tagged from the review branch are eligible for the in-game review updater." \
