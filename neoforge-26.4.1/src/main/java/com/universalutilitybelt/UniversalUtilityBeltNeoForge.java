@@ -6,7 +6,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
- * Native NeoForge 26.4 entrypoint. Loader-specific registrations live here;
+ * Native NeoForge 26.4.1 entrypoint with native mod-list configuration integration. Loader-specific registrations live here;
  * the Fabric entrypoint and its UI implementation remain unchanged.
  */
 @Mod(UniversalUtilityBeltNeoForge.MOD_ID)
