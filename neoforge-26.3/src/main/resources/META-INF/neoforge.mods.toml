@@ -1,9 +1,7 @@
-[[mixins]]
-config="universalutilitybelt.mixins.json"
-
 modLoader="javafml"
 loaderVersion="[1,)"
 license="MIT"
+logoFile="assets/universalutilitybelt/icon.png"
 
 [[mods]]
 modId="universalutilitybelt"
@@ -31,3 +29,6 @@ type="required"
 versionRange="[4.2.1,)"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="universalutilitybelt.mixins.json"

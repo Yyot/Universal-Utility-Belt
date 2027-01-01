@@ -1,6 +1,7 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.client.NeoForgeBeltScreenInputGuard;
+import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
