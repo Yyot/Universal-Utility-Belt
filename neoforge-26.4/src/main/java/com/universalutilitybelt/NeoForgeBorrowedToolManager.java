@@ -374,22 +374,39 @@ public final class NeoForgeBorrowedToolManager {
         if (beltSlot < 0 || beltSlot >= NeoForgeBeltInventory.SIZE) return;
         int selected = player.getInventory().getSelectedSlot();
         ItemStack held = player.getInventory().getItem(selected);
-        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || isMarked(held)
-                || ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) return;
+        if (held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (isMarked(held)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Return the borrowed tool first (left-click it again)."), true);
+            return;
+        }
+        if (ACTIVE.getOrDefault(player.getUUID(), Map.of()).containsKey(selected)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That hotbar slot holds a borrowed belt tool. Pick another slot to swap."), true);
+            return;
+        }
 
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
         if (beltSlot >= belt.getContainerSize()) return;
         ItemStack stored = belt.getItem(beltSlot);
-        if (stored.isEmpty() || isMarked(stored)) return;
-        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) return;
+        if (stored.isEmpty()) return;
+        if (!held.isEmpty() && !belt.canPlaceItem(beltSlot, held)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "That item can't be stored in the belt."), true);
+            return;
+        }
 
         ItemStack toHand = stored.copy();
+        // A permanent swap must not carry an old borrowed-tool mark.
+        if (isMarked(toHand)) removeMark(toHand);
         belt.setItem(beltSlot, held.copy());
         player.getInventory().setItem(selected, toHand);
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Swapped with belt slot " + (beltSlot + 1) + "."), true);
     }
 
     private static Selection findSelection(ServerPlayer player, ItemStack stack) {
@@ -997,6 +1014,8 @@ public final class NeoForgeBorrowedToolManager {
 
     public static void onPickup(ItemEntityPickupEvent.Pre event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        // Pre fires before the normal pickup rules, so leave delayed or refused items alone.
+        if (event.canPickup().isFalse() || event.getItemEntity().hasPickUpDelay()) return;
         ItemStack pickup = event.getItemEntity().getItem();
         routePickup(player, pickup);
         if (pickup.isEmpty()) {
