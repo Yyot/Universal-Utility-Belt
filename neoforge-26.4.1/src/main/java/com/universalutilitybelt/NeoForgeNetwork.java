@@ -191,8 +191,8 @@ public final class NeoForgeNetwork {
         registrar.playToServer(NeoForgeRecoverCachedForPickPayload.TYPE, NeoForgeRecoverCachedForPickPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
-                        NeoForgeBorrowedToolManager.recoverCached(player);
-                        PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload());
+                        boolean recovered = NeoForgeBorrowedToolManager.recoverCached(player);
+                        PacketDistributor.sendToPlayer(player, new NeoForgeRecoverCachedForPickResultPayload(recovered));
                     }
                 });
         registrar.playToServer(NeoForgeClientOptionsPayload.TYPE, NeoForgeClientOptionsPayload.CODEC,
