@@ -1,4 +1,7 @@
 package com.universalutilitybelt.mixin;
+import com.universalutilitybelt.menu.NeoForgeBeltInventoryResolver;
+import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
+import com.universalutilitybelt.menu.NeoForgeEquippedBeltSlot;
 
 import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
