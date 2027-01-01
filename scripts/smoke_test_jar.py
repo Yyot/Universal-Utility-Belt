@@ -77,6 +77,49 @@ def main() -> None:
             elif path.endswith(".png"):
                 require(archive.read(path).startswith(b"\x89PNG\r\n\x1a\n"), f"{path} is a PNG")
 
+        # Validate every item definition and generated item-model texture
+        # reference. This catches stale texture renames that a basic JAR
+        # presence/CRC check would otherwise miss.
+        item_model_prefix = "assets/universalutilitybelt/models/item/"
+        for model_path in sorted(
+            path for path in entries
+            if path.startswith(item_model_prefix) and path.endswith(".json")
+        ):
+            model = read_json(archive, entries, model_path)
+            textures = model.get("textures", {})
+            if not isinstance(textures, dict):
+                fail(f"{model_path} has an invalid textures object")
+            for texture_name, texture_ref in textures.items():
+                if not isinstance(texture_ref, str) or texture_ref.startswith("#"):
+                    continue
+                namespace, separator, texture_path = texture_ref.partition(":")
+                if separator and namespace != "universalutilitybelt":
+                    continue
+                if not separator:
+                    texture_path = texture_ref
+                texture_asset = f"assets/universalutilitybelt/textures/{texture_path}.png"
+                require(texture_asset in entries,
+                        f"{model_path} texture {texture_name} -> {texture_ref} is packaged")
+
+        item_definition_prefix = "assets/universalutilitybelt/items/"
+        for item_path in sorted(
+            path for path in entries
+            if path.startswith(item_definition_prefix) and path.endswith(".json")
+        ):
+            item_definition = read_json(archive, entries, item_path)
+            model_definition = item_definition.get("model", {})
+            model_ref = model_definition.get("model") if isinstance(model_definition, dict) else None
+            if not isinstance(model_ref, str):
+                continue
+            namespace, separator, model_path = model_ref.partition(":")
+            if separator and namespace != "universalutilitybelt":
+                continue
+            if not separator:
+                model_path = model_ref
+            model_asset = f"assets/universalutilitybelt/models/{model_path}.json"
+            require(model_asset in entries,
+                    f"{item_path} model reference {model_ref} is packaged")
+
         if loader == "fabric":
             metadata = read_json(archive, entries, "fabric.mod.json")
             require(metadata.get("schemaVersion") == 1, "Fabric metadata uses schema version 1")
