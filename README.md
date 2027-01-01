@@ -14,7 +14,7 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 - **Wearable belt:** Equip the Utility Belt in the Trinkets Updated `legs/belt` slot. The belt also works while carried in your inventory.
 - **Tiered utility slots:** Store tools and other supported utility items in the belt. Capacity depends on the tier (see below).
 - **Mending:** Damaged Mending tools in the equipped belt can be repaired by collected XP, alongside worn and held gear. A belt that is only carried in the inventory is not included.
-- **Dedicated inventory screen:** Open the belt inventory to manage its contents. A belt shortcut is also added to the vanilla player inventory, positioned above the offhand slot when a belt is available.
+- **Dedicated inventory screen:** Open the belt inventory to manage its contents. 
 - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
 - **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
