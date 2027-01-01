@@ -1,5 +1,6 @@
 package com.universalutilitybelt.mixin;
 
+import com.universalutilitybelt.client.PlacementLatch;
 import com.universalutilitybelt.network.RecoverCachedForPickPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerPickBlockMixin {
+    @Inject(method = "onButton", at = @At("HEAD"))
+    private void universalutilitybelt$clearPlacementLatchOnRelease(
+            long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
+        Minecraft client = Minecraft.getInstance();
+        if (action == 0 && client.options.keyUse.matchesMouse(new MouseButtonEvent(0.0, 0.0, buttonInfo))) {
+            PlacementLatch.placed = false;
+        }
+    }
+
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void universalutilitybelt$restoreCacheBeforePickBlock(
             long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
