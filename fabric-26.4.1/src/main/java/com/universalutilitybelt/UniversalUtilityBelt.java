@@ -1464,17 +1464,18 @@ public class UniversalUtilityBelt implements ModInitializer {
                 }));
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
-                    Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
                     boolean recovered = false;
-                    var data = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
+                    var held = context.player().getMainHandItem();
+                    var data = held.get(DataComponents.CUSTOM_DATA);
                     String id = data == null ? "" : data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("");
-                    if (active != null && !id.isEmpty()) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
+                    ActiveBeltSelection selection = findActiveSelection(context.player(), held);
+                    if (selection != null && !id.isEmpty()) {
                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
-                        if (!id.equals(selection.trackingId())
-                                || permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
-                        deactivateBeltItem(context.player(), selection);
-                        var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
-                        recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+                        if (!permanent.enabled() || selection.hotbarSlot() != permanent.slot()) {
+                            deactivateBeltItem(context.player(), selection);
+                            var after = context.player().getMainHandItem().get(DataComponents.CUSTOM_DATA);
+                            recovered = after == null || !id.equals(after.copyTag().getString(BORROWED_TRACKING_KEY).orElse(""));
+                        }
                     }
                     ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
                 }));

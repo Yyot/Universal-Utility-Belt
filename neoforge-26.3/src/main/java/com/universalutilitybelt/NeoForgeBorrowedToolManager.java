@@ -501,15 +501,13 @@ public final class NeoForgeBorrowedToolManager {
         var data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
         String id = data == null ? "" : data.copyTag().getString(TRACKING_KEY).orElse("");
         if (id.isEmpty()) return false;
-        for (Selection s : new ArrayList<>(ACTIVE.getOrDefault(player.getUUID(), Map.of()).values())) {
-            if (!id.equals(s.trackingId())) continue;
-            if (NeoForgeNetwork.permanentSlotEnabled(player)
-                    && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
-            deactivate(player, s);
-            var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
-            return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
-        }
-        return false;
+        Selection selection = findSelection(player, player.getMainHandItem());
+        if (selection == null) return false;
+        if (NeoForgeNetwork.permanentSlotEnabled(player)
+                && selection.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) return false;
+        deactivate(player, selection);
+        var after = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+        return after == null || !id.equals(after.copyTag().getString(TRACKING_KEY).orElse(""));
     }
 
     public static boolean recoverCached(ServerPlayer player) {
