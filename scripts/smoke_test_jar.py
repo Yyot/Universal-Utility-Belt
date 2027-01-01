@@ -233,8 +233,9 @@ def main() -> None:
                 class_path = f"com/universalutilitybelt/mixin/{mixin_name}.class"
                 require(class_path in entries, f"NeoForge mixin class {mixin_name} is packaged")
             for path in [
-                "com/universalutilitybelt/mixin/NeoForgeEquippedBeltSlot.class",
-                "com/universalutilitybelt/mixin/NeoForgeBeltPouchMenuSlot.class",
+                "com/universalutilitybelt/menu/NeoForgeEquippedBeltSlot.class",
+                "com/universalutilitybelt/menu/NeoForgeBeltPouchMenuSlot.class",
+                "com/universalutilitybelt/menu/NeoForgeBeltInventoryResolver.class",
                 "com/universalutilitybelt/NeoForgeDepositResultPayload.class",
                 "com/universalutilitybelt/NeoForgeBeltDebugLog.class",
                 "com/universalutilitybelt/client/NeoForgeBeltDebugScreen.class",
