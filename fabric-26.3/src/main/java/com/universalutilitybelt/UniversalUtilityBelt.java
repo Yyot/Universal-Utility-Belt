@@ -579,10 +579,6 @@ public class UniversalUtilityBelt implements ModInitializer {
         return found;
     }
 
-    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
-        return findCarriedBelt(player, beltIdentity(belt)) != null;
-    }
-
     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
 
     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
