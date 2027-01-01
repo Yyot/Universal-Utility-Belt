@@ -59,7 +59,8 @@ public final class NeoForgeClientEvents {
     private static void registerPickResultHandler(RegisterClientPayloadHandlersEvent event) {
         event.register(NeoForgeRecoverCachedForPickResultPayload.TYPE, (payload, context) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player != null && client.gui.screen() == null)
+            // Recovery consumes this click; only replay vanilla Pick Block when nothing was recovered.
+            if (!payload.recovered() && client.player != null && client.gui.screen() == null)
                 KeyMapping.click(client.options.keyPickItem.getKey());
         });
     }
