@@ -32,7 +32,7 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 When automation is enabled, holding the attack control while targeting a block lets the belt select an appropriate tool.
 
 - Supports axes, pickaxes, shovels, hoes, and shears for their matching block categories.
-- Uses one working hotbar slot for automatic mining-tool selection. By default this is the currently selected slot; the optional **Permanent Tool** setting lets you choose a fixed hotbar slot. Manual right-click loans still use your selected slot and follow per-slot Auto Return.
+- Uses one working hotbar slot for automatic mining-tool selection. By default this is the currently selected slot; the optional **Permanent Tool** setting lets you choose a fixed hotbar slot. Manual borrowing uses your selected hotbar slot and follows per-slot Auto Return.
 - If the working slot is empty, a suitable ordinary hotbar tool can be moved into it. If needed, a suitable tool from the main inventory can be swapped into the working slot.
 - Matching belt tools are borrowed into the working slot. When the tool changes or is returned, the borrowed item goes back to its original belt slot and the displaced stack is restored.
 - The belt ranks suitable tools by effective mining speed, including the vanilla Efficiency bonus. Tools within 5% of the fastest option are treated as comparable, with remaining durability used as the tie-breaker.
@@ -98,7 +98,7 @@ Open the settings screen with **K**, or access it through a compatible Mod Menu 
 | **Spyglass** | Enables automatic spyglass activation |
 | **Dirt Tool** | Chooses hoe or shovel behavior for dirt interactions |
 | **Spyglass Hold Delay** | Sets the delay before the belt supplies a spyglass |
-| **Permanent Tool** | Reserves a fixed hotbar slot for automatic mining-tool selection; manual right-click loans still use the selected slot |
+| **Permanent Tool** | Reserves a fixed hotbar slot for automatic mining-tool selection only; manual borrowing uses the selected slot and follows Auto Return |
 | **Hotbar Slot** | Selects the fixed working slot when Permanent Tool is enabled |
 | **Protect Growing Crops** | Prevents accidental breaking of immature crops while attacking |
 | **Auto Return (per slot)** | ON returns manually borrowed tools when you switch away; OFF leaves them in the hotbar until manually returned |
