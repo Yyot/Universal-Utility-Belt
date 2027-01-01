@@ -232,10 +232,12 @@ public final class NeoForgeBeltToolUseHandler {
         return entity instanceof Sheep || entity instanceof MushroomCow || entity instanceof SnowGolem;
     }
 
-    private static void reset() {
+    public static void reset() {
         pendingSlot = -1;
         pendingExpectedItem = null;
         pendingTicks = 0;
         interactionSent = false;
+        lastIgnoredRightClickTarget = null;
+        lastNativeRightClickLogged = false;
     }
 }
