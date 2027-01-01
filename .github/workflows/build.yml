@@ -129,7 +129,7 @@ jobs:
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'fabric.mod.json'
           mkdir -p release-fabric-26.3
           cp "${runtime_jars[0]}" release-fabric-26.3/
-          sha256sum release-fabric-26.3/*.jar > release-fabric-26.3/SHA256SUMS
+          (cd release-fabric-26.3 && sha256sum *.jar > SHA256SUMS)
 
       - name: Upload Fabric 26.3 artifact
         uses: actions/upload-artifact@v6
@@ -184,7 +184,7 @@ jobs:
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'fabric.mod.json'
           mkdir -p release-fabric-26.4.1
           cp "${runtime_jars[0]}" release-fabric-26.4.1/
-          sha256sum release-fabric-26.4.1/*.jar > release-fabric-26.4.1/SHA256SUMS
+          (cd release-fabric-26.4.1 && sha256sum *.jar > SHA256SUMS)
 
       - name: Upload Fabric 26.4.1 artifact
         uses: actions/upload-artifact@v6
@@ -239,7 +239,7 @@ jobs:
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
           mkdir -p release-neoforge-26.3
           cp "${runtime_jars[0]}" release-neoforge-26.3/
-          sha256sum release-neoforge-26.3/*.jar > release-neoforge-26.3/SHA256SUMS
+          (cd release-neoforge-26.3 && sha256sum *.jar > SHA256SUMS)
 
       - name: Upload NeoForge 26.3 artifact
         uses: actions/upload-artifact@v6
@@ -294,7 +294,7 @@ jobs:
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
           mkdir -p release-neoforge-26.4
           cp "${runtime_jars[0]}" release-neoforge-26.4/
-          sha256sum release-neoforge-26.4/*.jar > release-neoforge-26.4/SHA256SUMS
+          (cd release-neoforge-26.4 && sha256sum *.jar > SHA256SUMS)
 
       - name: Upload NeoForge 26.4 artifact
         uses: actions/upload-artifact@v6
@@ -349,7 +349,7 @@ jobs:
           unzip -Z1 "${runtime_jars[0]}" | grep -qx 'META-INF/neoforge.mods.toml'
           mkdir -p release-neoforge-26.4.1
           cp "${runtime_jars[0]}" release-neoforge-26.4.1/
-          sha256sum release-neoforge-26.4.1/*.jar > release-neoforge-26.4.1/SHA256SUMS
+          (cd release-neoforge-26.4.1 && sha256sum *.jar > SHA256SUMS)
 
       - name: Upload NeoForge 26.4.1 artifact
         uses: actions/upload-artifact@v6
