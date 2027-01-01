@@ -33,7 +33,7 @@ public final class NeoForgeBeltDebugScreen extends Screen {
     private List<NeoForgeBeltDebugLog.Entry> pausedEntries = List.of();
 
     public NeoForgeBeltDebugScreen(Screen parent) {
-        super(Component.literal("Utility Belt Developer Debug"));
+        super(Component.literal("UTILITY BELT — DEVELOPER DEBUG"));
         this.parent = parent;
     }
 
@@ -73,14 +73,14 @@ public final class NeoForgeBeltDebugScreen extends Screen {
         g.fill(left, top + panelH - 2, left + panelW, top + panelH, 0xFFB87232);
         int x = left + 12, max = panelW - 24;
         line(g, "UTILITY BELT — NEOFORGE DEVELOPER DEBUG", x, top + 10, max, 0xFFFFC46B);
-        line(g, "F8/Esc close • I inventory • T tracking • S HUD • P pause • Ctrl+C copy • X clear • ←/→ filter",
+        line(g, "F8 / Esc: close  •  I: inventory  •  T: slot tracking  •  S: live HUD  •  P pause  Ctrl+C copy  X clear",
                 x, top + 26, max, 0xFFCCCCCC);
         int gap = 4, buttonY = top + 44, buttonW = (max - gap * 5) / 6;
-        button(g, x, buttonY, buttonW, "Filter " + filterLabel(), 0xFF51514B);
+        button(g, x, buttonY, buttonW, "Filter: " + filterLabel(), 0xFF51514B);
         button(g, x + buttonW + gap, buttonY, buttonW, paused ? "Resume" : "Pause", paused ? 0xFF725A2A : 0xFF424242);
         button(g, x + (buttonW + gap) * 2, buttonY, buttonW, "Copy Logs", 0xFF424242);
-        button(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear", 0xFF613B38);
-        button(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Copy Server", 0xFF315B42);
+        button(g, x + (buttonW + gap) * 3, buttonY, buttonW, "Clear Logs", 0xFF613B38);
+        button(g, x + (buttonW + gap) * 4, buttonY, buttonW, "Copy Server Log", 0xFF315B42);
         button(g, x + (buttonW + gap) * 5, buttonY, buttonW, "Updater", 0xFF315B42);
         Minecraft client = Minecraft.getInstance();
         Runtime runtime = Runtime.getRuntime();
@@ -242,9 +242,9 @@ public final class NeoForgeBeltDebugScreen extends Screen {
             case ERRORS -> "ERRORS";
             case WARNINGS -> "WARNINGS";
             case SUCCESS -> "SUCCESS";
-            case BELT -> "BELT";
-            case INVENTORY -> "INVENTORY";
-            case RADIAL -> "RADIAL";
+            case BELT -> "SYSTEM: BELT";
+            case INVENTORY -> "SYSTEM: INVENTORY";
+            case RADIAL -> "SYSTEM: RADIAL";
         };
     }
 

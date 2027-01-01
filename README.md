@@ -1,8 +1,8 @@
 # Universal Utility Belt
 
-> **ALPHA — EARLY DEVELOPMENT BUILD**
+> **BETA — WORK IN PROGRESS**
 
-**This project is an early alpha development build.** It is actively being developed, is not feature-complete, and is not considered a stable release or public beta. Features may be incomplete or change substantially, and bugs, compatibility issues, and breaking changes are expected. Back up worlds before testing and report issues with logs and reproduction steps.
+**This project is a beta work-in-progress build.** It is actively developed and is not a stable release. Features may change, and bugs, compatibility issues, and breaking changes are possible. Back up worlds before testing and report issues with logs and reproduction steps.
 
 An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear a belt with up to nine slots, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
@@ -18,13 +18,14 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
 - **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
+- **Tier upgrades:** Every tier-upgrade recipe requires an empty source belt. Worn and Specialist belts have no upgrade recipes.
 
 ### Radial selector and borrowing
 
 - **Nine-position radial menu:** Open the radial selector to choose an item from the belt and borrow it into your selected hotbar slot.
 - **Borrowed-item tracking:** Borrowed items are tracked so the mod can return them to their original belt slots and restore the displaced hotbar item.
 - **Radial deposit and return:** While holding an ordinary supported item, click an empty radial slot to deposit it there. Borrowed belt items still return through their loan record to the original belt slot, restoring the displaced hotbar item.
-- **Per-slot Auto Return:** Each belt slot can independently enable or disable automatic return.
+- **Per-slot Auto Return:** Each belt slot can independently enable or disable automatic return for manually borrowed tools. ON returns a tool when you switch away; OFF leaves it in the hotbar slot you borrowed it into until you return it.
 - **Recovery handling:** A recovery keybind is available for cached or borrowed items. The mod also saves borrowed-selection state with player data and attempts to restore outstanding borrowed items after reconnecting or other player lifecycle transitions.
 
 ### Automatic tool selection
@@ -32,7 +33,7 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 When automation is enabled, holding the attack control while targeting a block lets the belt select an appropriate tool.
 
 - Supports axes, pickaxes, shovels, hoes, and shears for their matching block categories.
-- Uses one working hotbar slot. By default this is the currently selected slot; the optional **Permanent Tool** setting lets you choose a fixed hotbar slot.
+- Uses one working hotbar slot for automatic mining-tool selection. By default this is the currently selected slot; the optional **Permanent Tool** setting lets you choose a fixed hotbar slot. Manual right-click loans still use your selected slot and follow per-slot Auto Return.
 - If the working slot is empty, a suitable ordinary hotbar tool can be moved into it. If needed, a suitable tool from the main inventory can be swapped into the working slot.
 - Matching belt tools are borrowed into the working slot. When the tool changes or is returned, the borrowed item goes back to its original belt slot and the displaced stack is restored.
 - The belt ranks suitable tools by effective mining speed, including the vanilla Efficiency bonus. Tools within 5% of the fastest option are treated as comparable, with remaining durability used as the tie-breaker.
@@ -98,10 +99,10 @@ Open the settings screen with **K**, or access it through a compatible Mod Menu 
 | **Spyglass** | Enables automatic spyglass activation |
 | **Dirt Tool** | Chooses hoe or shovel behavior for dirt interactions |
 | **Spyglass Hold Delay** | Sets the delay before the belt supplies a spyglass |
-| **Permanent Tool** | Enables a fixed working hotbar slot for automatic tool selection |
+| **Permanent Tool** | Reserves a fixed hotbar slot for automatic mining-tool selection; manual right-click loans still use the selected slot |
 | **Hotbar Slot** | Selects the fixed working slot when Permanent Tool is enabled |
 | **Protect Growing Crops** | Prevents accidental breaking of immature crops while attacking |
-| **Auto Return (per slot)** | Controls automatic return independently for each occupied belt slot |
+| **Auto Return (per slot)** | ON returns manually borrowed tools when you switch away; OFF leaves them in the hotbar until manually returned |
 
 Enabled options are highlighted in the settings UI. Client settings are saved to:
 
