@@ -1,0 +1,26 @@
+name: Temporary belt artwork export
+on:
+  push:
+    branches:
+      - temp/export-belt-artwork-2027-01-01
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Collect original GIF and tier artwork
+        run: |
+          set -euo pipefail
+          mkdir -p export
+          cp project-assets/Universal-Utility-Belt-Tiers.gif export/
+          cp fabric-26.4.1/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt*_*.png export/
+          cp fabric-26.4.1/src/main/resources/assets/universalutilitybelt/textures/item/utility_belt.png export/
+          ls -lh export/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: UUB-Belt-Artwork-Source
+          path: export/*
+          if-no-files-found: error
+          compression-level: 0
