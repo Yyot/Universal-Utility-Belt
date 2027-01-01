@@ -497,14 +497,17 @@ public final class NeoForgeBorrowedToolManager {
         return true;
     }
 
-    public static void recoverCached(ServerPlayer player) {
+    public static boolean recoverCached(ServerPlayer player) {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
-        if (selections == null) return;
+        if (selections == null || selections.isEmpty()) return false;
+        boolean recovered = false;
         for (Selection s : new ArrayList<>(selections.values())) {
             if (NeoForgeNetwork.permanentSlotEnabled(player)
                     && s.hotbarSlot() == NeoForgeNetwork.permanentSlotIndex(player)) continue;
             deactivate(player, s);
+            recovered = true;
         }
+        return recovered;
     }
 
     public static void swapHotbar(ServerPlayer player, int hotbarSlot) {
