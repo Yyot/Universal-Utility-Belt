@@ -19,30 +19,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Enforce empty-belt upgrades and preserve the issuing belt identity through smithing. */
+/** Preserve stored belt contents and metadata through smithing upgrades. */
 @Mixin(SmithingMenu.class)
 public abstract class NeoForgeSmithingMenuBeltUpgradeMixin {
-    @Shadow @Final protected Container inputSlots;
-    @Shadow @Final protected ResultContainer resultSlots;
-    @Shadow @Final protected Player player;
-
-    @Inject(method = "createResult", at = @At("HEAD"), cancellable = true, remap = false)
-    private void universalutilitybelt$hideUpgradeForNonEmptyBelt(CallbackInfo ci) {
-        ItemStack base = this.inputSlots.getItem(1);
-        if (base.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem
-                && !new NeoForgeBeltInventory(base).isEmpty()) {
-            this.resultSlots.setItem(0, ItemStack.EMPTY);
-            SmithingMenu menu = (SmithingMenu) (Object) this;
-            int resultSlot = menu.getResultSlot();
-            menu.setRemoteSlot(resultSlot, ItemStack.EMPTY);
-            if (this.player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(
-                        menu.containerId, menu.incrementStateId(), resultSlot, ItemStack.EMPTY));
-            }
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "createResult", at = @At("TAIL"), remap = false)
     private void universalutilitybelt$preserveBeltDataOnSmithingUpgrade(CallbackInfo ci) {
         ItemStack base = this.inputSlots.getItem(1);
