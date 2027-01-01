@@ -15,6 +15,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class NeoForgeContainerScreenPouchClickMixin {
+ @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true,remap=false)
+ private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick,
+         CallbackInfoReturnable<Boolean> cir){
+  if(!((Object)this instanceof InventoryScreen)||event.button()!=0
+          ||!net.minecraft.client.gui.screens.Screen.hasControlDown())return;
+  Slot hovered=((NeoForgeContainerScreenAccess)this).universalutilitybelt$getHoveredSlot();
+  if(hovered instanceof NeoForgeBeltPouchMenuSlot&&hovered.isActive()){
+   com.universalutilitybelt.client.NeoForgeBeltTooltipState.togglePinned();cir.setReturnValue(true);
+  }
+ }
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void universalutilitybelt$depositCursorOntoBelt(
             Slot slot, int slotId, int buttonNum, ContainerInput clickType, CallbackInfo ci) {
