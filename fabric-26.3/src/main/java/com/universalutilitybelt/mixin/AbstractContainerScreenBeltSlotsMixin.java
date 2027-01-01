@@ -20,7 +20,7 @@ public abstract class AbstractContainerScreenBeltSlotsMixin {
     private void universalutilitybelt$togglePouchGridLock(net.minecraft.client.input.MouseButtonEvent event,
             boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!((Object) this instanceof InventoryScreen) || event.button() != 0
-                || !net.minecraft.client.gui.screens.Screen.hasControlDown()) return;
+                || !com.universalutilitybelt.client.BeltTooltipState.isControlDown()) return;
         Slot hovered = ((AbstractContainerScreenAccessor) this).universalutilitybelt$getHoveredSlot();
         if (hovered instanceof BeltPouchMenuSlot && hovered.isActive()) {
             com.universalutilitybelt.client.BeltTooltipState.togglePinned();
