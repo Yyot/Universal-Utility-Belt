@@ -200,7 +200,7 @@ macOS / Linux:
 
 The Fabric 26.3 runtime JAR is written to `fabric-26.3/build/libs/`.
 
-**Build the root Fabric target (Minecraft 26.4)**
+**Build Fabric 26.4**
 
 Windows:
 ```powershell
@@ -209,10 +209,10 @@ Windows:
 
 macOS / Linux:
 ```bash
-./gradlew build
+./gradlew -p fabric-26.4 clean build
 ```
 
-The root command builds Minecraft 26.4; it does not build Fabric 26.3. For other versions or NeoForge, use the matching module directory with `-p`, such as `-p fabric-26.4.1` or `-p neoforge-26.3`.
+Each Minecraft/loader target now lives in its own module directory. Use the matching module with `-p`, such as `-p fabric-26.4.1` or `-p neoforge-26.3`.
 
 GitHub Actions builds each of the six targets independently with Java 25 and publishes each JAR as a separate workflow artifact. These are CI artifacts, not necessarily stable or published release files.
 
