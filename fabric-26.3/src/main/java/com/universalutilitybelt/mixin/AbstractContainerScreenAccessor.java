@@ -12,4 +12,5 @@ public interface AbstractContainerScreenAccessor {
     @Accessor("topPos") int universalutilitybelt$topPos();
     @Accessor("menu") AbstractContainerMenu universalutilitybelt$getMenu();
     @Invoker("updateSlotWidgets") void universalutilitybelt$refreshSlotWidgets();
+    @Accessor("hoveredSlot") net.minecraft.world.inventory.Slot universalutilitybelt$getHoveredSlot();
 }
