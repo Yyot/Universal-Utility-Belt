@@ -187,28 +187,23 @@ public final class NeoForgeRadialScreen extends Screen {
             if (collapsed) { client.gui.setScreen(null); return; }
         }
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
-        // Draw pouches first and the buckle last so they emerge from beneath the hub.
-        for (int i = 0; i < 8; i++) {
-            if (progress[i] <= 0f) continue;
+        // Match Fabric ordering: outer pouches first, then the center buckle hub.
+        for (int i = 0; i < 9; i++) {
+            if (i < 8 && progress[i] <= 0f) continue;
             int x = drawX[i], y = drawY[i];
             boolean hovered = clickable[i] && pointerX >= x && pointerX < x + BOX
                     && pointerY >= y && pointerY < y + BOX;
-            draw(graphics, hovered ? POUCH_HOVER : POUCH, x, y, BOX);
-            if (progress[i] < CLICKABLE_AT) continue;
-            ItemStack stack = inventory.getItem(i);
+            Identifier frame = i == 8
+                    ? (hovered ? BUCKLE_HOVER : BUCKLE)
+                    : (hovered ? POUCH_HOVER : POUCH);
+            draw(graphics, frame, x, y, BOX);
+            // Only show outer pouch contents once the pouch has mostly popped out.
+            if (i < 8 && progress[i] < CLICKABLE_AT) continue;
+            ItemStack stack = i < inventory.getContainerSize() ? inventory.getItem(i) : ItemStack.EMPTY;
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 13);
-                graphics.itemDecorations(font, stack, x + 11, y + 13);
+                graphics.itemDecorations(this.font, stack, x + 11, y + 13);
             }
-        }
-        int bx = drawX[8], by = drawY[8];
-        boolean buckleHovered = pointerX >= bx && pointerX < bx + BOX
-                && pointerY >= by && pointerY < by + BOX;
-        draw(graphics, buckleHovered ? BUCKLE_HOVER : BUCKLE, bx, by, BOX);
-        if (inventory.getContainerSize() > 8 && !inventory.getItem(8).isEmpty()) {
-            ItemStack hub = inventory.getItem(8);
-            graphics.item(hub, bx + 11, by + 13);
-            graphics.itemDecorations(font, hub, bx + 11, by + 13);
         }
 
         Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
@@ -218,17 +213,18 @@ public final class NeoForgeRadialScreen extends Screen {
         graphics.text(font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
 
         Component hint = carried.isEmpty()
-                ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to return your tool");
+                ? Component.literal("Left-click: take tool · Right-click: borrow tool")
+                : Component.literal("Left-click: empty hand to take tool · Right-click: borrow tool");
+        // Keep the held-item icon and hint positioned exactly like Fabric.
         int iconSpace = carried.isEmpty() ? 0 : 20;
-        int textWidth = font.width(hint) + iconSpace, left = centerX() - textWidth / 2;
+        int textWidth = this.font.width(hint) + iconSpace, left = centerX() - textWidth / 2;
         int hintY = centerY() + RADIUS + 30;
         tag(graphics, left - 6, hintY - 6, left + textWidth + 6, hintY + 14);
         if (!carried.isEmpty()) {
             graphics.item(carried, left, hintY - 4);
-            graphics.itemDecorations(font, carried, left, hintY - 4);
+            graphics.itemDecorations(this.font, carried, left, hintY - 4);
         }
-        graphics.text(font, hint, left + iconSpace, hintY, 0xFFFFFFFF, true);
+        graphics.text(this.font, hint, left + iconSpace, hintY, 0xFFFFFFFF, true);
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
