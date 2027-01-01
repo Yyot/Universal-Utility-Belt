@@ -37,6 +37,12 @@ public final class NeoForgeBeltToolUseHandler {
     private static boolean lastNativeRightClickLogged;
     private static long blockPlacementGraceUntilTick = Long.MIN_VALUE;
 
+    /** Called before vanilla placement, while the held BlockItem is still identifiable. */
+    public static void markBlockPlacementAttempt(long gameTime) {
+        blockPlacementGraceUntilTick = Math.max(blockPlacementGraceUntilTick, gameTime + 4);
+        reset();
+    }
+
     private NeoForgeBeltToolUseHandler() {}
 
     public static boolean isPending() { return pendingSlot >= 0; }
