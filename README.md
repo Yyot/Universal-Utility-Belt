@@ -143,11 +143,11 @@ All 26.x targets require **Java 25**.
 
 | Minecraft | Loader | Project module | Notes |
 |---|---|---|---|
-| **26.3** | Fabric 0.19.5+ | `fabric-26.3/` | Fabric API 0.169.4+26.3; Trinkets Updated 4.2.1+26.3; Mod Menu 21.0.3 (optional) |
+| **26.3** | Fabric 0.19.5+ | `fabric-26.3/` | Fabric API 0.169.4+26.3; Trinkets Updated 4.2.1+26.3 (required); Mod Menu 21.0.3 (optional) |
 | **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module; requires Trinkets Updated 4.2.1+26.3 |
-| **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
+| **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 (optional; wearable slot) |
 | **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
-| **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
+| **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Trinkets Updated 4.3.1+26.4 (optional; accessory slot) |
 | **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
 
 Mod Menu 22.0.0-rc.1 is an optional configuration integration for the Fabric build. Loader-specific JARs are not interchangeable. NeoForge 26.4 and 26.4.1 currently use beta NeoForge builds.
