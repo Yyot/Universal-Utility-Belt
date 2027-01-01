@@ -10,7 +10,6 @@
     "InventoryMenuBeltSlotsMixin",
     "AbstractContainerMenuBorrowedCursorReturnMixin",
     "CraftingResultSlotBeltUpgradeMixin",
-    "CraftingMenuBeltUpgradeGuardMixin",
     "ItemCombinerMenuAccessor",
     "SmithingMenuBeltUpgradeMixin"
   ],
