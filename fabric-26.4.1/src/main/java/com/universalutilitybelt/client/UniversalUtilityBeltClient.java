@@ -100,10 +100,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
-    private static long blockPlacementGraceUntilTick = Long.MIN_VALUE;
     /** Called before vanilla placement, before a BlockItem stack can be consumed. */
-    public static void markBlockPlacementAttempt(long gameTime) {
-        blockPlacementGraceUntilTick = Math.max(blockPlacementGraceUntilTick, gameTime + 4);
+    public static void markBlockPlacementAttempt() {
         pendingToolUseSlot = -1;
         pendingToolUseExpectedItem = null;
         pendingToolUseBorrowed = false;
@@ -172,7 +170,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() && player == Minecraft.getInstance().player
                     && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).getItem() instanceof BlockItem) {
-                markBlockPlacementAttempt(level.getGameTime());
+                markBlockPlacementAttempt();
             }
             return net.minecraft.world.InteractionResult.PASS;
         });
@@ -388,7 +386,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
                 && shouldPreserveHeldBlockItem(client.player, client.level, blockHit, heldStack)) {
             // While a BlockItem remains in hand, let vanilla own the click. If a
             // successful placement consumes it, PlacementLatch protects this press.
-            blockPlacementGraceUntilTick = client.level.getGameTime() + 4;
             pendingToolUseSlot = -1;
             pendingToolUseExpectedItem = null;
             pendingToolUseBorrowed = false;
@@ -396,16 +393,7 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
             return;
         }
 
-        if (client.level.getGameTime() <= blockPlacementGraceUntilTick) {
-            pendingToolUseSlot = -1;
-            pendingToolUseExpectedItem = null;
-            pendingToolUseBorrowed = false;
-            pendingToolUseInteractionSent = false;
-            pendingToolUseTicks = 0;
-            return;
-        }
-
-        // A belt tool swap is asynchronous. Keep the original right-click
+// A belt tool swap is asynchronous. Keep the original right-click
         // pending even if the player has already released the mouse button,
         // then perform the interaction as soon as the borrowed tool arrives.
         if (pendingToolUseSlot >= 0) {
