@@ -486,11 +486,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         return isHoeTarget(client.level.getBlockState(hit.getBlockPos()), client, hit);
     }
 
-    private static boolean isToolUseStack(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
-                || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
-    }
-
     private static boolean isCurrentHandToolForTarget(Minecraft client) {
         ItemStack hand = client.player.getMainHandItem();
         if (hand.isEmpty() || client.hitResult == null) return false;
@@ -933,16 +928,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && !data.copyTag()
                 .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
-    }
-
-    private static boolean isToolStack(ItemStack stack) {
-        return !stack.isEmpty() && (
-                stack.is(ItemTags.AXES) ||
-                stack.is(ItemTags.PICKAXES) ||
-                stack.is(ItemTags.SHOVELS) ||
-                stack.is(ItemTags.HOES) ||
-                stack.is(net.minecraft.world.item.Items.SHEARS)
-        );
     }
 
     private static boolean isBorrowedBeltItem(ItemStack stack) {

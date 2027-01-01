@@ -40,10 +40,6 @@ public class RadialMenuScreen extends Screen {
     private static ItemStack activeStack = ItemStack.EMPTY;
     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
 
-    private static boolean isTrackedBorrowed(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
-    }
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;

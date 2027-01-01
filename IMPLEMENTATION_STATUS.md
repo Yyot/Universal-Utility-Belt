@@ -1,5 +1,7 @@
 # Implementation Status — 2026-12-29
 
+> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
+
 ## Branch and targets
 
 - Active branch: `develop`

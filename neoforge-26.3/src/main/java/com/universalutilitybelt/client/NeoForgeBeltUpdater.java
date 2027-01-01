@@ -74,6 +74,15 @@ public final class NeoForgeBeltUpdater {
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
+    /** Skips fork pull requests: only builds made from this repository's own branches. */
+    private static boolean fromOwnRepository(JsonObject run) {
+        var head = run.get("head_repository");
+        if (head == null || !head.isJsonObject()) return false;
+        var name = head.getAsJsonObject().get("full_name");
+        return name != null && !name.isJsonNull()
+                && "Yyot/Universal-Utility-Belt".equalsIgnoreCase(name.getAsString());
+    }
+
     private static byte[] getBytes(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .header("Accept", "application/vnd.github+json")
@@ -105,6 +114,7 @@ public final class NeoForgeBeltUpdater {
             for (JsonObject run : ordered) {
                 if (!"completed".equals(run.get("status").getAsString())
                         || !"success".equals(run.get("conclusion").getAsString())) continue;
+                if (!fromOwnRepository(run)) continue;
 
                 long runId = run.get("id").getAsLong();
                 JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"

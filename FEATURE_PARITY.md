@@ -1,5 +1,7 @@
 # Feature Parity Matrix — 2026-12-29
 
+> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
+
 Reference: Fabric 26.4.1.
 
 | Area | Fabric 26.4 | Fabric 26.4.1 | Fabric 26.3 | NeoForge 26.4.1 | NeoForge 26.4 | NeoForge 26.3 |

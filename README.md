@@ -4,7 +4,7 @@
 
 **This project is an early alpha development build.** It is actively being developed, is not feature-complete, and is not considered a stable release or public beta. Features may be incomplete or change substantially, and bugs, compatibility issues, and breaking changes are expected. Back up worlds before testing and report issues with logs and reproduction steps.
 
-An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear a belt with up to nine slots, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
 
 
 ## Features
@@ -12,8 +12,9 @@ An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nin
 ### Belt and inventory
 
 - **Wearable belt:** Equip the Utility Belt in the Trinkets Updated `legs/belt` slot. The belt also works while carried in your inventory.
-- **Nine utility slots:** Store tools and other supported utility items in the belt.
-- **Dedicated inventory screen:** Open the belt inventory to manage its contents. A belt shortcut is also added to the vanilla player inventory, positioned above the offhand slot when a belt is available.
+- **Tiered utility slots:** Store tools and other supported utility items in the belt. Capacity depends on the tier (see below).
+- **Mending:** Damaged Mending tools in the equipped belt can be repaired by collected XP, alongside worn and held gear. A belt that is only carried in the inventory is not included.
+- **Dedicated inventory screen:** Open the belt inventory to manage its contents. 
 - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
 - **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
@@ -60,6 +61,17 @@ The belt's master power setting can be toggled in the settings screen or with it
 
 When power is OFF, automatic tool selection, belt right-click tools, automatic spyglass activation, and per-slot Auto Return are paused. Manual belt inventory and radial access remain available, so you can still borrow and manage items yourself.
 
+## Belt tiers
+
+| Belt | Slots | Made from |
+|---|---|---|
+| Worn | 2 | Base recipe |
+| Reinforced | 3 | Worn belt and 4 copper ingots |
+| Advanced | 4 | Reinforced belt and 3 iron ingots |
+| Expert | 5 | Advanced belt and 3 gold ingots |
+| Masterwork | 7 | Expert belt and 3 diamonds |
+| Specialist | 9 | Smithing: Masterwork belt, netherite upgrade template and netherite ingot |
+
 ## Controls
 
 The defaults below can all be changed in Minecraft's **Options → Controls → Key Binds** menu.
@@ -96,6 +108,21 @@ Enabled options are highlighted in the settings UI. Client settings are saved to
 ```
 config/universalutilitybelt.properties
 ```
+
+### Combat Settings
+
+The **☠ Combat Settings** button in belt settings controls protection against unwanted tool switching during fights.
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Combat Protection** | On | Master switch for the options below |
+| **Nearby Mob Check** | On | With a weapon out, blocks switching while a hostile mob is visible and in range |
+| **Sneak Override** | On | Sneak while mining to switch anyway |
+| **Hold Delay** | 0.30 s | How long to mine with a weapon out before switching |
+| **Combat Lock** | 3.00 s | How long protection lasts after a hit; holding on a block can end it early |
+| **Mob Radius** | 6 blocks | Range for the Nearby Mob Check |
+
+These are saved separately, to `config/universalutilitybelt-combat.properties`.
 
 ## Item compatibility and datapack tags
 

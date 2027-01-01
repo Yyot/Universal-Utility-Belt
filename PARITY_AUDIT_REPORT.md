@@ -1,5 +1,7 @@
 # Technical Parity Audit — 2026-12-29
 
+> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
+
 ## Scope
 
 Fabric 26.4.1 is the reference implementation. The six supported targets are:
