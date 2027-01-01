@@ -601,8 +601,7 @@ public final class NeoForgeBorrowedToolManager {
         Map<Integer, Selection> selections = ACTIVE.get(player.getUUID());
         if (selections == null) return;
         for (Selection selection : new ArrayList<>(selections.values())) {
-            if (selection.automatic() && NeoForgeNetwork.autoReturnEnabled(player, selection.beltSlot()))
-                deactivate(player, selection);
+            if (selection.automatic()) deactivate(player, selection);
         }
     }
 
