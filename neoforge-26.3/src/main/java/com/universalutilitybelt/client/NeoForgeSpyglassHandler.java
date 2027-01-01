@@ -164,7 +164,7 @@ public final class NeoForgeSpyglassHandler {
         projectileWasConsumed = false;
     }
 
-    private static void reset() {
+    public static void reset() {
         holdTicks = 0;
         clearPending();
         clearProjectileState();
