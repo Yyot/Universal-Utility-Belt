@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "   ",
+    "DBD",
+    " D "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "B": "universalutilitybelt:expert_utility_belt"
+  },
+  "result": {
+    "id": "universalutilitybelt:masterwork_utility_belt",
+    "count": 1
+  }
+}

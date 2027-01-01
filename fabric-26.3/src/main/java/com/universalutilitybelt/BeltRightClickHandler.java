@@ -2,8 +2,7 @@ package com.universalutilitybelt;
 
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.item.UtilityBeltItem;
-import eu.pb4.trinkets.api.TrinketsApi;
-import eu.pb4.trinkets.api.TrinketInventory;
+import com.universalutilitybelt.compat.AccessoryCompat;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,21 +77,26 @@ public final class BeltRightClickHandler {
     }
 
     private static BeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
-        var attachment = TrinketsApi.getAttachment(player);
-        if (attachment != null) {
-            TrinketInventory slot = attachment.getInventory("legs/belt");
-            if (slot != null && slot.getContainerSize() > 0) {
-                ItemStack equipped = slot.getItem(0);
-                if (equipped.getItem() instanceof UtilityBeltItem)
-                    return UtilityBeltItem.getInventory(equipped);
-            }
-        }
+        ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
+        if (!equipped.isEmpty() && equipped.getItem() instanceof UtilityBeltItem)
+            return UtilityBeltItem.getInventory(equipped);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof UtilityBeltItem)
                 return UtilityBeltItem.getInventory(stack);
         }
         return null;
+    }
+
+    /** Keep vanilla-owned interactive blocks and menu-opening blocks out of belt tool use. */
+    private static boolean isVanillaInteractionTarget(BlockState state, Level level, BlockHitResult hit) {
+        var block = state.getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock
+                || state.getMenuProvider(level, hit.getBlockPos()) != null;
     }
 
     private static boolean isRelevantBlockTool(ItemStack stack, Level level, BlockHitResult hit, net.minecraft.world.entity.player.Player player) {
@@ -150,7 +154,15 @@ public final class BeltRightClickHandler {
 
     public static void register() {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player)) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || player.isUsingItem()) return InteractionResult.PASS;
+            BlockState state = level.getBlockState(hit.getBlockPos());
+            boolean opensMenu = state.getMenuProvider(level, hit.getBlockPos()) != null;
+            if (isVanillaInteractionTarget(state, level, hit)) {
+                if (opensMenu && player instanceof ServerPlayer serverPlayer)
+                    UniversalUtilityBelt.returnAutoReturnTools(serverPlayer);
+                return InteractionResult.PASS;
+            }
+            if (!toolUseEnabled(player)) return InteractionResult.PASS;
             ItemStack heldStack = player.getItemInHand(hand);
             // Let vanilla own right-click actions from the held item: eating,
             // drinking, shield blocking, bow/crossbow use, and thrown items.
@@ -191,6 +203,12 @@ public final class BeltRightClickHandler {
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !toolUseEnabled(player) || !isShearableTarget(entity))
                 return InteractionResult.PASS;
             ItemStack heldStack = player.getItemInHand(hand);
+            // Wheat and bowls have meaningful animal interactions even when the
+            // animal cannot currently accept them. Never fall through to belt
+            // shears after vanilla declines one of these interactions.
+            ItemStack offhand = player.getOffhandItem();
+            if (heldStack.is(Items.WHEAT) || heldStack.is(Items.BOWL)
+                    || offhand.is(Items.WHEAT) || offhand.is(Items.BOWL)) return InteractionResult.PASS;
             // Preserve vanilla item use on entity targets too: food, buckets,
             // projectiles, shields, and other native actions always win.
             if (player.isUsingItem() || hasNativeRightClickAction(heldStack)) return InteractionResult.PASS;

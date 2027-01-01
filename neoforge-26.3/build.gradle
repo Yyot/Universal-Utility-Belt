@@ -44,6 +44,8 @@ neoForge {
 }
 
 dependencies {
+    // NeoForge loads mixins declared in neoforge.mods.toml; compile against the API.
+    compileOnly 'org.spongepowered:mixin:0.8.7'
     implementation "eu.pb4:trinkets:4.2.1+26.3"
 }
 

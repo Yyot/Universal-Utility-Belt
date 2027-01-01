@@ -189,7 +189,9 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
             NeoForgeClientConfig.setPermanentToolSlotEnabled(enabling);
             sendPermanentToolSettings();
             b.setMessage(permanentToolLabel());
-        }).bounds(center - 145, 98, 170, 20).build());
+        }).bounds(center - 145, 98, 170, 20).tooltip(
+                net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Permanent Tool affects automatic mining-tool selection only. Manual borrowing uses your selected hotbar slot. Per-pouch Auto Return returns it when you switch away only while master Power is ON; with Auto Return OFF or master Power OFF, it stays until you return it."))).build());
 
         addRenderableWidget(Button.builder(permanentSlotLabel(), b -> {
             int nextSlot = (NeoForgeClientConfig.permanentToolSlot() + 1) % 9;
@@ -205,7 +207,12 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(cropProtectionLabel(), b -> {
             NeoForgeClientConfig.setProtectGrowingCrops(!NeoForgeClientConfig.protectGrowingCrops());
             b.setMessage(cropProtectionLabel());
-        }).bounds(center - 90, 122, 180, 18).build());
+        }).bounds(center - 145, 122, 170, 18).build());
+
+        addRenderableWidget(Button.builder(Component.literal("\u2620 Combat Settings"),
+                b -> Minecraft.getInstance().gui.setScreen(
+                        new com.universalutilitybelt.client.CombatSettingsScreen(this)))
+                .bounds(center + 28, 122, 117, 18).build());
 
         int gridWidth = Math.min(450, width - 32);
         int gridGap = 4;
@@ -247,6 +254,8 @@ public final class NeoForgeBeltSettingsScreen extends Screen {
                 "Power, tool settings, and Auto Return controls. Enabled options are yellow.")
                 .withStyle(style -> style.withColor(MUTED_TEXT));
         g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
+        Component credit = Component.literal("Made by Yyot ©");
+        g.text(font, credit, width - font.width(credit) - 6, height - 12, 0xFF505050, false);
     }
 
     @Override

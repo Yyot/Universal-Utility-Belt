@@ -43,7 +43,7 @@ public final class BeltUpdater {
     private static volatile String status = "Not checked";
     private static volatile String installedVersion = "unknown";
     private static volatile String availableVersion = "unknown";
-    private static volatile String detail = "Check GitHub for a compatible review build.";
+    private static volatile String detail = "Check GitHub for the newest compatible successful Actions build.";
     private static volatile boolean checking;
     private static volatile boolean downloading;
     private static volatile boolean updateReady;
@@ -79,6 +79,15 @@ public final class BeltUpdater {
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
+    /** Skips fork pull requests: only builds made from this repository's own branches. */
+    private static boolean fromOwnRepository(JsonObject run) {
+        var head = run.get("head_repository");
+        if (head == null || !head.isJsonObject()) return false;
+        var name = head.getAsJsonObject().get("full_name");
+        return name != null && !name.isJsonNull()
+                && "Yyot/Universal-Utility-Belt".equalsIgnoreCase(name.getAsString());
+    }
+
     private static byte[] getBytes(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .header("Accept", "application/vnd.github+json")
@@ -93,45 +102,47 @@ public final class BeltUpdater {
     /** Selects the newest successful Actions run across every branch, then requires its exact artifact. */
     private static void loadLatestSuccessfulArtifact(String artifactName, String jarPrefix) throws Exception {
         JsonObject selectedRun = null;
-        for (int page = 1; page <= 20 && selectedRun == null; page++) {
+        JsonObject selectedArtifact = null;
+
+        // Select the newest successful run that actually contains this exact
+        // loader/version artifact. Other targets' successful runs are skipped.
+        for (int page = 1; page <= 20 && selectedArtifact == null; page++) {
             String runsUrl = "https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/workflows/build.yml/runs?status=completed&per_page=100&page=" + page;
             JsonArray runs = getJson(runsUrl).getAsJsonArray("workflow_runs");
             if (runs.size() == 0) break;
+
             java.util.List<JsonObject> ordered = new java.util.ArrayList<>();
             for (JsonElement element : runs) ordered.add(element.getAsJsonObject());
             ordered.sort(java.util.Comparator.comparing(
                     (JsonObject run) -> run.get("created_at").getAsString()).reversed());
+
             for (JsonObject run : ordered) {
-                if ("completed".equals(run.get("status").getAsString())
-                        && "success".equals(run.get("conclusion").getAsString())) {
-                    selectedRun = run;
-                    break;
+                if (!"completed".equals(run.get("status").getAsString())
+                        || !"success".equals(run.get("conclusion").getAsString())) continue;
+                if (!fromOwnRepository(run)) continue;
+
+                long runId = run.get("id").getAsLong();
+                JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"
+                        + runId + "/artifacts?per_page=100").getAsJsonArray("artifacts");
+                for (JsonElement element : artifacts) {
+                    JsonObject artifact = element.getAsJsonObject();
+                    if (artifactName.equals(artifact.get("name").getAsString())
+                            && !artifact.get("expired").getAsBoolean()) {
+                        selectedRun = run;
+                        selectedArtifact = artifact;
+                        break;
+                    }
                 }
+                if (selectedArtifact != null) break;
             }
         }
-        if (selectedRun == null)
-            throw new IOException("No successful completed build was found in the latest 2,000 Actions runs.");
 
-        long runId = selectedRun.get("id").getAsLong();
+        if (selectedRun == null || selectedArtifact == null)
+            throw new IOException("No unexpired " + artifactName
+                    + " artifact was found in the latest 2,000 completed successful Actions runs.");
+
         String branch = selectedRun.has("head_branch") ? selectedRun.get("head_branch").getAsString() : "unknown";
         String runLabel = "#" + selectedRun.get("run_number").getAsString() + " (" + branch + ")";
-        JsonArray artifacts = getJson("https://api.github.com/repos/Yyot/Universal-Utility-Belt/actions/runs/"
-                + runId + "/artifacts?per_page=100").getAsJsonArray("artifacts");
-        JsonObject selectedArtifact = null;
-        for (JsonElement element : artifacts) {
-            JsonObject artifact = element.getAsJsonObject();
-            if (artifactName.equals(artifact.get("name").getAsString())) {
-                selectedArtifact = artifact;
-                break;
-            }
-        }
-        if (selectedArtifact == null)
-            throw new IOException("Newest successful build " + runLabel
-                    + " does not contain required artifact " + artifactName + ". No older build was substituted.");
-        if (selectedArtifact.get("expired").getAsBoolean())
-            throw new IOException("Required artifact " + artifactName + " from newest successful build "
-                    + runLabel + " has expired. No older build was substituted.");
-
         byte[] archiveBytes = getBytes(selectedArtifact.get("archive_download_url").getAsString());
         byte[] jarBytes = null;
         String jarName = null;
@@ -173,7 +184,7 @@ public final class BeltUpdater {
         availableVersion = runLabel;
     }
 
-    public static void checkForUpdates() {
+public static void checkForUpdates() {
         if (checking || downloading) return;
         checking = true;
         updateReady = false;
@@ -182,12 +193,20 @@ public final class BeltUpdater {
         WORKER.execute(() -> {
             try {
                 String mcVersion = SharedConstants.getCurrentVersion().name();
+                Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
+                cleanupStaleUpdateJar(modsDir);
                 String modVersion = FabricLoader.getInstance().getModContainer("universalutilitybelt")
                         .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
                 installedVersion = modVersion;
                 String artifactName = "UniversalUtilityBelt-Fabric-" + mcVersion;
                 loadLatestSuccessfulArtifact(artifactName, "UniversalUtilityBelt-Fabric-" + mcVersion);
-                Path currentJar = locateInstalledJar(FabricLoader.getInstance().getGameDir().resolve("mods"));
+                Path currentJar = locateInstalledJar(modsDir);
+                if (currentJar == null) {
+                    updateReady = false;
+                    status = "Installed JAR not found";
+                    detail = "Could not safely identify this Fabric mod JAR in the active instance mods folder.";
+                    return;
+                }
                 String expectedDigest = assetDigest;
                 if (currentJar != null && sha256(Files.readAllBytes(currentJar)).equals(expectedDigest)) {
                     updateReady = false;
@@ -217,7 +236,7 @@ public final class BeltUpdater {
         WORKER.execute(() -> {
             try {
                 Path modsDir = FabricLoader.getInstance().getGameDir().resolve("mods");
-                Files.createDirectories(modsDir);
+                cleanupStaleUpdateJar(modsDir);
                 Path current = locateInstalledJar(modsDir);
                 if (current == null) throw new IOException("Could not safely identify this mod's installed JAR in the active instance mods folder.");
                 byte[] bytes = selectedJarBytes;
@@ -254,21 +273,37 @@ public final class BeltUpdater {
         Optional<Path> origin = FabricLoader.getInstance().getModContainer("universalutilitybelt")
                 .flatMap(container -> container.getOrigin().getPaths().stream()
                         .filter(Files::isRegularFile)
-                        .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
-                        .findFirst());
+                        .filter(path -> {
+                            String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                            return name.endsWith(".jar") && !name.endsWith(".update.jar")
+                                    && !name.endsWith("-sources.jar") && !name.endsWith("-javadoc.jar");
+                        }).findFirst());
         if (origin.isPresent()) return origin.get().toAbsolutePath();
 
+        if (!Files.isDirectory(modsDir)) return null;
         try (var files = Files.list(modsDir)) {
-            return files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)
-                            .startsWith("universalutilitybelt") &&
-                            path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
-                    .findFirst().orElse(null);
+            var matches = files.filter(Files::isRegularFile)
+                    .filter(path -> {
+                        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return name.startsWith("universalutilitybelt") && name.endsWith(".jar")
+                                && !name.endsWith(".update.jar") && !name.endsWith("-sources.jar")
+                                && !name.endsWith("-javadoc.jar");
+                    }).toList();
+            if (matches.size() > 1) throw new IOException(
+                    "More than one Universal Utility Belt JAR is in the active mods folder.");
+            return matches.isEmpty() ? null : matches.get(0).toAbsolutePath();
         }
     }
 
+    private static void cleanupStaleUpdateJar(Path modsDir) throws IOException {
+        Files.createDirectories(modsDir);
+        String staleUpdateName = String.join(".", "universalutilitybelt", "update", "jar");
+        Files.deleteIfExists(modsDir.resolve(staleUpdateName));
+    }
+
     public static boolean canRestartThroughModrinth() {
-        return stagedJar != null && installedJar != null
+        return !checking && !downloading && updateReady && stagedDigest != null && stagedDigest.equals(assetDigest)
+                && stagedJar != null && installedJar != null
                 && Files.isRegularFile(stagedJar) && Files.isRegularFile(installedJar);
     }
 
@@ -278,14 +313,9 @@ public final class BeltUpdater {
         try {
             ModrinthRestartHelper.installAndRestart(FabricLoader.getInstance().getGameDir(), stagedJar, installedJar, stagedDigest);
         } catch (ModrinthRestartHelper.UnsupportedEnvironmentException unsupported) {
-            // Not a Windows/Modrinth profile: keep the verified file staged and
-            // let the player finish the swap by hand.
-            if (!java.awt.Desktop.isDesktopSupported())
-                throw new IOException(unsupported.getMessage()
-                        + " Replace the old mod JAR with universalutilitybelt.update in the mods folder manually.");
-            java.awt.Desktop.getDesktop().open(stagedJar.getParent().toFile());
             status = "Update staged";
-            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with universalutilitybelt.update, then relaunch.";
+            detail = "Automatic restart is unavailable here. Close Minecraft, replace the old mod JAR with "
+                    + "universalutilitybelt.update in the active instance's mods folder, then relaunch.";
             return;
         }
         status = "Restarting";

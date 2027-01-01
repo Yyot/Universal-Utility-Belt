@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.universalutilitybelt.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ShapedRecipeBeltUpgradeMixin",
+    "ExperienceOrbBeltMendingMixin",
+    "ItemEntityMixin",
+    "AbstractContainerMenuAddSlotInvoker",
+    "BorrowedToolBeltClickGuardMixin",
+    "InventoryMenuBeltSlotsMixin",
+    "AbstractContainerMenuBorrowedCursorReturnMixin",
+    "CraftingResultSlotBeltUpgradeMixin",
+    "ItemCombinerMenuAccessor",
+    "SmithingMenuBeltUpgradeMixin"
+  ],
+  "client": [
+    "GuiGraphicsExtractorScreenTraceMixin",
+    "AbstractContainerScreenAccessor",
+    "InventoryScreenVisualDebugMixin",
+    "SlotPositionAccessor",
+    "AbstractRecipeBookScreenAccessor",
+    "InventoryScreenBeltSlotsMixin",
+    "AbstractContainerScreenBeltSlotsMixin",
+    "MouseHandlerPickBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

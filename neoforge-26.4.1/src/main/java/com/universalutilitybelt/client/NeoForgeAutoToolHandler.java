@@ -28,15 +28,29 @@ public final class NeoForgeAutoToolHandler {
     private static int cropProtectionTicks;
     private static boolean selectionPending;
     private static int retryTicks;
+    private static boolean combatSelectionBlockedLogged;
 
     private NeoForgeAutoToolHandler() {}
 
     public static void tick(Minecraft client) {
         if (client.player == null || client.level == null) return;
-        if (!NeoForgeClientEvents.powerEnabled() || !NeoForgeClientConfig.beltToolUse()) {
+        if (!NeoForgeClientEvents.powerEnabled()) {
             reset();
+            CombatProtectionHandler.reset();
             return;
         }
+
+        // Protect melee and ranged weapons during combat before mining selection
+        // can react to a crosshair briefly passing over a block.
+        if (CombatProtectionHandler.shouldProtectHeldItem(client)) {
+            if (!combatSelectionBlockedLogged) {
+                NeoForgeBeltDebugLog.add(NeoForgeBeltDebugLog.Level.INFO, "Combat",
+                        "AUTO_SELECTION_BLOCKED_COMBAT; held=" + client.player.getMainHandItem().getHoverName().getString());
+                combatSelectionBlockedLogged = true;
+            }
+            return;
+        }
+        combatSelectionBlockedLogged = false;
         if (client.player.isUsingItem()) return;
 
         // Start the crop grace period only after the crop we were attacking is gone.
@@ -166,6 +180,8 @@ public final class NeoForgeAutoToolHandler {
 
     /** Prevents an automatic selection from reclaiming a tool after manual hotbar navigation. */
     public static void onHotbarFocusChanged(Minecraft client) {
+        CombatProtectionHandler.manualOverride();
+        combatSelectionBlockedLogged = false;
         selectionPending = false;
         retryTicks = 0;
         cooldown = 0;
@@ -179,12 +195,14 @@ public final class NeoForgeAutoToolHandler {
 
     public static boolean isSelectionPending() { return selectionPending; }
 
-    private static void reset() {
+    public static void reset() {
         lastTarget = null;
         lastAttackedCropPos = null;
         cropProtectionTicks = 0;
         selectionPending = false;
         retryTicks = 0;
+        cooldown = 0;
+        combatSelectionBlockedLogged = false;
     }
 
     private static boolean isBorrowedBeltStack(ItemStack stack) {

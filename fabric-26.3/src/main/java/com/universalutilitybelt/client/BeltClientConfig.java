@@ -17,6 +17,7 @@ public final class BeltClientConfig {
     private static boolean dirtRightClickShovel = false;
     private static boolean protectGrowingCrops = false;
     private static boolean permanentToolSlotEnabled = false;
+    private static boolean visualScreenTracking = false;
     private static int permanentToolSlot = 8;
     private static int spyglassDelayTicks = 8;
     private BeltClientConfig() {}
@@ -38,6 +39,7 @@ public final class BeltClientConfig {
     public static boolean protectGrowingCrops() { return protectGrowingCrops; }
     public static int spyglassDelayTicks() { return spyglassDelayTicks; }
     public static boolean permanentToolSlotEnabled() { return permanentToolSlotEnabled; }
+    public static boolean visualScreenTracking() { return visualScreenTracking; }
     public static int permanentToolSlot() { return permanentToolSlot; }
 
     public static void setBeltEnabled(boolean enabled) { beltEnabled = enabled; save(); }
@@ -46,6 +48,7 @@ public final class BeltClientConfig {
     public static void setDirtRightClickShovel(boolean enabled) { dirtRightClickShovel = enabled; save(); }
     public static void setProtectGrowingCrops(boolean enabled) { protectGrowingCrops = enabled; save(); }
     public static void setPermanentToolSlotEnabled(boolean enabled) { permanentToolSlotEnabled = enabled; save(); }
+    public static void setVisualScreenTracking(boolean enabled) { visualScreenTracking = enabled; save(); }
     public static void setPermanentToolSlot(int slot) { permanentToolSlot = Math.max(0, Math.min(8, slot)); save(); }
     public static void setSpyglassDelayTicks(int ticks) { spyglassDelayTicks = Math.max(0, Math.min(40, ticks)); save(); }
 
@@ -58,6 +61,7 @@ public final class BeltClientConfig {
         dirtRightClickShovel = false;
         protectGrowingCrops = false;
         permanentToolSlotEnabled = false;
+        visualScreenTracking = false;
         permanentToolSlot = 8;
         spyglassDelayTicks = 8;
         if (Files.exists(FILE)) try (InputStream in = Files.newInputStream(FILE)) {
@@ -70,6 +74,7 @@ public final class BeltClientConfig {
             dirtRightClickShovel = Boolean.parseBoolean(p.getProperty("dirtRightClickShovel", "false"));
             protectGrowingCrops = Boolean.parseBoolean(p.getProperty("protectGrowingCrops", "false"));
             permanentToolSlotEnabled = Boolean.parseBoolean(p.getProperty("permanentToolSlotEnabled", "false"));
+            visualScreenTracking = Boolean.parseBoolean(p.getProperty("visualScreenTracking", "false"));
             try { permanentToolSlot = Math.max(0, Math.min(8, Integer.parseInt(p.getProperty("permanentToolSlot", "8")))); }
             catch (NumberFormatException ignored) { permanentToolSlot = 8; }
             try { spyglassDelayTicks = Math.max(0, Math.min(40, Integer.parseInt(p.getProperty("spyglassDelayTicks", "8")))); }
@@ -87,6 +92,7 @@ public final class BeltClientConfig {
         p.setProperty("dirtRightClickShovel", Boolean.toString(dirtRightClickShovel));
         p.setProperty("protectGrowingCrops", Boolean.toString(protectGrowingCrops));
         p.setProperty("permanentToolSlotEnabled", Boolean.toString(permanentToolSlotEnabled));
+        p.setProperty("visualScreenTracking", Boolean.toString(visualScreenTracking));
         p.setProperty("permanentToolSlot", Integer.toString(permanentToolSlot));
         p.setProperty("spyglassDelayTicks", Integer.toString(spyglassDelayTicks));
         try {

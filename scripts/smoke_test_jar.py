@@ -77,10 +77,55 @@ def main() -> None:
             elif path.endswith(".png"):
                 require(archive.read(path).startswith(b"\x89PNG\r\n\x1a\n"), f"{path} is a PNG")
 
+        # Validate every item definition and generated item-model texture
+        # reference. This catches stale texture renames that a basic JAR
+        # presence/CRC check would otherwise miss.
+        item_model_prefix = "assets/universalutilitybelt/models/item/"
+        for model_path in sorted(
+            path for path in entries
+            if path.startswith(item_model_prefix) and path.endswith(".json")
+        ):
+            model = read_json(archive, entries, model_path)
+            textures = model.get("textures", {})
+            if not isinstance(textures, dict):
+                fail(f"{model_path} has an invalid textures object")
+            for texture_name, texture_ref in textures.items():
+                if not isinstance(texture_ref, str) or texture_ref.startswith("#"):
+                    continue
+                namespace, separator, texture_path = texture_ref.partition(":")
+                if separator and namespace != "universalutilitybelt":
+                    continue
+                if not separator:
+                    texture_path = texture_ref
+                texture_asset = f"assets/universalutilitybelt/textures/{texture_path}.png"
+                require(texture_asset in entries,
+                        f"{model_path} texture {texture_name} -> {texture_ref} is packaged")
+
+        item_definition_prefix = "assets/universalutilitybelt/items/"
+        for item_path in sorted(
+            path for path in entries
+            if path.startswith(item_definition_prefix) and path.endswith(".json")
+        ):
+            item_definition = read_json(archive, entries, item_path)
+            model_definition = item_definition.get("model", {})
+            model_ref = model_definition.get("model") if isinstance(model_definition, dict) else None
+            if not isinstance(model_ref, str):
+                continue
+            namespace, separator, model_path = model_ref.partition(":")
+            if separator and namespace != "universalutilitybelt":
+                continue
+            if not separator:
+                model_path = model_ref
+            model_asset = f"assets/universalutilitybelt/models/{model_path}.json"
+            require(model_asset in entries,
+                    f"{item_path} model reference {model_ref} is packaged")
+
         if loader == "fabric":
             metadata = read_json(archive, entries, "fabric.mod.json")
             require(metadata.get("schemaVersion") == 1, "Fabric metadata uses schema version 1")
             require(metadata.get("id") == "universalutilitybelt", "Fabric mod id is correct")
+            require(metadata.get("icon") == "assets/universalutilitybelt/icon.png",
+                    "Fabric mod-list icon points to the packaged artwork")
             require("\x24{" not in str(metadata.get("version", "")), "Fabric version placeholders are expanded")
 
             entrypoints = metadata.get("entrypoints", {})
@@ -100,6 +145,20 @@ def main() -> None:
             for mixin_name in mixins.get("mixins", []) + mixins.get("client", []):
                 class_path = f"{mixin_package.replace('.', '/')}/{mixin_name}.class"
                 require(class_path in entries, f"Fabric mixin class {mixin_name} is packaged")
+
+            if "InventoryMenuBeltSlotsMixin" in mixins.get("mixins", []):
+                require(
+                    "com/universalutilitybelt/inventory/EquippedBeltSlot.class" in entries,
+                    "Fabric equipped-belt rail slot implementation is packaged",
+                )
+            require(
+                "com/universalutilitybelt/client/screen/BeltDebugScreen.class" in entries,
+                "Fabric developer diagnostics screen is packaged",
+            )
+            require(
+                "com/universalutilitybelt/client/BeltDebugLog.class" in entries,
+                "Fabric developer diagnostics log is packaged",
+            )
 
             # The modern Fabric cursor-to-belt click path uses a server-side
             # guard to cancel vanilla's competing menu transaction. Older
@@ -166,6 +225,13 @@ def main() -> None:
                     "Fabric updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "Fabric updater contains no machine-specific Modrinth path or profile ID")
+            restart_helper_path = "com/universalutilitybelt/client/ModrinthRestartHelper.class"
+            require(restart_helper_path in entries, "Fabric active-instance Modrinth restart helper is packaged")
+            restart_helper_bytes = archive.read(restart_helper_path)
+            require(b"profiles" in restart_helper_bytes and b"--launch" in restart_helper_bytes,
+                    "Fabric restart helper resolves and relaunches the active Modrinth profile")
+            require(b"TheCraft" not in restart_helper_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in restart_helper_bytes,
+                    "Fabric restart helper contains no machine-specific path or profile ID")
 
         else:
             metadata_path = "META-INF/neoforge.mods.toml"
@@ -178,6 +244,10 @@ def main() -> None:
             require(
                 any(mod.get("modId") == "universalutilitybelt" for mod in mods),
                 "NeoForge metadata declares universalutilitybelt",
+            )
+            require(
+                any(mod.get("iconFile") == "assets/universalutilitybelt/icon.png" for mod in mods),
+                "NeoForge mod-list icon points to the packaged artwork",
             )
             neo_classes = [
                 "com/universalutilitybelt/UniversalUtilityBeltNeoForge.class",
@@ -201,6 +271,25 @@ def main() -> None:
             ]
             for path in neo_features:
                 require(path in entries, f"packages feature parity class {path}")
+
+            neo_mixins_path = "universalutilitybelt.mixins.json"
+            neo_mixins = read_json(archive, entries, neo_mixins_path)
+            require(
+                any(mixin.get("config") == neo_mixins_path for mixin in metadata.get("mixins", [])),
+                "NeoForge metadata registers the inventory/creative mixin configuration",
+            )
+            for mixin_name in neo_mixins.get("mixins", []) + neo_mixins.get("client", []):
+                class_path = f"com/universalutilitybelt/mixin/{mixin_name}.class"
+                require(class_path in entries, f"NeoForge mixin class {mixin_name} is packaged")
+            for path in [
+                "com/universalutilitybelt/menu/NeoForgeEquippedBeltSlot.class",
+                "com/universalutilitybelt/menu/NeoForgeBeltPouchMenuSlot.class",
+                "com/universalutilitybelt/menu/NeoForgeBeltInventoryResolver.class",
+                "com/universalutilitybelt/NeoForgeDepositResultPayload.class",
+                "com/universalutilitybelt/NeoForgeBeltDebugLog.class",
+                "com/universalutilitybelt/client/NeoForgeBeltDebugScreen.class",
+            ]:
+                require(path in entries, f"NeoForge inventory/diagnostics parity class {path} is packaged")
             updater_bytes = archive.read("com/universalutilitybelt/client/NeoForgeBeltUpdater.class")
             require(b"actions/workflows/build.yml/runs" in updater_bytes,
                     "NeoForge updater searches GitHub Actions workflow runs across branches")
@@ -218,6 +307,13 @@ def main() -> None:
                     "NeoForge updater configures connection and per-request timeouts")
             require(b"TheCraft" not in updater_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in updater_bytes,
                     "NeoForge updater contains no machine-specific Modrinth path or profile ID")
+            restart_helper_path = "com/universalutilitybelt/client/ModrinthRestartHelper.class"
+            require(restart_helper_path in entries, "NeoForge active-instance Modrinth restart helper is packaged")
+            restart_helper_bytes = archive.read(restart_helper_path)
+            require(b"profiles" in restart_helper_bytes and b"--launch" in restart_helper_bytes,
+                    "NeoForge restart helper resolves and relaunches the active Modrinth profile")
+            require(b"TheCraft" not in restart_helper_bytes and b"184cab6d-e997-4c7b-9f37-9bbbe1c80d7d" not in restart_helper_bytes,
+                    "NeoForge restart helper contains no machine-specific path or profile ID")
 
 
     print(f"SMOKE TEST PASSED: {jar_path.name}")

@@ -76,10 +76,20 @@ public final class NeoForgeNetwork {
 
     private static void depositCursorItem(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
+        NeoForgeBorrowedToolManager.clearOrphanedBorrowedTracking(player, carried);
         if (carried.isEmpty() || carried.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
+        if (NeoForgeBorrowedToolManager.isBorrowedToolStack(carried)) {
+            if (!NeoForgeBorrowedToolManager.returnBorrowedCursor(player, carried)) {
+                player.sendSystemMessage(Component.literal(
+                        "This borrowed tool has no active return record."), true);
+            }
+            return;
+        }
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
-        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack);
+        NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+        // Validate the allow/deny rules before merging into an existing stack.
+        if (!belt.canAccept(carried)) return;
         for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
             ItemStack existing = belt.getItem(slot);
             if (!existing.isEmpty()) {
@@ -87,7 +97,8 @@ public final class NeoForgeNetwork {
                 int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), existing.getMaxStackSize()) - existing.getCount());
                 if (moved <= 0) continue;
                 existing.grow(moved);
-                belt.setChanged();
+                carried.shrink(moved);
+                belt.setItem(slot, existing);
             } else if (belt.canPlaceItem(slot, carried)) {
                 int moved = Math.min(carried.getCount(), Math.min(belt.getMaxStackSize(), carried.getMaxStackSize()));
                 ItemStack inserted = carried.copy();
@@ -104,6 +115,7 @@ public final class NeoForgeNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(NeoForgeSelectHotbarSlotPayload.TYPE, NeoForgeSelectHotbarSlotPayload.CODEC);
+        registrar.playToClient(NeoForgeDepositResultPayload.TYPE, NeoForgeDepositResultPayload.CODEC);
         registrar.playToServer(NeoForgeDepositCursorItemPayload.TYPE, NeoForgeDepositCursorItemPayload.CODEC,
                 (payload, context) -> { if (context.player() instanceof ServerPlayer player) depositCursorItem(player); });
         registrar.playToClient(NeoForgeRecoverCachedForPickResultPayload.TYPE, NeoForgeRecoverCachedForPickResultPayload.CODEC);
@@ -115,10 +127,25 @@ public final class NeoForgeNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) NeoForgeBorrowedToolManager.depositHeld(player);
                 });
-        registrar.playToServer(NeoForgeDepositToBeltSlotPayload.TYPE, NeoForgeDepositToBeltSlotPayload.CODEC,
+        registrar.playToServer(NeoForgeSwapBeltSlotPayload.TYPE, NeoForgeSwapBeltSlotPayload.CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player)
-                        NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
+                        NeoForgeBorrowedToolManager.swapBeltSlot(player, payload.slot());
+                });
+        registrar.playToServer(NeoForgeDepositOntoBeltPayload.TYPE, NeoForgeDepositOntoBeltPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player
+                            && player.containerMenu.containerId == payload.containerId()) {
+                        NeoForgeBorrowedToolManager.depositCursorOntoBeltSlot(
+                                player, payload.menuSlot(), payload.all());
+                    }
+                });
+        registrar.playToServer(NeoForgeDepositToBeltSlotPayload.TYPE, NeoForgeDepositToBeltSlotPayload.CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        boolean success = NeoForgeBorrowedToolManager.depositToBeltSlot(player, payload.slot());
+                        PacketDistributor.sendToPlayer(player, new NeoForgeDepositResultPayload(player.containerMenu.containerId, payload.slot(), success));
+                    }
                 });
         registrar.playToServer(NeoForgeSelectBeltSlotPayload.TYPE, NeoForgeSelectBeltSlotPayload.CODEC,
                 (payload, context) -> {

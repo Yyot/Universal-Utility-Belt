@@ -1,5 +1,7 @@
 package com.universalutilitybelt.client.screen;
 
+import com.universalutilitybelt.client.CombatProtectionHandler;
+
 import com.universalutilitybelt.inventory.BeltInventory;
 import com.universalutilitybelt.client.UniversalUtilityBeltClient;
 import com.universalutilitybelt.client.BeltDebugLog;
@@ -38,10 +40,6 @@ public class RadialMenuScreen extends Screen {
     private static ItemStack activeStack = ItemStack.EMPTY;
     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
 
-    private static boolean isTrackedBorrowed(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
-    }
     public RadialMenuScreen(BeltInventory inventory) {
         super(Component.translatable("screen.universalutilitybelt.radial"));
         this.inventory = inventory;
@@ -385,7 +383,7 @@ public class RadialMenuScreen extends Screen {
 
         Component hint = carried.isEmpty()
                 ? Component.literal("Left-click: take tool · Right-click: borrow tool")
-                : Component.literal("Left-click: store held item · Right-click: borrow tool");
+                : Component.literal("Left-click: empty hand to take tool · Right-click: borrow tool");
         // The held item sits beside the hint, where the center pouch cannot cover it.
         int iconSpace = carried.isEmpty() ? 0 : 20;
         int width = this.font.width(hint) + iconSpace;
@@ -425,6 +423,7 @@ public class RadialMenuScreen extends Screen {
             int x = drawX[i], y = drawY[i];
             if (clickable[i] && mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
                 Minecraft client = Minecraft.getInstance();
+                CombatProtectionHandler.manualOverride();
                 ItemStack carried = depositCandidateForSlot(client, i);
                 if (event.button() == 1 && !carried.isEmpty()
                         && inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) {

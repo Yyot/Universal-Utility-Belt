@@ -33,16 +33,21 @@ public final class NeoForgeBeltRightClickHandler {
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !NeoForgeNetwork.isPowerEnabled(player)
-                || !NeoForgeNetwork.isBeltToolUseEnabled(player)
                 || event.getHand() != InteractionHand.MAIN_HAND
                 || player.isSpectator() || player.isUsingItem()) return;
 
-        ItemStack held = player.getItemInHand(event.getHand());
-        if (hasNativeRightClickAction(held)) return;
         BlockHitResult hit = event.getHitVec();
         Level level = event.getLevel();
         BlockState state = level.getBlockState(hit.getBlockPos());
+        boolean opensMenu = state.getMenuProvider(level, hit.getBlockPos()) != null;
+        if (isVanillaInteractionTarget(state, level, hit)) {
+            if (opensMenu) NeoForgeBorrowedToolManager.returnBorrowedOnHotbarFocusChange(player);
+            return;
+        }
+        if (!NeoForgeNetwork.isPowerEnabled(player) || !NeoForgeNetwork.isBeltToolUseEnabled(player)) return;
+
+        ItemStack held = player.getItemInHand(event.getHand());
+        if (hasNativeRightClickAction(held)) return;
         if (isRelevantBlockTool(held, state, level, hit, player)) return;
         if (shouldPreserveHeldBlockItem(player, level, hit, held)) return;
 
@@ -73,13 +78,23 @@ public final class NeoForgeBeltRightClickHandler {
                 || !isShearableTarget(target)) return;
 
         ItemStack held = player.getItemInHand(event.getHand());
-        if (hasNativeRightClickAction(held) || held.is(Items.SHEARS) || player.getOffhandItem().is(Items.SHEARS)) return;
+        ItemStack offhand = player.getOffhandItem();
+        if (held.is(Items.WHEAT) || held.is(Items.BOWL)
+                || offhand.is(Items.WHEAT) || offhand.is(Items.BOWL)) return;
+        if (hasNativeRightClickAction(held) || held.is(Items.SHEARS) || offhand.is(Items.SHEARS)) return;
 
         // Preserve native entity interactions (name tags, dyes, food, leads, etc.)
-        // before attempting the belt shears.
+        // before attempting the belt shears. Because this is a NeoForge event
+        // adapter (rather than a Fabric interaction callback), cancel the
+        // original interaction when we invoke the held item's action ourselves;
+        // otherwise vanilla can invoke the same action a second time.
         if (!held.isEmpty()) {
             InteractionResult heldResult = held.interactLivingEntity(player, target, event.getHand());
-            if (heldResult.consumesAction()) return;
+            if (heldResult.consumesAction()) {
+                event.setCancellationResult(heldResult);
+                event.setCanceled(true);
+                return;
+            }
         }
 
         NeoForgeBeltInventory belt = findBelt(player);
@@ -99,13 +114,24 @@ public final class NeoForgeBeltRightClickHandler {
     private static NeoForgeBeltInventory findBelt(net.minecraft.world.entity.player.Player player) {
         ItemStack equipped = AccessoryCompat.getEquippedBelt(player);
         if (!equipped.isEmpty() && equipped.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-            return new NeoForgeBeltInventory(equipped);
+            return new NeoForgeBeltInventory(equipped, player);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
-                return new NeoForgeBeltInventory(stack);
+                return new NeoForgeBeltInventory(stack, player);
         }
         return null;
+    }
+
+    /** Keep vanilla-owned interactive blocks and menu-opening blocks out of belt tool use. */
+    private static boolean isVanillaInteractionTarget(BlockState state, Level level, BlockHitResult hit) {
+        var block = state.getBlock();
+        return block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || block instanceof net.minecraft.world.level.block.FenceGateBlock
+                || block instanceof net.minecraft.world.level.block.ButtonBlock
+                || block instanceof net.minecraft.world.level.block.LeverBlock
+                || state.getMenuProvider(level, hit.getBlockPos()) != null;
     }
 
     private static boolean isRelevantBlockTool(ItemStack stack, BlockState state, Level level,

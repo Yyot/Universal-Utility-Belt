@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "   ",
+    "GBG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "universalutilitybelt:advanced_utility_belt"
+  },
+  "result": {
+    "id": "universalutilitybelt:expert_utility_belt",
+    "count": 1
+  }
+}

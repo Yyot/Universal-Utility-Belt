@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -12,15 +13,31 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class NeoForgeBeltInventory extends SimpleContainer {
     public static final int SIZE = 9;
+    public static final String LAST_INSERTED_SLOT_KEY = "universalutilitybelt_last_inserted_slot";
+    private final int slotCount;
     public static final TagKey<Item> ALLOWED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "allowed"));
     public static final TagKey<Item> DENIED = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("universalutilitybelt", "denied"));
     private final ItemStack owner;
+    private final Runnable updateCallback;
 
     public NeoForgeBeltInventory(ItemStack owner) {
+        this(owner, () -> {});
+    }
+
+    public NeoForgeBeltInventory(ItemStack owner, Player player) {
+        this(owner, () -> AccessoryCompat.syncEquippedBelt(player, owner,
+                stack -> stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem));
+    }
+
+    private NeoForgeBeltInventory(ItemStack owner, Runnable updateCallback) {
         super(SIZE);
         this.owner = owner;
+        this.updateCallback = updateCallback;
+        this.slotCount = NeoForgeContent.NeoForgeUtilityBeltItem.getSlotCount(owner);
         owner.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(getItems());
     }
+
+    @Override public int getContainerSize() { return slotCount; }
 
     public ItemStack getOwnerStack() {
         return owner;
@@ -45,14 +62,28 @@ public final class NeoForgeBeltInventory extends SimpleContainer {
         }
     }
 
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return;
+        super.setItem(slot, stack);
+        if (!owner.isEmpty() && !stack.isEmpty()
+                && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
+            final int insertedSlot = slot;
+            net.minecraft.world.item.component.CustomData.update(
+                    net.minecraft.core.component.DataComponents.CUSTOM_DATA, owner,
+                    tag -> tag.putInt(LAST_INSERTED_SLOT_KEY, insertedSlot));
+        }
+    }
+
     @Override public void setChanged() {
         super.setChanged();
         if (!owner.isEmpty() && owner.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) {
             owner.set(net.minecraft.core.component.DataComponents.CONTAINER, ItemContainerContents.fromItems(getItems()));
+            updateCallback.run();
         }
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= slotCount) return false;
         if (stack.isEmpty()) return true;
         if (stack.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem || stack.is(DENIED)) return false;
         if (stack.is(ALLOWED)) return true;

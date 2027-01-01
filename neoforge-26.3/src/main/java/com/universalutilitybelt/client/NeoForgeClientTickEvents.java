@@ -13,9 +13,16 @@ public final class NeoForgeClientTickEvents {
     private NeoForgeClientTickEvents() {}
 
     public static void clientTick(ClientTickEvent.Post event) {
-        if (Minecraft.getInstance().player == null) {
+        Minecraft client = Minecraft.getInstance();
+        NeoForgeInventoryDebugTracker.tick(client);
+        if (client.player == null) {
             lastSelectedSlot = -1;
             settingsSynced = false;
+            NeoForgeBeltToolUseHandler.reset();
+            NeoForgeSpyglassHandler.reset();
+            NeoForgeAutoToolHandler.reset();
+            NeoForgeRadialScreen.resetSessionState();
+            CombatProtectionHandler.reset();
             return;
         }
 
@@ -25,6 +32,14 @@ public final class NeoForgeClientTickEvents {
             NeoForgeClientNetwork.setPermanentToolSlot(NeoForgeClientConfig.permanentToolSlotEnabled(), NeoForgeClientConfig.permanentToolSlot());
             for (int i = 0; i < 9; i++) NeoForgeClientNetwork.setAutoReturn(i, NeoForgeClientConfig.autoReturn(i));
             settingsSynced = true;
+        }
+        if (NeoForgeClientEvents.toggleScreenTraceKeyDown()) {
+            boolean enabled = !NeoForgeClientConfig.visualScreenTracking();
+            NeoForgeClientConfig.setVisualScreenTracking(enabled);
+            NeoForgeScreenVisualDebugTracker.reset();
+            com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "ScreenTrace",
+                    enabled ? "Inventory screen visual tracing enabled (F7 toggles)." : "Inventory screen visual tracing disabled.");
         }
         int selected = Minecraft.getInstance().player.getInventory().getSelectedSlot();
         if (lastSelectedSlot != -1 && selected != lastSelectedSlot) {
@@ -37,7 +52,14 @@ public final class NeoForgeClientTickEvents {
         }
         lastSelectedSlot = selected;
 
-        if (NeoForgeClientEvents.openUpdaterKeyDown()) { NeoForgeClientEvents.openUpdater(); return; }
+        if (NeoForgeClientEvents.openDebugKeyDown()) {
+            if (client.gui.screen() instanceof NeoForgeBeltDebugScreen debug) {
+                client.gui.setScreen(debug.parent());
+            } else {
+                client.gui.setScreen(new NeoForgeBeltDebugScreen(client.gui.screen()));
+            }
+            return;
+        }
         if (NeoForgeClientEvents.togglePowerKeyDown()) NeoForgeClientEvents.togglePower();
         if (NeoForgeClientEvents.openSettingsKeyDown()) {
             NeoForgeClientEvents.openSettings();
