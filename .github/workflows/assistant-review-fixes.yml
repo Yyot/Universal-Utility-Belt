@@ -1,4 +1,4 @@
-name: Apply and verify assistant review fixes
+name: Apply and verify UUB fixes 1-3
 
 on:
   push:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   apply-and-build:
+    if: "!contains(github.event.head_commit.message, 'Apply filtered fixes 1-3')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -21,9 +22,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '9.9.4'
-      - name: Apply fixes 1 and 2, omit fix 4, and replace fix 3 placement detection
+      - name: Retrieve and selectively apply Claude fixes 1 and 2 plus client hook for fix 3
         shell: bash
         run: |
           set -euo pipefail
@@ -31,70 +30,84 @@ jobs:
           git show origin/patches:review-four-fixes.patch > /tmp/review-four-fixes.patch
           python3 - <<'PY'
           from pathlib import Path
-          import re, subprocess
+          import re
           patch = Path('/tmp/review-four-fixes.patch').read_text()
           chunks = re.split(r'(?=^diff --git )', patch, flags=re.M)
-          kept = []
+          output = []
           for chunk in chunks:
               if not chunk.startswith('diff --git '):
                   continue
               path = re.match(r'diff --git a/(.*?) b/', chunk).group(1)
+              # Fix #4 changes the automatic tool-selection/retry implementation.
+              # Exclude NeoForge handler files entirely and only discard fix-4 hunks
+              # from Fabric client files, preserving the placement-latch hunk.
               if path.endswith('/client/NeoForgeAutoToolHandler.java'):
                   continue
-              kept.append(chunk)
-          filtered = ''.join(kept)
+              head, *hunks = re.split(r'(?=^@@ )', chunk, flags=re.M)
+              kept = []
+              for hunk in hunks:
+                  if 'awaitingLoanReturn' in hunk or 'awaitingReturn' in hunk:
+                      continue
+                  kept.append(hunk)
+              output.append(head + ''.join(kept))
+          filtered = ''.join(output)
           Path('/tmp/filtered.patch').write_text(filtered)
-          subprocess.run(['git','apply','--check','/tmp/filtered.patch'],check=True)
-          subprocess.run(['git','apply','/tmp/filtered.patch'],check=True)
-          # Fix #3: latch only when BlockItem.place actually changes the intended target state.
-          success_files = list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/PlacementSuccessMixin.java'))
-          success_files += list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/NeoForgePlacementSuccessMixin.java'))
-          if len(success_files) != 6:
-              raise SystemExit(f'Expected six placement success mixins, found {len(success_files)}')
-          for path in success_files:
-              s = path.read_text()
-              marker = '@Inject(method = "place", at = @At("RETURN"), remap = false, require = 1)'
-              if marker not in s:
-                  raise SystemExit(f'Expected RETURN injection not found: {path}')
-              capture = '''@Inject(method = "place", at = @At("HEAD"), remap = false, require = 1)
-              private void universalutilitybelt$captureTarget(BlockPlaceContext context,
-                      CallbackInfoReturnable<InteractionResult> cir) {
-                  if (context.getLevel().isClientSide() && context.getPlayer() == Minecraft.getInstance().player) {
-                      PlacementLatch.beforeState = context.getLevel().getBlockState(context.getClickedPos());
-                      PlacementLatch.target = context.getClickedPos();
-                  }
-              }
-
-              '''
-              if 'PlacementLatch.beforeState' not in s:
-                  s = s.replace(marker, capture + marker, 1)
-              old = '&& cir.getReturnValue().consumesAction()'
-              new = '''&& PlacementLatch.target != null
-                      && PlacementLatch.target.equals(context.getClickedPos())
-                      && !context.getLevel().getBlockState(context.getClickedPos()).equals(PlacementLatch.beforeState)'''
-              if old not in s:
-                  raise SystemExit(f'Expected consumesAction proxy not found in {path}')
-              s = s.replace(old, new, 1)
-              close = '''            PlacementLatch.placed = true;
-          }
-      }'''
-              replacement = '''            PlacementLatch.placed = true;
-          }
-          PlacementLatch.beforeState = null;
-          PlacementLatch.target = null;
-      }'''
-              if close not in s:
-                  raise SystemExit(f'Could not insert placement state cleanup in {path}')
-              s = s.replace(close, replacement, 1)
-              path.write_text(s)
-          latch_files = list(Path('.').glob('*/src/main/java/com/universalutilitybelt/**/PlacementLatch.java'))
-          if len(latch_files) != 6:
-              raise SystemExit(f'Expected six placement latch classes, found {len(latch_files)}')
-          for path in latch_files:
-              s = path.read_text()
-              s = s.replace('public static boolean placed;', 'public static boolean placed;\n    public static net.minecraft.world.level.block.state.BlockState beforeState;\n    public static net.minecraft.core.BlockPos target;')
-              path.write_text(s)
+          if not filtered.strip():
+              raise SystemExit('Filtered patch is empty')
           PY
+          git apply --3way --check /tmp/filtered.patch
+          git apply --3way /tmp/filtered.patch
+      - name: Replace fix 3 with actual successful-placeBlock detection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path('.').glob('*/src/main/java/com/universalutilitybelt/mixin/PlacementSuccessMixin.java'))
+          files += list(Path('.').glob('*/src/main/java/com/universalutilitybelt/mixin/NeoForgePlacementSuccessMixin.java'))
+          if len(files) != 6:
+              raise SystemExit(f'Expected six placement success mixins, found {len(files)}')
+          for p in files:
+              cls = 'NeoForgePlacementSuccessMixin' if p.name.startswith('NeoForge') else 'PlacementSuccessMixin'
+              source = f'''package com.universalutilitybelt.mixin;
+
+          import com.universalutilitybelt.client.PlacementLatch;
+          import net.minecraft.client.Minecraft;
+          import net.minecraft.world.item.BlockItem;
+          import net.minecraft.world.item.context.BlockPlaceContext;
+          import net.minecraft.world.level.block.state.BlockState;
+          import org.spongepowered.asm.mixin.Mixin;
+          import org.spongepowered.asm.mixin.injection.At;
+          import org.spongepowered.asm.mixin.injection.Inject;
+          import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+          /** Latches only when BlockItem.placeBlock reports that the world accepted the placement. */
+          @Mixin(BlockItem.class)
+          public abstract class {cls} {{
+              @Inject(method = "placeBlock", at = @At("RETURN"), remap = false, require = 1)
+              private void universalutilitybelt$latchSuccessfulPlacement(BlockPlaceContext context,
+                      BlockState state, CallbackInfoReturnable<Boolean> cir) {{
+                  if (cir.getReturnValue()
+                          && context.getLevel().isClientSide()
+                          && context.getPlayer() == Minecraft.getInstance().player) {{
+                      PlacementLatch.placed = true;
+                  }}
+              }}
+          }}
+          '''
+              p.write_text(source)
+          PY
+      - name: Verify fix 4 is absent and established auto-tool code is unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --name-only | grep -E '/client/NeoForgeAutoToolHandler\\.java$'; then
+            echo "Fix 4 unexpectedly modified NeoForge auto-tool handler"; exit 1
+          fi
+          if git diff -U0 | grep -E '^\\+.*(awaitingLoanReturn|awaitingReturn)'; then
+            echo "Fix 4 retry behavior unexpectedly remains in added lines"; exit 1
+          fi
+          git diff --check
       - name: Build and smoke-test all six targets
         shell: bash
         run: |
@@ -105,12 +118,24 @@ jobs:
             if [[ "$module" == fabric-* ]]; then loader=fabric; else loader=neoforge; fi
             python3 scripts/smoke_test_jar.py "$loader" "$module/build/libs"
           done
-      - name: Commit verified changes
+      - name: Upload six test jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: uub-fixes-1-2-3-six-target-test-jars
+          path: |
+            fabric-26.3/build/libs/*.jar
+            fabric-26.4/build/libs/*.jar
+            fabric-26.4.1/build/libs/*.jar
+            neoforge-26.3/build/libs/*.jar
+            neoforge-26.4/build/libs/*.jar
+            neoforge-26.4.1/build/libs/*.jar
+          if-no-files-found: error
+      - name: Commit verified changes to isolated test branch
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Apply verified fixes 1-3 without changing auto tool switching"
+          git commit -m "Apply filtered fixes 1-3 without changing auto tool switching"
           git push origin HEAD:assistant/review-fixes-1-2-3-no-auto-switch-change
