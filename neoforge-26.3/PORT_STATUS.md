@@ -1,6 +1,6 @@
 # NeoForge 26.3 port status
 
-The 26.4 module is maintained independently from Fabric and from the 26.3 module so each target can use its own Minecraft/NeoForge APIs.
+The NeoForge 26.3 module is maintained independently from Fabric and from the NeoForge 26.4 modules so each target can use its own Minecraft/NeoForge APIs.
 
 ## Implemented in the parity port
 
