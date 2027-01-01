@@ -35,6 +35,7 @@ public final class NeoForgeBeltToolUseHandler {
     private static boolean interactionSent;
     private static net.minecraft.core.BlockPos lastIgnoredRightClickTarget;
     private static boolean lastNativeRightClickLogged;
+    private static long blockPlacementGraceUntilTick = Long.MIN_VALUE;
 
     private NeoForgeBeltToolUseHandler() {}
 
@@ -87,6 +88,14 @@ public final class NeoForgeBeltToolUseHandler {
         if (held && client.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK
                 && shouldPreserveHeldBlockItem(client, hit, hand)) {
+            // Preserve the placement decision briefly after the BlockItem stack
+            // is consumed so the same click cannot become an automatic hoe use.
+            blockPlacementGraceUntilTick = client.level.getGameTime() + 4;
+            reset();
+            return;
+        }
+
+        if (client.level.getGameTime() <= blockPlacementGraceUntilTick) {
             reset();
             return;
         }
