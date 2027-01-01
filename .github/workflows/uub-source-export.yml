@@ -1,0 +1,26 @@
+name: Temporary UUB source export
+on:
+  push:
+    branches: [review]
+    paths:
+      - '.github/workflows/uub-source-export.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: review
+      - name: Package source
+        run: |
+          git archive --format=zip --output=/tmp/uub-review-source.zip HEAD
+      - uses: actions/upload-artifact@v6
+        with:
+          name: uub-review-source
+          path: /tmp/uub-review-source.zip
+          if-no-files-found: error
+          compression-level: 0
