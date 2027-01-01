@@ -16,7 +16,6 @@
   "client": [
     "NeoForgePlacementSuccessMixin",
     "NeoForgePlacementReleaseMixin",
-    "NeoForgeBlockPlacementLatchMixin",
     "NeoForgeContainerScreenAccess",
     "NeoForgeSlotPositionAccess",
     "NeoForgeRecipeBookAccess",
