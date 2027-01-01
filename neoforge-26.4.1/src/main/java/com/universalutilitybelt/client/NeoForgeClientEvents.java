@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.NeoForgeSelectHotbarSlotPayload;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import com.universalutilitybelt.NeoForgeNetwork;
 import net.minecraft.client.KeyMapping;
@@ -71,7 +72,15 @@ public final class NeoForgeClientEvents {
     public static void openSettings() { Minecraft.getInstance().gui.setScreen(new NeoForgeBeltSettingsScreen(null)); }
     public static boolean powerEnabled() { return NeoForgeClientConfig.beltEnabled(); }
     public static void setPowerEnabled(boolean enabled) { powerEnabled = enabled; NeoForgeClientConfig.setBeltEnabled(enabled); NeoForgeClientNetwork.setPowerEnabled(enabled); }
-    public static void togglePower() { setPowerEnabled(!powerEnabled()); }
+    public static void togglePower() {
+        boolean enabled = !powerEnabled();
+        setPowerEnabled(enabled);
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.sendOverlayMessage(Component.translatable(
+                    enabled ? "mode.universalutilitybelt.enabled" : "mode.universalutilitybelt.disabled"));
+        }
+    }
 
 
     private static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
