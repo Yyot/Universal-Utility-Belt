@@ -188,6 +188,8 @@ if (pendingSlot >= 0) {
     private static boolean shouldPreserveHeldBlockItem(Minecraft client, BlockHitResult hit, ItemStack held) {
         // Block items keep the click; do not let simulated placement checks
         // allow automatic belt hoes or shovels to pre-empt vanilla placement.
+        // Carrots and potatoes intentionally yield to the belt hoe on a valid tilling target.
+        if (shouldUseBeltHoeForHeldCrop(client, held, true)) return false;
         return held.getItem() instanceof BlockItem;
     }
 

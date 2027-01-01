@@ -189,6 +189,8 @@ if (pendingSlot >= 0) {
         // A held BlockItem owns right-click while the player is attempting to
         // place blocks. Do not let simulated placement checks allow belt tools
         // to steal the click when vanilla's actual placement path differs.
+        // Carrots and potatoes intentionally yield to the belt hoe on a valid tilling target.
+        if (shouldUseBeltHoeForHeldCrop(client, held, true)) return false;
         return held.getItem() instanceof BlockItem;
     }
 

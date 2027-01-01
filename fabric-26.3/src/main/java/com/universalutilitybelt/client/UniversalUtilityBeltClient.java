@@ -484,6 +484,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // A held BlockItem owns right-click while the player is attempting to
         // place blocks. Do not predict placement and allow a belt tool to steal
         // the click when the simulated placement context differs from vanilla.
+        // Carrots and potatoes intentionally yield to the belt hoe on a valid tilling target.
+        if (shouldUseBeltHoeForHeldCrop(Minecraft.getInstance(), heldStack, true)) return false;
         return heldStack.getItem() instanceof BlockItem;
     }
 

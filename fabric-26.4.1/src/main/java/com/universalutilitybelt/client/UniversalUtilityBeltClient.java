@@ -500,6 +500,8 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // blocks. Do not predict placement with BlockPlaceContext here: its
         // simulated result can differ from the actual vanilla placement path,
         // allowing the belt selector to swap in a hoe/shovel during placement.
+        // Carrots and potatoes intentionally yield to the belt hoe on a valid tilling target.
+        if (shouldUseBeltHoeForHeldCrop(Minecraft.getInstance(), heldStack, true)) return false;
         return heldStack.getItem() instanceof BlockItem;
     }
 
