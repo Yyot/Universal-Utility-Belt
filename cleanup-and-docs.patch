@@ -1,0 +1,696 @@
+diff --git a/FEATURE_PARITY.md b/FEATURE_PARITY.md
+index 24149b35..6e526271 100644
+--- a/FEATURE_PARITY.md
++++ b/FEATURE_PARITY.md
+@@ -1,5 +1,7 @@
+ # Feature Parity Matrix — 2026-12-29
+ 
++> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
++
+ Reference: Fabric 26.4.1.
+ 
+ | Area | Fabric 26.4 | Fabric 26.4.1 | Fabric 26.3 | NeoForge 26.4.1 | NeoForge 26.4 | NeoForge 26.3 |
+diff --git a/IMPLEMENTATION_STATUS.md b/IMPLEMENTATION_STATUS.md
+index d36ea819..483c8f18 100644
+--- a/IMPLEMENTATION_STATUS.md
++++ b/IMPLEMENTATION_STATUS.md
+@@ -1,5 +1,7 @@
+ # Implementation Status — 2026-12-29
+ 
++> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
++
+ ## Branch and targets
+ 
+ - Active branch: `develop`
+diff --git a/PARITY_AUDIT_REPORT.md b/PARITY_AUDIT_REPORT.md
+index c42b5750..70eda291 100644
+--- a/PARITY_AUDIT_REPORT.md
++++ b/PARITY_AUDIT_REPORT.md
+@@ -1,5 +1,7 @@
+ # Technical Parity Audit — 2026-12-29
+ 
++> **Note:** This report predates the combat settings and belt Mending changes. Its CI results and parity claims do not cover them.
++
+ ## Scope
+ 
+ Fabric 26.4.1 is the reference implementation. The six supported targets are:
+diff --git a/README.md b/README.md
+index a5dcdcda..cab830ff 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@
+ 
+ **This project is an early alpha development build.** It is actively being developed, is not feature-complete, and is not considered a stable release or public beta. Features may be incomplete or change substantially, and bugs, compatibility issues, and breaking changes are expected. Back up worlds before testing and report issues with logs and reproduction steps.
+ 
+-An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nine-slot belt, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
++An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear a belt with up to nine slots, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+ 
+ 
+ ## Features
+@@ -12,7 +12,8 @@ An equipment-based utility system for Minecraft Java 26.4 and 26.4.1. Wear a nin
+ ### Belt and inventory
+ 
+ - **Wearable belt:** Equip the Utility Belt in the Trinkets Updated `legs/belt` slot. The belt also works while carried in your inventory.
+-- **Nine utility slots:** Store tools and other supported utility items in the belt.
++- **Tiered utility slots:** Store tools and other supported utility items in the belt. Capacity depends on the tier (see below).
++- **Mending:** Damaged Mending tools in the equipped belt can be repaired by collected XP, alongside worn and held gear. A belt that is only carried in the inventory is not included.
+ - **Dedicated inventory screen:** Open the belt inventory to manage its contents. A belt shortcut is also added to the vanilla player inventory, positioned above the offhand slot when a belt is available.
+ - **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
+ - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
+@@ -60,6 +61,17 @@ The belt's master power setting can be toggled in the settings screen or with it
+ 
+ When power is OFF, automatic tool selection, belt right-click tools, automatic spyglass activation, and per-slot Auto Return are paused. Manual belt inventory and radial access remain available, so you can still borrow and manage items yourself.
+ 
++## Belt tiers
++
++| Belt | Slots | Made from |
++|---|---|---|
++| Worn | 2 | Base recipe |
++| Reinforced | 3 | Worn belt and 4 copper ingots |
++| Advanced | 4 | Reinforced belt and 3 iron ingots |
++| Expert | 5 | Advanced belt and 3 gold ingots |
++| Masterwork | 7 | Expert belt and 3 diamonds |
++| Specialist | 9 | Smithing: Masterwork belt, netherite upgrade template and netherite ingot |
++
+ ## Controls
+ 
+ The defaults below can all be changed in Minecraft's **Options → Controls → Key Binds** menu.
+@@ -97,6 +109,21 @@ Enabled options are highlighted in the settings UI. Client settings are saved to
+ config/universalutilitybelt.properties
+ ```
+ 
++### Combat Settings
++
++The **☠ Combat Settings** button in belt settings controls protection against unwanted tool switching during fights.
++
++| Setting | Default | What it does |
++|---|---|---|
++| **Combat Protection** | On | Master switch for the options below |
++| **Nearby Mob Check** | On | With a weapon out, blocks switching while a hostile mob is visible and in range |
++| **Sneak Override** | On | Sneak while mining to switch anyway |
++| **Hold Delay** | 0.30 s | How long to mine with a weapon out before switching |
++| **Combat Lock** | 3.00 s | How long protection lasts after a hit; holding on a block can end it early |
++| **Mob Radius** | 6 blocks | Range for the Nearby Mob Check |
++
++These are saved separately, to `config/universalutilitybelt-combat.properties`.
++
+ ## Item compatibility and datapack tags
+ 
+ The belt uses item tags to define which items are accepted and which are explicitly denied. The built-in allowed tag includes vanilla utility tools and items such as spyglasses, fishing rods, flint and steel, brushes, buckets, leads, compasses, clocks, torches, pearls, eyes, flint, fire charges, and maps.
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index a2216f7a..ee4b98cb 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -579,10 +579,6 @@ public class UniversalUtilityBelt implements ModInitializer {
+         return found;
+     }
+ 
+-    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
+-        return findCarriedBelt(player, beltIdentity(belt)) != null;
+-    }
+-
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
+deleted file mode 100644
+index c65f49ab..00000000
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
++++ /dev/null
+@@ -1,96 +0,0 @@
+-package com.universalutilitybelt.client;
+-
+-import net.fabricmc.loader.api.FabricLoader;
+-
+-import java.io.IOException;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-import java.time.LocalDateTime;
+-import java.time.format.DateTimeFormatter;
+-import java.util.Comparator;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.concurrent.atomic.AtomicInteger;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipOutputStream;
+-
+-/** Creates a user-reviewed diagnostic bundle; it never uploads or sends files. */
+-public final class BeltLogExporter {
+-    private static volatile String status = "No export created";
+-
+-    private BeltLogExporter() {}
+-
+-    public static String status() { return status; }
+-
+-    public static Path export() throws IOException {
+-        Path gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+-        Path desktop = Path.of(System.getProperty("user.home"), "Desktop");
+-        if (!Files.isDirectory(desktop)) desktop = Path.of(System.getProperty("user.home"));
+-        Files.createDirectories(desktop);
+-
+-        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+-        Path archive = desktop.resolve("UniversalUtilityBelt-Logs-" + stamp + ".zip");
+-        AtomicInteger included = new AtomicInteger();
+-
+-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+-            addFile(zip, gameDir.resolve("logs/latest.log"), "minecraft/logs/latest.log", included);
+-            addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
+-            addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
+-
+-            String info = "Universal Utility Belt diagnostic export\n"
+-                    + "Created: " + LocalDateTime.now() + "\n"
+-                    + "Minecraft game directory: " + gameDir + "\n"
+-                    + "Minecraft version: " + net.minecraft.SharedConstants.getCurrentVersion().name() + "\n"
+-                    + "Java version: " + System.getProperty("java.version") + "\n"
+-                    + "Files included: " + included.get() + "\n"
+-                    + "\nThis archive was created locally. It has not been uploaded or sent.\n";
+-            zip.putNextEntry(new ZipEntry("diagnostic-info.txt"));
+-            zip.write(info.getBytes(StandardCharsets.UTF_8));
+-            zip.closeEntry();
+-        } catch (IOException e) {
+-            Files.deleteIfExists(archive);
+-            status = "Export failed: " + e.getMessage();
+-            throw e;
+-        }
+-
+-        status = "Saved " + archive.getFileName() + " (" + included.get() + " log files)";
+-        return archive;
+-    }
+-
+-    private static void addRecentLogs(ZipOutputStream zip, Path directory, String prefix,
+-                                      int limit, AtomicInteger included) throws IOException {
+-        if (!Files.isDirectory(directory)) return;
+-        try (var paths = Files.walk(directory, 3)) {
+-            List<Path> files = paths.filter(Files::isRegularFile)
+-                    .filter(BeltLogExporter::isTextLog)
+-                    .sorted(Comparator.comparingLong(BeltLogExporter::modified)
+-                            .reversed())
+-                    .limit(limit)
+-                    .toList();
+-            for (Path file : files) {
+-                String relative = directory.relativize(file).toString().replace('\\', '/');
+-                addFile(zip, file, prefix + "/" + relative, included);
+-            }
+-        }
+-    }
+-
+-    private static boolean isTextLog(Path path) {
+-        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+-        return name.endsWith(".log") || name.endsWith(".txt");
+-    }
+-
+-    private static long modified(Path path) {
+-        try { return Files.getLastModifiedTime(path).toMillis(); }
+-        catch (IOException ignored) { return 0L; }
+-    }
+-
+-    private static void addFile(ZipOutputStream zip, Path source, String entry,
+-                                AtomicInteger included) throws IOException {
+-        if (!Files.isRegularFile(source) || Files.size(source) > 20L * 1024 * 1024) return;
+-        zip.putNextEntry(new ZipEntry(entry));
+-        Files.copy(source, zip);
+-        zip.closeEntry();
+-        included.incrementAndGet();
+-    }
+-}
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 214d7f8a..74586b72 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -486,11 +486,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         return isHoeTarget(client.level.getBlockState(hit.getBlockPos()), client, hit);
+     }
+ 
+-    private static boolean isToolUseStack(ItemStack stack) {
+-        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
+-                || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+-    }
+-
+     private static boolean isCurrentHandToolForTarget(Minecraft client) {
+         ItemStack hand = client.player.getMainHandItem();
+         if (hand.isEmpty() || client.hitResult == null) return false;
+@@ -935,16 +930,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+                 .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+     }
+ 
+-    private static boolean isToolStack(ItemStack stack) {
+-        return !stack.isEmpty() && (
+-                stack.is(ItemTags.AXES) ||
+-                stack.is(ItemTags.PICKAXES) ||
+-                stack.is(ItemTags.SHOVELS) ||
+-                stack.is(ItemTags.HOES) ||
+-                stack.is(net.minecraft.world.item.Items.SHEARS)
+-        );
+-    }
+-
+     private static boolean isBorrowedBeltItem(ItemStack stack) {
+         if (stack.isEmpty()) return false;
+         var data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java b/fabric-26.3/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+index 019b6b96..c7cce62f 100644
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
++++ b/fabric-26.3/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+@@ -40,10 +40,6 @@ public class RadialMenuScreen extends Screen {
+     private static ItemStack activeStack = ItemStack.EMPTY;
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+-    private static boolean isTrackedBorrowed(ItemStack stack) {
+-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+-    }
+     public RadialMenuScreen(BeltInventory inventory) {
+         super(Component.translatable("screen.universalutilitybelt.radial"));
+         this.inventory = inventory;
+diff --git a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java b/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index bd1c9cac..00000000
+--- a/fabric-26.3/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import org.spongepowered.asm.mixin.Mixin;
+-import net.minecraft.world.inventory.CraftingMenu;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class CraftingMenuBeltUpgradeGuardMixin {
+-}
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index ad24f478..f91551ba 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -584,10 +584,6 @@ public class UniversalUtilityBelt implements ModInitializer {
+         return found;
+     }
+ 
+-    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
+-        return findCarriedBelt(player, beltIdentity(belt)) != null;
+-    }
+-
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
+deleted file mode 100644
+index c65f49ab..00000000
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
++++ /dev/null
+@@ -1,96 +0,0 @@
+-package com.universalutilitybelt.client;
+-
+-import net.fabricmc.loader.api.FabricLoader;
+-
+-import java.io.IOException;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-import java.time.LocalDateTime;
+-import java.time.format.DateTimeFormatter;
+-import java.util.Comparator;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.concurrent.atomic.AtomicInteger;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipOutputStream;
+-
+-/** Creates a user-reviewed diagnostic bundle; it never uploads or sends files. */
+-public final class BeltLogExporter {
+-    private static volatile String status = "No export created";
+-
+-    private BeltLogExporter() {}
+-
+-    public static String status() { return status; }
+-
+-    public static Path export() throws IOException {
+-        Path gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+-        Path desktop = Path.of(System.getProperty("user.home"), "Desktop");
+-        if (!Files.isDirectory(desktop)) desktop = Path.of(System.getProperty("user.home"));
+-        Files.createDirectories(desktop);
+-
+-        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+-        Path archive = desktop.resolve("UniversalUtilityBelt-Logs-" + stamp + ".zip");
+-        AtomicInteger included = new AtomicInteger();
+-
+-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+-            addFile(zip, gameDir.resolve("logs/latest.log"), "minecraft/logs/latest.log", included);
+-            addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
+-            addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
+-
+-            String info = "Universal Utility Belt diagnostic export\n"
+-                    + "Created: " + LocalDateTime.now() + "\n"
+-                    + "Minecraft game directory: " + gameDir + "\n"
+-                    + "Minecraft version: " + net.minecraft.SharedConstants.getCurrentVersion().name() + "\n"
+-                    + "Java version: " + System.getProperty("java.version") + "\n"
+-                    + "Files included: " + included.get() + "\n"
+-                    + "\nThis archive was created locally. It has not been uploaded or sent.\n";
+-            zip.putNextEntry(new ZipEntry("diagnostic-info.txt"));
+-            zip.write(info.getBytes(StandardCharsets.UTF_8));
+-            zip.closeEntry();
+-        } catch (IOException e) {
+-            Files.deleteIfExists(archive);
+-            status = "Export failed: " + e.getMessage();
+-            throw e;
+-        }
+-
+-        status = "Saved " + archive.getFileName() + " (" + included.get() + " log files)";
+-        return archive;
+-    }
+-
+-    private static void addRecentLogs(ZipOutputStream zip, Path directory, String prefix,
+-                                      int limit, AtomicInteger included) throws IOException {
+-        if (!Files.isDirectory(directory)) return;
+-        try (var paths = Files.walk(directory, 3)) {
+-            List<Path> files = paths.filter(Files::isRegularFile)
+-                    .filter(BeltLogExporter::isTextLog)
+-                    .sorted(Comparator.comparingLong(BeltLogExporter::modified)
+-                            .reversed())
+-                    .limit(limit)
+-                    .toList();
+-            for (Path file : files) {
+-                String relative = directory.relativize(file).toString().replace('\\', '/');
+-                addFile(zip, file, prefix + "/" + relative, included);
+-            }
+-        }
+-    }
+-
+-    private static boolean isTextLog(Path path) {
+-        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+-        return name.endsWith(".log") || name.endsWith(".txt");
+-    }
+-
+-    private static long modified(Path path) {
+-        try { return Files.getLastModifiedTime(path).toMillis(); }
+-        catch (IOException ignored) { return 0L; }
+-    }
+-
+-    private static void addFile(ZipOutputStream zip, Path source, String entry,
+-                                AtomicInteger included) throws IOException {
+-        if (!Files.isRegularFile(source) || Files.size(source) > 20L * 1024 * 1024) return;
+-        zip.putNextEntry(new ZipEntry(entry));
+-        Files.copy(source, zip);
+-        zip.closeEntry();
+-        included.incrementAndGet();
+-    }
+-}
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 03dec0d7..a27105e3 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -501,11 +501,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         return isHoeTarget(client.level.getBlockState(hit.getBlockPos()), client, hit);
+     }
+ 
+-    private static boolean isToolUseStack(ItemStack stack) {
+-        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
+-                || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+-    }
+-
+     private static boolean isCurrentHandToolForTarget(Minecraft client) {
+         ItemStack hand = client.player.getMainHandItem();
+         if (hand.isEmpty() || client.hitResult == null) return false;
+@@ -950,16 +945,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+                 .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+     }
+ 
+-    private static boolean isToolStack(ItemStack stack) {
+-        return !stack.isEmpty() && (
+-                stack.is(ItemTags.AXES) ||
+-                stack.is(ItemTags.PICKAXES) ||
+-                stack.is(ItemTags.SHOVELS) ||
+-                stack.is(ItemTags.HOES) ||
+-                stack.is(net.minecraft.world.item.Items.SHEARS)
+-        );
+-    }
+-
+     private static boolean isBorrowedBeltItem(ItemStack stack) {
+         if (stack.isEmpty()) return false;
+         var data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+index c7240976..bd8cc6f8 100644
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
++++ b/fabric-26.4.1/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+@@ -40,10 +40,6 @@ public class RadialMenuScreen extends Screen {
+     private static ItemStack activeStack = ItemStack.EMPTY;
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+-    private static boolean isTrackedBorrowed(ItemStack stack) {
+-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+-    }
+     public RadialMenuScreen(BeltInventory inventory) {
+         super(Component.translatable("screen.universalutilitybelt.radial"));
+         this.inventory = inventory;
+diff --git a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java b/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index bd1c9cac..00000000
+--- a/fabric-26.4.1/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import org.spongepowered.asm.mixin.Mixin;
+-import net.minecraft.world.inventory.CraftingMenu;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class CraftingMenuBeltUpgradeGuardMixin {
+-}
+diff --git a/neoforge-26.3/PORT_STATUS.md b/neoforge-26.3/PORT_STATUS.md
+index 5419d0c5..1d0393ab 100644
+--- a/neoforge-26.3/PORT_STATUS.md
++++ b/neoforge-26.3/PORT_STATUS.md
+@@ -1,6 +1,6 @@
+ # NeoForge 26.3 port status
+ 
+-The 26.4 module is maintained independently from Fabric and from the 26.3 module so each target can use its own Minecraft/NeoForge APIs.
++The NeoForge 26.3 module is maintained independently from Fabric and from the NeoForge 26.4 modules so each target can use its own Minecraft/NeoForge APIs.
+ 
+ ## Implemented in the parity port
+ 
+diff --git a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java b/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index c1eb4e55..00000000
+--- a/neoforge-26.3/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import net.minecraft.world.inventory.CraftingMenu;
+-import org.spongepowered.asm.mixin.Mixin;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class NeoForgeCraftingMenuBeltUpgradeGuardMixin {
+-}
+diff --git a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java b/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index c1eb4e55..00000000
+--- a/neoforge-26.4.1/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import net.minecraft.world.inventory.CraftingMenu;
+-import org.spongepowered.asm.mixin.Mixin;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class NeoForgeCraftingMenuBeltUpgradeGuardMixin {
+-}
+diff --git a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java b/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index c1eb4e55..00000000
+--- a/neoforge-26.4/src/main/java/com/universalutilitybelt/mixin/NeoForgeCraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import net.minecraft.world.inventory.CraftingMenu;
+-import org.spongepowered.asm.mixin.Mixin;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class NeoForgeCraftingMenuBeltUpgradeGuardMixin {
+-}
+diff --git a/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java b/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+index ad24f478..f91551ba 100644
+--- a/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
++++ b/src/main/java/com/universalutilitybelt/UniversalUtilityBelt.java
+@@ -584,10 +584,6 @@ public class UniversalUtilityBelt implements ModInitializer {
+         return found;
+     }
+ 
+-    private static boolean isStillCarried(ServerPlayer player, ItemStack belt) {
+-        return findCarriedBelt(player, beltIdentity(belt)) != null;
+-    }
+-
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+     /** Attach a per-borrow identity so inventory moves and stack splits remain trackable. */
+diff --git a/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java b/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
+deleted file mode 100644
+index c65f49ab..00000000
+--- a/src/main/java/com/universalutilitybelt/client/BeltLogExporter.java
++++ /dev/null
+@@ -1,96 +0,0 @@
+-package com.universalutilitybelt.client;
+-
+-import net.fabricmc.loader.api.FabricLoader;
+-
+-import java.io.IOException;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-import java.time.LocalDateTime;
+-import java.time.format.DateTimeFormatter;
+-import java.util.Comparator;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.concurrent.atomic.AtomicInteger;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipOutputStream;
+-
+-/** Creates a user-reviewed diagnostic bundle; it never uploads or sends files. */
+-public final class BeltLogExporter {
+-    private static volatile String status = "No export created";
+-
+-    private BeltLogExporter() {}
+-
+-    public static String status() { return status; }
+-
+-    public static Path export() throws IOException {
+-        Path gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+-        Path desktop = Path.of(System.getProperty("user.home"), "Desktop");
+-        if (!Files.isDirectory(desktop)) desktop = Path.of(System.getProperty("user.home"));
+-        Files.createDirectories(desktop);
+-
+-        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+-        Path archive = desktop.resolve("UniversalUtilityBelt-Logs-" + stamp + ".zip");
+-        AtomicInteger included = new AtomicInteger();
+-
+-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+-            addFile(zip, gameDir.resolve("logs/latest.log"), "minecraft/logs/latest.log", included);
+-            addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
+-            addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
+-
+-            String info = "Universal Utility Belt diagnostic export\n"
+-                    + "Created: " + LocalDateTime.now() + "\n"
+-                    + "Minecraft game directory: " + gameDir + "\n"
+-                    + "Minecraft version: " + net.minecraft.SharedConstants.getCurrentVersion().name() + "\n"
+-                    + "Java version: " + System.getProperty("java.version") + "\n"
+-                    + "Files included: " + included.get() + "\n"
+-                    + "\nThis archive was created locally. It has not been uploaded or sent.\n";
+-            zip.putNextEntry(new ZipEntry("diagnostic-info.txt"));
+-            zip.write(info.getBytes(StandardCharsets.UTF_8));
+-            zip.closeEntry();
+-        } catch (IOException e) {
+-            Files.deleteIfExists(archive);
+-            status = "Export failed: " + e.getMessage();
+-            throw e;
+-        }
+-
+-        status = "Saved " + archive.getFileName() + " (" + included.get() + " log files)";
+-        return archive;
+-    }
+-
+-    private static void addRecentLogs(ZipOutputStream zip, Path directory, String prefix,
+-                                      int limit, AtomicInteger included) throws IOException {
+-        if (!Files.isDirectory(directory)) return;
+-        try (var paths = Files.walk(directory, 3)) {
+-            List<Path> files = paths.filter(Files::isRegularFile)
+-                    .filter(BeltLogExporter::isTextLog)
+-                    .sorted(Comparator.comparingLong(BeltLogExporter::modified)
+-                            .reversed())
+-                    .limit(limit)
+-                    .toList();
+-            for (Path file : files) {
+-                String relative = directory.relativize(file).toString().replace('\\', '/');
+-                addFile(zip, file, prefix + "/" + relative, included);
+-            }
+-        }
+-    }
+-
+-    private static boolean isTextLog(Path path) {
+-        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+-        return name.endsWith(".log") || name.endsWith(".txt");
+-    }
+-
+-    private static long modified(Path path) {
+-        try { return Files.getLastModifiedTime(path).toMillis(); }
+-        catch (IOException ignored) { return 0L; }
+-    }
+-
+-    private static void addFile(ZipOutputStream zip, Path source, String entry,
+-                                AtomicInteger included) throws IOException {
+-        if (!Files.isRegularFile(source) || Files.size(source) > 20L * 1024 * 1024) return;
+-        zip.putNextEntry(new ZipEntry(entry));
+-        Files.copy(source, zip);
+-        zip.closeEntry();
+-        included.incrementAndGet();
+-    }
+-}
+diff --git a/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java b/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+index 03dec0d7..a27105e3 100644
+--- a/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
++++ b/src/main/java/com/universalutilitybelt/client/UniversalUtilityBeltClient.java
+@@ -501,11 +501,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+         return isHoeTarget(client.level.getBlockState(hit.getBlockPos()), client, hit);
+     }
+ 
+-    private static boolean isToolUseStack(ItemStack stack) {
+-        return !stack.isEmpty() && (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)
+-                || stack.is(ItemTags.SHOVELS) || stack.is(Items.BRUSH) || stack.is(Items.SHEARS));
+-    }
+-
+     private static boolean isCurrentHandToolForTarget(Minecraft client) {
+         ItemStack hand = client.player.getMainHandItem();
+         if (hand.isEmpty() || client.hitResult == null) return false;
+@@ -950,16 +945,6 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
+                 .getString("universalutilitybelt_borrowed_id").orElse("").isEmpty();
+     }
+ 
+-    private static boolean isToolStack(ItemStack stack) {
+-        return !stack.isEmpty() && (
+-                stack.is(ItemTags.AXES) ||
+-                stack.is(ItemTags.PICKAXES) ||
+-                stack.is(ItemTags.SHOVELS) ||
+-                stack.is(ItemTags.HOES) ||
+-                stack.is(net.minecraft.world.item.Items.SHEARS)
+-        );
+-    }
+-
+     private static boolean isBorrowedBeltItem(ItemStack stack) {
+         if (stack.isEmpty()) return false;
+         var data = stack.get(DataComponents.CUSTOM_DATA);
+diff --git a/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java b/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+index c7240976..bd8cc6f8 100644
+--- a/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
++++ b/src/main/java/com/universalutilitybelt/client/screen/RadialMenuScreen.java
+@@ -40,10 +40,6 @@ public class RadialMenuScreen extends Screen {
+     private static ItemStack activeStack = ItemStack.EMPTY;
+     private static final String BORROWED_TRACKING_KEY = "universalutilitybelt_borrowed_id";
+ 
+-    private static boolean isTrackedBorrowed(ItemStack stack) {
+-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+-        return data != null && !data.copyTag().getString(BORROWED_TRACKING_KEY).orElse("").isEmpty();
+-    }
+     public RadialMenuScreen(BeltInventory inventory) {
+         super(Component.translatable("screen.universalutilitybelt.radial"));
+         this.inventory = inventory;
+diff --git a/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java b/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
+deleted file mode 100644
+index bd1c9cac..00000000
+--- a/src/main/java/com/universalutilitybelt/mixin/CraftingMenuBeltUpgradeGuardMixin.java
++++ /dev/null
+@@ -1,9 +0,0 @@
+-package com.universalutilitybelt.mixin;
+-
+-import org.spongepowered.asm.mixin.Mixin;
+-import net.minecraft.world.inventory.CraftingMenu;
+-
+-/** Intentionally empty: filled utility belts are allowed in tier-upgrade recipes. */
+-@Mixin(CraftingMenu.class)
+-public abstract class CraftingMenuBeltUpgradeGuardMixin {
+-}
