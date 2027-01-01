@@ -1,0 +1,23 @@
+name: Export Specialist Fixed GIF
+
+on:
+  push:
+    branches:
+      - temp/export-specialist-gif-2027-01-01
+
+permissions:
+  contents: read
+
+jobs:
+  export-gif:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Upload the exact GIF as a downloadable artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Specialist-Fixed-GIF
+          path: Universal-Utility-Belt-Tiers-Specialist-Fixed.gif
+          if-no-files-found: error
+          compression-level: 0
