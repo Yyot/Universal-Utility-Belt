@@ -1,10 +1,10 @@
 # Universal Utility Belt
 
-> **BETA — WORK IN PROGRESS**
+> **ALPHA — EARLY DEVELOPMENT**
 
-**This project is a beta work-in-progress build.** It is actively developed and is not a stable release. Features may change, and bugs, compatibility issues, and breaking changes are possible. Back up worlds before testing and report issues with logs and reproduction steps.
+**Universal Utility Belt is an unfinished alpha project, not a stable release.** Features may be incomplete or change without notice; bugs, compatibility issues, and breaking changes are expected. Back up worlds before testing and include the Minecraft version, loader, logs, and reproduction steps when reporting an issue.
 
-An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear a belt with up to nine slots, keep useful tools and items close at hand, and let the belt handle tool selection and supported right-click actions while preserving normal Minecraft interactions.
+An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1 on Fabric and NeoForge. Wear a tiered belt with up to nine utility slots, keep useful tools and items close at hand, and use automatic tool selection, borrowing, and supported right-click actions while preserving native Minecraft interactions.
 
 
 ## Features
@@ -15,7 +15,8 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 - **Tiered utility slots:** Store tools and other supported utility items in the belt. Capacity depends on the tier (see below).
 - **Mending:** Damaged Mending tools in the equipped belt can be repaired by collected XP, alongside worn and held gear. A belt that is only carried in the inventory is not included.
 - **Dedicated inventory screen:** Open the belt inventory to manage its contents. 
-- **Item persistence:** Belt contents are stored on the belt ItemStack, so the inventory travels with the belt.
+- **Item persistence:** Belt contents and belt identity are stored with the belt ItemStack, so the inventory travels with the belt.
+- **Contents-preserving upgrades:** Upgrade a belt even when it contains items. The upgrade carries its pouch contents and belt identity forward; you do not need to empty the belt first.
 - **Deposit held item:** Move the item in your main hand directly into the belt inventory with a keybind.
 - **Crafting recipe:** The recipe places leather on the left and right of an iron ingot in the top row, with one leather centered in the bottom row.
 
@@ -25,7 +26,7 @@ An equipment-based utility system for Minecraft Java 26.3, 26.4 and 26.4.1. Wear
 - **Borrowed-item tracking:** Borrowed items are tracked so the mod can return them to their original belt slots and restore the displaced hotbar item.
 - **Radial deposit and return:** While holding an ordinary supported item, click an empty radial slot to deposit it there. Borrowed belt items still return through their loan record to the original belt slot, restoring the displaced hotbar item.
 - **Per-slot Auto Return:** Each belt slot can independently enable or disable automatic return for manually borrowed tools. ON returns a tool when you switch away; OFF leaves it in the hotbar slot you borrowed it into until you return it.
-- **Recovery handling:** A recovery keybind is available for cached or borrowed items. The mod also saves borrowed-selection state with player data and attempts to restore outstanding borrowed items after reconnecting or other player lifecycle transitions.
+- **Recovery handling:** A recovery keybind is available for cached or borrowed items. Borrowed-selection state is saved with player data so outstanding returns can be recovered across reconnects and player lifecycle transitions.
 
 ### Automatic tool selection
 
@@ -57,9 +58,9 @@ With **Right-Click Tool Use** enabled, supported tools stored in the belt can be
 
 ### Master power switch
 
-The belt's master power setting can be toggled in the settings screen or with its keybind.
+The belt's master automation setting can be toggled in the settings screen or with its keybind.
 
-When power is OFF, automatic tool selection, belt right-click tools, automatic spyglass activation, and per-slot Auto Return are paused. Manual belt inventory and radial access remain available, so you can still borrow and manage items yourself.
+When power is OFF, automatic tool selection, belt right-click tool use, automatic spyglass activation, and automatic return behavior are paused. Manual belt inventory and radial access remain available, so you can still manage the belt and borrow items yourself. Manually borrowed items are not automatically returned while power is off.
 
 ## Belt tiers
 
@@ -84,12 +85,14 @@ The defaults below can all be changed in Minecraft's **Options → Controls → 
 | **H** | Toggle belt automation power |
 | **V** | Recover cached/borrowed items |
 | **K** | Open belt settings |
+| **F7** | Toggle visual inventory-screen tracing |
+| **F8** | Open/close the belt debug screen |
 
 The mod registers its own **Universal Utility Belt** keybind category.
 
 ## Settings
 
-Open the settings screen with **K**, or access it through a compatible Mod Menu configuration entry.
+Open the settings screen with **K**, or use the **Configure** entry provided by Mod Menu on Fabric.
 
 | Setting | What it does |
 |---|---|
@@ -98,10 +101,10 @@ Open the settings screen with **K**, or access it through a compatible Mod Menu 
 | **Spyglass** | Enables automatic spyglass activation |
 | **Dirt Tool** | Chooses hoe or shovel behavior for dirt interactions |
 | **Spyglass Hold Delay** | Sets the delay before the belt supplies a spyglass |
-| **Permanent Tool** | Reserves a fixed hotbar slot for automatic mining-tool selection only; manual borrowing uses the selected slot and follows Auto Return |
+| **Permanent Tool** | When enabled, automatic mining-tool selection uses a fixed hotbar slot. Manual borrowing still uses the currently selected hotbar slot |
 | **Hotbar Slot** | Selects the fixed working slot when Permanent Tool is enabled |
 | **Protect Growing Crops** | Prevents accidental breaking of immature crops while attacking |
-| **Auto Return (per slot)** | ON returns manually borrowed tools when you switch away; OFF leaves them in the hotbar until manually returned |
+| **Auto Return (per slot)** | ON returns a manually borrowed tool when you switch away; OFF leaves it in the hotbar until you return it. Automatic return is also paused when master Power is OFF |
 
 Enabled options are highlighted in the settings UI. Client settings are saved to:
 
@@ -111,7 +114,7 @@ config/universalutilitybelt.properties
 
 ### Combat Settings
 
-The **☠ Combat Settings** button in belt settings controls protection against unwanted tool switching during fights.
+The **Combat Settings** button in belt settings controls protection against unwanted automatic tool switching during fights.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -164,9 +167,9 @@ if (FabricLoader.getInstance().isModLoaded("universalutilitybelt")) {
 
 The API is client-side and optional. Integrations should check that the mod is installed before requesting the entrypoint and should not make Universal Utility Belt a hard dependency. The API gives compatible managers a supported way to open this mod's settings; it does not make unrelated mod managers automatically discover every mod's configuration.
 
-## Requirements
+## Supported versions and requirements
 
-All 26.x targets require **Java 25**.
+All six target builds require **Java 25**. Use the JAR that matches both your Minecraft version and mod loader; Fabric and NeoForge files are not interchangeable.
 
 | Minecraft | Loader | Project module | Notes |
 |---|---|---|---|
@@ -177,7 +180,7 @@ All 26.x targets require **Java 25**.
 | **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
 
-Mod Menu 22.0.0-rc.1 is an optional configuration integration for the Fabric build. Loader-specific JARs are not interchangeable. NeoForge 26.4 and 26.4.1 currently use beta NeoForge builds.
+Mod Menu is an optional configuration integration for Fabric. Trinkets Updated provides the belt accessory slot; install the compatible version for your Minecraft version and loader. NeoForge 26.4 and 26.4.1 target the corresponding NeoForge beta loader lines shown above.
 
 ## Build
 
@@ -211,13 +214,13 @@ macOS / Linux:
 
 The root command builds Minecraft 26.4; it does not build Fabric 26.3. For other versions or NeoForge, use the matching module directory with `-p`, such as `-p fabric-26.4.1` or `-p neoforge-26.3`.
 
-GitHub Actions builds each target independently with Java 25 and publishes each JAR as a separate workflow artifact.
+GitHub Actions builds each of the six targets independently with Java 25 and publishes each JAR as a separate workflow artifact. These are CI artifacts, not necessarily stable or published release files.
 
 ## Testing and support notes
 
-GitHub Actions runs packaging smoke tests on every Fabric and NeoForge target. They validate JAR integrity, loader metadata, required entrypoint classes, belt/radial assets, and core recipe/tag JSON. These are fast artifact checks, not a substitute for launching Minecraft and testing gameplay.
+GitHub Actions builds and runs packaging smoke checks for every Fabric and NeoForge target. The checks validate the produced JAR and selected metadata/resources; they are not a substitute for launching Minecraft and testing gameplay. A green workflow does not prove that every feature works correctly in-game.
 
-A successful Gradle or GitHub Actions build confirms compilation and packaging; it does not by itself confirm every interaction in a live game. In-game verification should cover item persistence, borrowing and return behavior, bucket/map transformations, right-click priority, inventory-full handling, death/reconnect recovery, multiplayer synchronization, and model alignment with different player models, animations, and resource packs.
+A successful Gradle or GitHub Actions build confirms compilation and packaging; it does not by itself confirm every interaction in a live game. In-game verification should cover filled-belt tier upgrades, item persistence, borrowing and return behavior, bucket/map transformations, right-click priority, inventory-full handling, death/reconnect recovery, multiplayer synchronization, and model alignment with different player models, animations, and resource packs.
 
 Known compatibility boundaries:
 
