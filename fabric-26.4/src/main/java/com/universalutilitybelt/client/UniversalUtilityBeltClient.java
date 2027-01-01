@@ -202,7 +202,9 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickResultPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
-                    if (context.client().player != null && context.client().gui.screen() == null)
+                    // Recovery consumes this click. Only replay vanilla Pick Block
+                    // when the server found nothing to recover.
+                    if (!payload.recovered() && context.client().player != null && context.client().gui.screen() == null)
                         KeyMapping.click(KeyMappingHelper.getBoundKeyOf(context.client().options.keyPickItem));
                 }));
 
