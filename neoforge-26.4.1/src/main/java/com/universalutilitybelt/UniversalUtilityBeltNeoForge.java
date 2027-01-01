@@ -29,7 +29,8 @@ public final class UniversalUtilityBeltNeoForge {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NeoForgeLifecycleEvents::onLogin);
         if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             modContainer.registerExtensionPoint(IConfigScreenFactory.class,
-                    () -> (container, parent) -> new com.universalutilitybelt.client.NeoForgeBeltSettingsScreen(parent));
+                    (java.util.function.Supplier<IConfigScreenFactory>) () ->
+                            (container, parent) -> new com.universalutilitybelt.client.NeoForgeBeltSettingsScreen(parent));
             com.universalutilitybelt.client.NeoForgeClientEvents.register(modEventBus);
         }
     }
