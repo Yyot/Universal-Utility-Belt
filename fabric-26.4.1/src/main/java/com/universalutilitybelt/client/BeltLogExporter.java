@@ -17,9 +17,28 @@ import java.util.zip.ZipOutputStream;
 
 /** Creates a user-reviewed diagnostic bundle; it never uploads or sends files. */
 public final class BeltLogExporter {
-    private static final Path MODRINTH_APP = Path.of(
-            "C:\\Users\\TheCraft\\AppData\\Local\\Modrinth App");
+    private static final Path MODRINTH_APP = findModrinthAppDirectory();
     private static volatile String status = "No export created";
+
+    private static Path findModrinthAppDirectory() {
+        String localAppData = System.getenv("LOCALAPPDATA");
+        if (localAppData != null && !localAppData.isBlank()) {
+            Path candidate = Path.of(localAppData, "Modrinth App");
+            if (Files.isDirectory(candidate)) return candidate;
+        }
+
+        Path home = Path.of(System.getProperty("user.home"));
+        Path[] candidates = {
+                home.resolve(Path.of("AppData", "Local", "Modrinth App")),
+                home.resolve(Path.of("Library", "Application Support", "Modrinth App")),
+                home.resolve(Path.of(".local", "share", "Modrinth App")),
+                home.resolve(Path.of(".config", "Modrinth App"))
+        };
+        for (Path candidate : candidates) {
+            if (Files.isDirectory(candidate)) return candidate;
+        }
+        return null;
+    }
 
     private BeltLogExporter() {}
 
@@ -39,13 +58,15 @@ public final class BeltLogExporter {
             addFile(zip, gameDir.resolve("logs/latest.log"), "minecraft/logs/latest.log", included);
             addFile(zip, gameDir.resolve("logs/debug.log"), "minecraft/logs/debug.log", included);
             addRecentLogs(zip, gameDir.resolve("crash-reports"), "minecraft/crash-reports", 5, included);
-            addRecentLogs(zip, MODRINTH_APP.resolve("logs"), "modrinth-app/logs", 10, included);
-            addRecentLogs(zip, MODRINTH_APP, "modrinth-app/root-logs", 10, included);
+            if (MODRINTH_APP != null) {
+                addRecentLogs(zip, MODRINTH_APP.resolve("logs"), "modrinth-app/logs", 10, included);
+                addRecentLogs(zip, MODRINTH_APP, "modrinth-app/root-logs", 10, included);
+            }
 
             String info = "Universal Utility Belt diagnostic export\n"
                     + "Created: " + LocalDateTime.now() + "\n"
                     + "Minecraft game directory: " + gameDir + "\n"
-                    + "Modrinth App log directory: " + MODRINTH_APP + "\n"
+                    + "Modrinth App log directory: " + (MODRINTH_APP == null ? "not found" : MODRINTH_APP) + "\n"
                     + "Minecraft version: " + net.minecraft.SharedConstants.getCurrentVersion().name() + "\n"
                     + "Java version: " + System.getProperty("java.version") + "\n"
                     + "Files included: " + included.get() + "\n"
