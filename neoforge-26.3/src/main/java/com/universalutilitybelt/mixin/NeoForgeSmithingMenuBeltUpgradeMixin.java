@@ -1,6 +1,5 @@
 package com.universalutilitybelt.mixin;
 
-import com.universalutilitybelt.NeoForgeBeltInventory;
 import com.universalutilitybelt.NeoForgeContent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -12,9 +11,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,10 +19,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Preserve stored belt contents and metadata through smithing upgrades. */
 @Mixin(SmithingMenu.class)
 public abstract class NeoForgeSmithingMenuBeltUpgradeMixin {
+    private NeoForgeItemCombinerMenuAccessor universalutilitybelt$accessor() {
+        return (NeoForgeItemCombinerMenuAccessor) (Object) this;
+    }
+
     @Inject(method = "createResult", at = @At("TAIL"), remap = false)
     private void universalutilitybelt$preserveBeltDataOnSmithingUpgrade(CallbackInfo ci) {
-        ItemStack base = this.inputSlots.getItem(1);
-        ItemStack result = this.resultSlots.getItem(0);
+        NeoForgeItemCombinerMenuAccessor accessor = this.universalutilitybelt$accessor();
+        Container inputSlots = accessor.universalutilitybelt$getInputSlots();
+        ResultContainer resultSlots = accessor.universalutilitybelt$getResultSlots();
+        Player player = accessor.universalutilitybelt$getPlayer();
+
+        ItemStack base = inputSlots.getItem(1);
+        ItemStack result = resultSlots.getItem(0);
         if (!(base.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)
                 || !(result.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem)) return;
 
@@ -41,9 +47,9 @@ public abstract class NeoForgeSmithingMenuBeltUpgradeMixin {
         SmithingMenu menu = (SmithingMenu) (Object) this;
         int resultSlot = menu.getResultSlot();
         ItemStack resultCopy = result.copy();
-        this.resultSlots.setItem(0, resultCopy);
+        resultSlots.setItem(0, resultCopy);
         menu.setRemoteSlot(resultSlot, resultCopy);
-        if (this.player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(
                     menu.containerId, menu.incrementStateId(), resultSlot, resultCopy));
         }
