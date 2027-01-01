@@ -1444,12 +1444,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(com.universalutilitybelt.network.RecoverCachedForPickPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> {
                     Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.get(context.player().getUUID());
+                    boolean recovered = false;
                     if (active != null) for (ActiveBeltSelection selection : new java.util.ArrayList<>(active.values())) {
                         PermanentToolSlotSettings permanent = permanentToolSlot(context.player());
                         if (permanent.enabled() && selection.hotbarSlot() == permanent.slot()) continue;
                         deactivateBeltItem(context.player(), selection);
+                        recovered = true;
                     }
-                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload());
+                    ServerPlayNetworking.send(context.player(), new com.universalutilitybelt.network.RecoverCachedForPickResultPayload(recovered));
                 }));
         ServerPlayNetworking.registerGlobalReceiver(SetAutoReturnPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> AUTO_RETURN_SETTINGS.computeIfAbsent(context.player().getUUID(), id -> new HashMap<>()).put(payload.slot(), payload.enabled())));
