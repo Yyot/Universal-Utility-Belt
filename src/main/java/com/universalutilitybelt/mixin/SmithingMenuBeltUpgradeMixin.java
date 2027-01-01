@@ -17,33 +17,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Enforce empty-belt upgrades and preserve the issuing belt identity through smithing. */
+/** Preserve stored belt contents and metadata through smithing upgrades. */
 @Mixin(SmithingMenu.class)
 public abstract class SmithingMenuBeltUpgradeMixin {
     private ItemCombinerMenuAccessor universalutilitybelt$accessor() {
         return (ItemCombinerMenuAccessor) (Object) this;
-    }
-
-    @Inject(method = "createResult", at = @At("HEAD"), cancellable = true, remap = false)
-    private void universalutilitybelt$hideUpgradeForNonEmptyBelt(CallbackInfo ci) {
-        ItemCombinerMenuAccessor accessor = this.universalutilitybelt$accessor();
-        Container inputSlots = accessor.universalutilitybelt$getInputSlots();
-        ResultContainer resultSlots = accessor.universalutilitybelt$getResultSlots();
-        Player player = accessor.universalutilitybelt$getPlayer();
-
-        ItemStack base = inputSlots.getItem(1);
-        if (base.getItem() instanceof UtilityBeltItem
-                && !UtilityBeltItem.getInventory(base).isEmpty()) {
-            resultSlots.setItem(0, ItemStack.EMPTY);
-            SmithingMenu menu = (SmithingMenu) (Object) this;
-            int resultSlot = menu.getResultSlot();
-            menu.setRemoteSlot(resultSlot, ItemStack.EMPTY);
-            if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(
-                        menu.containerId, menu.incrementStateId(), resultSlot, ItemStack.EMPTY));
-            }
-            ci.cancel();
-        }
     }
 
     @Inject(method = "createResult", at = @At("TAIL"), remap = false)
