@@ -97,6 +97,13 @@ public final class NeoForgeRadialScreen extends Screen {
         return false;
     }
 
+    /** Radial deposits are sourced only from the selected hotbar slot, never the cursor. */
+    private ItemStack depositCandidateForSlot(Minecraft client, int slot) {
+        if (client.player == null) return ItemStack.EMPTY;
+        ItemStack hotbar = client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
+        return canDepositIntoSlot(slot, hotbar) ? hotbar : ItemStack.EMPTY;
+    }
+
     public static void onDepositResult(int containerId, int slot, boolean success) {
         Minecraft client = Minecraft.getInstance();
         if (client.gui.screen() instanceof NeoForgeRadialScreen screen)
@@ -184,28 +191,23 @@ public final class NeoForgeRadialScreen extends Screen {
             if (collapsed) { client.gui.setScreen(null); return; }
         }
         draw(graphics, WHEEL, centerX() - WHEEL_SIZE / 2, centerY() - WHEEL_SIZE / 2, WHEEL_SIZE);
-        // Draw pouches first and the buckle last so they emerge from beneath the hub.
-        for (int i = 0; i < 8; i++) {
-            if (progress[i] <= 0f) continue;
+        // Match Fabric ordering: outer pouches first, then the center buckle hub.
+        for (int i = 0; i < 9; i++) {
+            if (i < 8 && progress[i] <= 0f) continue;
             int x = drawX[i], y = drawY[i];
             boolean hovered = clickable[i] && pointerX >= x && pointerX < x + BOX
                     && pointerY >= y && pointerY < y + BOX;
-            draw(graphics, hovered ? POUCH_HOVER : POUCH, x, y, BOX);
-            if (progress[i] < CLICKABLE_AT) continue;
-            ItemStack stack = inventory.getItem(i);
+            Identifier frame = i == 8
+                    ? (hovered ? BUCKLE_HOVER : BUCKLE)
+                    : (hovered ? POUCH_HOVER : POUCH);
+            draw(graphics, frame, x, y, BOX);
+            // Only show outer pouch contents once the pouch has mostly popped out.
+            if (i < 8 && progress[i] < CLICKABLE_AT) continue;
+            ItemStack stack = i < inventory.getContainerSize() ? inventory.getItem(i) : ItemStack.EMPTY;
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 11, y + 13);
-                graphics.itemDecorations(font, stack, x + 11, y + 13);
+                graphics.itemDecorations(this.font, stack, x + 11, y + 13);
             }
-        }
-        int bx = drawX[8], by = drawY[8];
-        boolean buckleHovered = pointerX >= bx && pointerX < bx + BOX
-                && pointerY >= by && pointerY < by + BOX;
-        draw(graphics, buckleHovered ? BUCKLE_HOVER : BUCKLE, bx, by, BOX);
-        if (inventory.getContainerSize() > 8 && !inventory.getItem(8).isEmpty()) {
-            ItemStack hub = inventory.getItem(8);
-            graphics.item(hub, bx + 11, by + 13);
-            graphics.itemDecorations(font, hub, bx + 11, by + 13);
         }
 
         Component header = Component.literal("✦  UTILITY BELT  ✦").withStyle(ChatFormatting.GOLD);
@@ -215,59 +217,74 @@ public final class NeoForgeRadialScreen extends Screen {
         graphics.text(font, header, centerX() - titleWidth / 2, titleY, 0xFFFFFFFF, true);
 
         Component hint = carried.isEmpty()
-                ? Component.translatable("screen.universalutilitybelt.radial_hint")
-                : Component.literal("Click an empty slot to return your tool");
+                ? Component.literal("Left-click: take tool · Right-click: borrow tool")
+                : Component.literal("Left-click: store held item · Right-click: borrow tool");
+        // Keep the held-item icon and hint positioned exactly like Fabric.
         int iconSpace = carried.isEmpty() ? 0 : 20;
-        int textWidth = font.width(hint) + iconSpace, left = centerX() - textWidth / 2;
+        int textWidth = this.font.width(hint) + iconSpace, left = centerX() - textWidth / 2;
         int hintY = centerY() + RADIUS + 30;
         tag(graphics, left - 6, hintY - 6, left + textWidth + 6, hintY + 14);
         if (!carried.isEmpty()) {
             graphics.item(carried, left, hintY - 4);
-            graphics.itemDecorations(font, carried, left, hintY - 4);
+            graphics.itemDecorations(this.font, carried, left, hintY - 4);
         }
-        graphics.text(font, hint, left + iconSpace, hintY, 0xFFFFFFFF, true);
+        graphics.text(this.font, hint, left + iconSpace, hintY, 0xFFFFFFFF, true);
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (closing) return true;
         inventory.refreshFromOwner();
-        int mx = (int)event.x(), my = (int)event.y();
+        int mx = (int) event.x(), my = (int) event.y();
         for (int i = 0; i < 9; i++) {
             int x = drawX[i], y = drawY[i];
             if (!clickable[i] || mx < x || mx >= x + BOX || my < y || my >= y + BOX) continue;
+
             Minecraft client = Minecraft.getInstance();
             CombatProtectionHandler.manualOverride();
-            ItemStack carried = client.player == null ? ItemStack.EMPTY
-                    : client.player.getInventory().getItem(client.player.getInventory().getSelectedSlot());
-            boolean empty = i < inventory.getContainerSize() && inventory.getItem(i).isEmpty();
-            if (event.button() == 1) {
-                if (empty && canDepositIntoSlot(i, carried)) {
-                    if (!pendingDeposit) {
-                        pendingDeposit = true;
-                        pendingDepositSlot = i;
-                        pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
-                        com.universalutilitybelt.NeoForgeBeltDebugLog.add(
-                                com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Radial",
-                                "ACTION=deposit request pouch=" + (i + 1) + " item=" + carried.getHoverName().getString()
-                                        + " selectedHotbar=" + client.player.getInventory().getSelectedSlot());
-                        NeoForgeClientNetwork.depositToBeltSlot(i);
-                    }
-                    return true;
+            ItemStack carried = depositCandidateForSlot(client, i);
+
+            // Left-click an empty pouch to deposit the selected hotbar item.
+            if (event.button() == 1 && !carried.isEmpty()
+                    && inventory.getItem(i).isEmpty() && canDepositIntoSlot(i, carried)) {
+                if (!pendingDeposit) {
+                    pendingDeposit = true;
+                    pendingDepositSlot = i;
+                    pendingDepositContainerId = client.player == null ? -1 : client.player.containerMenu.containerId;
+                    com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                            com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Radial",
+                            "ACTION=deposit request source=selected_hotbar item=" + carried.getHoverName().getString()
+                                    + " pouch=" + (i + 1)
+                                    + " selectedHotbar=" + client.player.getInventory().getSelectedSlot()
+                                    + " cursor=" + client.player.containerMenu.getCarried().getHoverName().getString()
+                                    + " menu=" + pendingDepositContainerId);
+                    NeoForgeClientNetwork.depositToBeltSlot(i);
                 }
-                if (i < 8 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
-                    NeoForgeClientNetwork.swapBeltSlot(i);
-                    beginClosing();
-                    return true;
-                }
+                return true;
             }
-            if (event.button() == 3 && i < 8 && i < inventory.getContainerSize() && !inventory.getItem(i).isEmpty()) {
+
+            // Left-click an occupied pouch (including the buckle) to permanently swap it.
+            if (event.button() == 1 && !inventory.getItem(i).isEmpty()) {
+                com.universalutilitybelt.NeoForgeBeltDebugLog.add(
+                        com.universalutilitybelt.NeoForgeBeltDebugLog.Level.INFO, "Radial",
+                        "ACTION=permanent_swap pouch=" + (i + 1)
+                                + " beltItem=" + inventory.getItem(i).getHoverName().getString()
+                                + " selectedHotbar=" + client.player.getInventory().getSelectedSlot()
+                                + " displaced=" + client.player.getInventory().getSelectedItem().getHoverName().getString());
+                NeoForgeClientNetwork.swapBeltSlot(i);
+                beginClosing();
+                return true;
+            }
+
+            // Right-click any occupied pouch, including the buckle, to borrow it.
+            if (event.button() == 3 && !inventory.getItem(i).isEmpty()) {
                 NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                 activeSlot = i;
                 activeHotbarSlot = client.player == null ? -1 : client.player.getInventory().getSelectedSlot();
                 beginClosing();
                 return true;
             }
-            if (i < 8 && i == activeSlot && i < inventory.getContainerSize()) {
+
+            if (i == activeSlot) {
                 NeoForgeClientNetwork.toggleBeltSlot(i, event.hasShiftDown());
                 activeSlot = -1;
                 activeHotbarSlot = -1;
@@ -277,4 +294,5 @@ public final class NeoForgeRadialScreen extends Screen {
         }
         return super.mouseClicked(event, doubleClick);
     }
+}
 }
