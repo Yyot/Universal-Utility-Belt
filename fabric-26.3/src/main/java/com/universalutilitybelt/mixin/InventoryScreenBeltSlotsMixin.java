@@ -53,11 +53,15 @@ public abstract class InventoryScreenBeltSlotsMixin {
 
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
-        int desiredSlotX = recipeBookOpen ? 180 : -20;
+        boolean expanded = com.universalutilitybelt.client.BeltTooltipState.isExpanded(
+                (InventoryScreen) (Object) this, screen.universalutilitybelt$getHoveredSlot());
         boolean slotLayoutChanged = false;
         for (Slot slot : menu.slots) {
             if (!(slot instanceof BeltPouchMenuSlot beltPouch)) continue;
-            int desiredSlotY = 18 + beltPouch.universalutilitybelt$getBeltIndex() * 18 - 15;
+            int index = beltPouch.universalutilitybelt$getBeltIndex();
+            int desiredSlotX = expanded ? (recipeBookOpen ? 180 : -56) : (recipeBookOpen ? 180 : -20);
+            int desiredSlotY = expanded ? 18 + (index / 3) * 18 : 18 + index * 18 - 15;
+            if (expanded) desiredSlotX += (index % 3) * 18;
             SlotPositionAccessor position = (SlotPositionAccessor) (Object) slot;
             if (slot.x != desiredSlotX || slot.y != desiredSlotY) {
                 position.universalutilitybelt$setX(desiredSlotX);
@@ -89,22 +93,31 @@ public abstract class InventoryScreenBeltSlotsMixin {
         boolean recipeBookOpen = ((AbstractRecipeBookScreenAccessor) (Object) this)
                 .universalutilitybelt$recipeBookComponent().isVisible();
 
-        int left = recipeBookOpen ? leftPos + 177 : leftPos - 23;
-        int right = left + 22;
-        int top = topPos - 1;
-        int bottom = topPos + 3 + (activeSlots - 1) * 18 + 20;
+        boolean expanded = com.universalutilitybelt.client.BeltTooltipState.isExpanded(
+                (InventoryScreen) (Object) this, screen.universalutilitybelt$getHoveredSlot());
+        int left = leftPos + (expanded ? (recipeBookOpen ? 177 : -59) : (recipeBookOpen ? 177 : -23));
+        int right = left + (expanded ? 56 : 22);
+        int top = topPos + (expanded ? 14 : -1);
+        int bottom = expanded ? top + 56 : topPos + 3 + (activeSlots - 1) * 18 + 20;
 
         graphics.fill(left, top, right, bottom, 0xFF21100B);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF56301F);
         graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFF805034);
         graphics.fill(left + 3, top + 3, left + 4, bottom - 3, 0xFFB87943);
         graphics.fill(right - 4, top + 3, right - 3, bottom - 3, 0xFF482719);
-        for (int y = top + 8; y < bottom - 7; y += 6) {
-            graphics.fill(left + 5, y, left + 6, y + 2, 0xFFE0AD70);
-            graphics.fill(right - 6, y, right - 5, y + 2, 0xFFE0AD70);
+        if (expanded) {
+            universalutilitybelt$drawStud(graphics, left + 3, top + 3);
+            universalutilitybelt$drawStud(graphics, right - 7, top + 3);
+            universalutilitybelt$drawStud(graphics, left + 3, bottom - 7);
+            universalutilitybelt$drawStud(graphics, right - 7, bottom - 7);
+        } else {
+            for (int y = top + 8; y < bottom - 7; y += 6) {
+                graphics.fill(left + 5, y, left + 6, y + 2, 0xFFE0AD70);
+                graphics.fill(right - 6, y, right - 5, y + 2, 0xFFE0AD70);
+            }
+            universalutilitybelt$drawStud(graphics, left + 9, top + 3);
+            universalutilitybelt$drawStud(graphics, left + 9, bottom - 7);
         }
-        universalutilitybelt$drawStud(graphics, left + 9, top + 3);
-        universalutilitybelt$drawStud(graphics, left + 9, bottom - 7);
     }
 
     @Unique
