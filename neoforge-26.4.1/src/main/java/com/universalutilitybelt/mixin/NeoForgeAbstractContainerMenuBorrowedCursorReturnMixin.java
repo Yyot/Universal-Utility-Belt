@@ -1,6 +1,7 @@
 package com.universalutilitybelt.mixin;
 
 import com.universalutilitybelt.NeoForgeBorrowedToolManager;
+import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
