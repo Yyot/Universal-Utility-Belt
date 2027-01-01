@@ -110,6 +110,15 @@ public final class NeoForgeAutoToolHandler {
                 ? NeoForgeClientConfig.permanentToolSlot() : inventory.getSelectedSlot();
         ItemStack held = inventory.getItem(selectedSlot);
 
+        // Restore an unsuitable automatic loan before evaluating the new mining task.
+        if (isBorrowedBeltStack(held) && !isSuitableTool(held, state)) {
+            NeoForgeClientNetwork.returnAutomaticTools();
+            selectionPending = true;
+            retryTicks = 0;
+            cooldown = 2;
+            return;
+        }
+
         // Keep one working slot. If it is empty, move an existing suitable
         // hotbar tool into it instead of changing the player's selected slot.
         if (held.isEmpty()) {
