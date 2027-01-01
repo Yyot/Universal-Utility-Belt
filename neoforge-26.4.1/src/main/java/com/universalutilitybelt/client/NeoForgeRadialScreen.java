@@ -311,4 +311,3 @@ public final class NeoForgeRadialScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 }
-}
