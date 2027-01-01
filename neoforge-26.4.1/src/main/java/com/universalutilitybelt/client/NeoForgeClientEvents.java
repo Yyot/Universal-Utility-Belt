@@ -122,7 +122,7 @@ public final class NeoForgeClientEvents {
         RECOVER_BORROWED = new KeyMapping("key.universalutilitybelt.recover_cached", InputConstants.KEY_V, category);
         OPEN_SETTINGS = new KeyMapping("key.universalutilitybelt.open_settings", InputConstants.KEY_K, category);
         OPEN_DEBUG = new KeyMapping("key.universalutilitybelt.debug_window", InputConstants.KEY_F8, category);
-        TOGGLE_SCREEN_TRACE = new KeyMapping("key.universalutilitybelt.screen_trace", InputConstants.KEY_F7, category);
+        TOGGLE_SCREEN_TRACE = new KeyMapping("key.universalutilitybelt.visual_debug", InputConstants.KEY_F7, category);
         event.register(OPEN_BELT);
         event.register(DEPOSIT_HELD);
         event.register(RADIAL_MENU);
