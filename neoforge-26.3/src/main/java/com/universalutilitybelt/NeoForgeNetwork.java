@@ -88,6 +88,8 @@ public final class NeoForgeNetwork {
         ItemStack beltStack = NeoForgeBeltMenu.findBeltStack(player);
         if (beltStack.isEmpty()) return;
         NeoForgeBeltInventory belt = new NeoForgeBeltInventory(beltStack, player);
+        // Validate the allow/deny rules before merging into an existing stack.
+        if (!belt.canAccept(carried)) return;
         for (int slot = 0; slot < belt.getContainerSize() && !carried.isEmpty(); slot++) {
             ItemStack existing = belt.getItem(slot);
             if (!existing.isEmpty()) {
