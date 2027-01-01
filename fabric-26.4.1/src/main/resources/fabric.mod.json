@@ -9,7 +9,10 @@
   ],
   "contact": {},
   "license": "MIT",
-  "icon": "assets/universalutilitybelt/icon.png",
+  "icon": {
+    "64": "assets/universalutilitybelt/icon.png",
+    "96": "assets/universalutilitybelt/icon.gif"
+  },
   "environment": "*",
   "mixins": [
     "universalutilitybelt.mixins.json"
