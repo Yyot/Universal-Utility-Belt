@@ -519,6 +519,14 @@ public final class NeoForgeBorrowedToolManager {
         ItemStack tool = player.getInventory().getItem(hotbarSlot);
         ItemStack held = player.getInventory().getItem(selected);
         Map<Integer, Selection> active = ACTIVE.getOrDefault(player.getUUID(), Map.of());
+        // Return an automatic borrowed tool before placing the newly appropriate
+        // hotbar tool into its working slot. This preserves the displaced stack.
+        Selection automaticLoan = active.get(selected);
+        if (automaticLoan != null && automaticLoan.automatic()) {
+            deactivate(player, automaticLoan);
+            held = player.getInventory().getItem(selected);
+            active = ACTIVE.getOrDefault(player.getUUID(), Map.of());
+        }
         if (tool.isEmpty() || isMarked(tool) || isMarked(held)
                 || active.containsKey(hotbarSlot) || active.containsKey(selected)
                 || held.getItem() instanceof NeoForgeContent.NeoForgeUtilityBeltItem) return;
