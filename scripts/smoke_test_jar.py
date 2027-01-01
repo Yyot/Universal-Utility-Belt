@@ -81,6 +81,8 @@ def main() -> None:
             metadata = read_json(archive, entries, "fabric.mod.json")
             require(metadata.get("schemaVersion") == 1, "Fabric metadata uses schema version 1")
             require(metadata.get("id") == "universalutilitybelt", "Fabric mod id is correct")
+            require(metadata.get("icon") == "assets/universalutilitybelt/icon.png",
+                    "Fabric mod-list icon points to the packaged artwork")
             require("\x24{" not in str(metadata.get("version", "")), "Fabric version placeholders are expanded")
 
             entrypoints = metadata.get("entrypoints", {})
