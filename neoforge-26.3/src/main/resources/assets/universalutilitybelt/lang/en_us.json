@@ -16,7 +16,6 @@
   "key.universalutilitybelt.recover_cached": "Recover Cached",
   "key.universalutilitybelt.toggle_enabled": "Toggle Automation",
   "key.universalutilitybelt.visual_debug": "Toggle Inventory Screen Visual Debug",
-  "message.universalutilitybelt.upgrade_requires_empty_belt": "Empty the belt before upgrading it.",
   "mode.universalutilitybelt.disabled": "Utility Belt disabled",
   "mode.universalutilitybelt.enabled": "Utility Belt enabled",
   "screen.universalutilitybelt.radial": "Utility Belt",

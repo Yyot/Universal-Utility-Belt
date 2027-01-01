@@ -9,7 +9,6 @@
     "AbstractContainerMenuAddSlotInvoker",
     "BorrowedToolBeltClickGuardMixin",
     "CraftingResultSlotBeltUpgradeMixin",
-    "CraftingMenuBeltUpgradeGuardMixin",
     "ItemCombinerMenuAccessor",
     "SmithingMenuBeltUpgradeMixin",
     "InventoryMenuBeltSlotsMixin",
