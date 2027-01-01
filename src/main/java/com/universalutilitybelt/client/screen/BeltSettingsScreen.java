@@ -251,6 +251,8 @@ public class BeltSettingsScreen extends Screen {
                 "Power, tool settings, and Auto Return controls. Enabled options are yellow.")
                 .withStyle(style -> style.withColor(MUTED_TEXT));
         g.text(font, hint, width / 2 - font.width(hint) / 2, 30, 0xFFCCCCCC, false);
+        Component credit = Component.literal("Made by Yyot ©");
+        g.text(font, credit, width - font.width(credit) - 6, height - 12, 0xFF505050, false);
     }
 
     @Override
