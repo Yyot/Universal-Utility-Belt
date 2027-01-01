@@ -175,7 +175,7 @@ All six target builds require **Java 25**. Use the JAR that matches both your Mi
 |---|---|---|---|
 | **26.3** | Fabric 0.19.5+ | `fabric-26.3/` | Fabric API 0.169.4+26.3; Trinkets Updated 4.2.1+26.3; Mod Menu 21.0.3 (optional) |
 | **26.3** | NeoForge 26.3.0.119 | `neoforge-26.3/` | Dedicated compatibility module |
-| **26.4** | Fabric 0.20.1+ | repository root | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
+| **26.4** | Fabric 0.20.1+ | `fabric-26.4/` | Fabric API 0.169.3+26.4; Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | Fabric 0.20.1+ | `fabric-26.4.1/` | Fabric API 0.169.5+26.4.1; Trinkets Updated 4.3.1+26.4 |
 | **26.4** | NeoForge 26.4.0.34-beta | `neoforge-26.4/` | Requires Trinkets Updated 4.3.1+26.4 |
 | **26.4.1** | NeoForge 26.4.1.0-beta | `neoforge-26.4.1/` | Requires Trinkets Updated 4.3.1+26.4 |
@@ -184,7 +184,7 @@ Mod Menu is an optional configuration integration for Fabric. Trinkets Updated p
 
 ## Build
 
-The project uses Gradle **9.9.4** and Java **25**. Each loader/version target is an independent Gradle project. Run commands from the repository root and select the module explicitly when you want a non-root build.
+The project uses Gradle **9.9.4** and Java **25**. Each loader/version target is an independent Gradle project in its own module directory. Run commands from the repository root and use `-p` to select the target module.
 
 **Build Fabric for Minecraft 26.3**
 
@@ -204,7 +204,7 @@ The Fabric 26.3 runtime JAR is written to `fabric-26.3/build/libs/`.
 
 Windows:
 ```powershell
-.\gradlew.bat build
+.\gradlew.bat --no-daemon -p fabric-26.4 clean build
 ```
 
 macOS / Linux:
