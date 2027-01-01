@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 /** Live slot adapter for an equipped belt pouch. */
 public final class NeoForgeEquippedBeltSlot extends Slot implements NeoForgeBeltPouchMenuSlot {
  private final NeoForgeBeltInventoryResolver resolver; private final int beltIndex;
- public NeoForgeEquippedBeltSlot(NeoForgeBeltInventoryResolver resolver,int beltIndex,int x,int y){super(new SimpleContainer(9),beltIndex,x,y,Slot.Section.INVENTORY);this.resolver=resolver;this.beltIndex=beltIndex;}
+ public NeoForgeEquippedBeltSlot(NeoForgeBeltInventoryResolver resolver,int beltIndex,int x,int y){super(new SimpleContainer(9),beltIndex,x,y);this.resolver=resolver;this.beltIndex=beltIndex;}
  @Override public int universalutilitybelt$getBeltIndex(){return beltIndex;}
  private NeoForgeBeltInventory current(){NeoForgeBeltInventory inv=resolver.getInventory();return inv==null||beltIndex>=inv.getContainerSize()?null:inv;}
  @Override public boolean isActive(){return current()!=null;}
