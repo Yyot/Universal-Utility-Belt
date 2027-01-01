@@ -1,4 +1,5 @@
 package com.universalutilitybelt.mixin;
+import com.universalutilitybelt.menu.NeoForgeBeltPouchMenuSlot;
 import com.universalutilitybelt.NeoForgeContent;
 import com.universalutilitybelt.client.NeoForgeBeltScreenInputGuard;
 import net.minecraft.client.Minecraft;
