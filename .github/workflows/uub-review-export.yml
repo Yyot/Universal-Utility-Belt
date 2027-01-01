@@ -1,0 +1,21 @@
+name: Temporary review source export
+on:
+  push:
+    branches: [review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: review
+      - name: Export source
+        run: git archive --format=zip --output=uub-review-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uub-review-source
+          path: uub-review-source.zip
+          retention-days: 1
