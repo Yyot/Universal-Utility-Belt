@@ -37,6 +37,15 @@ public final class NeoForgeBeltToolUseHandler {
     private static boolean lastNativeRightClickLogged;
 
     /** Called before vanilla placement, while the held BlockItem is still identifiable. */
+    /** Preserve native non-BlockItem right-click actions until the use button is released. */
+    public static void markNativeRightClickAttempt(ItemStack stack) {
+        if (hasNativeRightClickAction(stack)
+                && !shouldUseBeltHoeForHeldCrop(Minecraft.getInstance(), stack, true)) {
+            PlacementLatch.placed = true;
+            reset();
+        }
+    }
+
     public static void markBlockPlacementAttempt() {
         reset();
     }

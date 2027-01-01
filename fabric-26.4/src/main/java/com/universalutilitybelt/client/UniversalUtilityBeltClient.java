@@ -100,6 +100,16 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
     private static boolean pendingToolUseBorrowed = false;
     private static boolean pendingToolUseInteractionSent = false;
     private static int pendingToolUseTicks = 0;
+    /** Preserve native non-BlockItem right-click actions until the use button is released. */
+    private static void markNativeRightClickAttempt() {
+        PlacementLatch.placed = true;
+        pendingToolUseSlot = -1;
+        pendingToolUseExpectedItem = null;
+        pendingToolUseBorrowed = false;
+        pendingToolUseInteractionSent = false;
+        pendingToolUseTicks = 0;
+    }
+
     /** Called before vanilla placement, before a BlockItem stack can be consumed. */
     public static void markBlockPlacementAttempt() {
         pendingToolUseSlot = -1;
@@ -169,8 +179,14 @@ public class UniversalUtilityBeltClient implements ClientModInitializer {
         // Observe placement before vanilla can consume the final BlockItem.
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() && player == Minecraft.getInstance().player
-                    && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).getItem() instanceof BlockItem) {
-                markBlockPlacementAttempt();
+                    && hand == InteractionHand.MAIN_HAND) {
+                ItemStack held = player.getItemInHand(hand);
+                if (held.getItem() instanceof BlockItem) {
+                    markBlockPlacementAttempt();
+                } else if (hasNativeRightClickAction(held)
+                        && !shouldUseBeltHoeForHeldCrop(Minecraft.getInstance(), held, true)) {
+                    markNativeRightClickAttempt();
+                }
             }
             return net.minecraft.world.InteractionResult.PASS;
         });
