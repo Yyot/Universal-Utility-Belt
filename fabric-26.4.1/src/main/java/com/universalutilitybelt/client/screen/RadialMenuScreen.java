@@ -383,7 +383,7 @@ public class RadialMenuScreen extends Screen {
 
         Component hint = carried.isEmpty()
                 ? Component.literal("Left-click: take tool · Right-click: borrow tool")
-                : Component.literal("Left-click: store held item · Right-click: borrow tool");
+                : Component.literal("Left-click: empty hand to take tool · Right-click: borrow tool");
         // The held item sits beside the hint, where the center pouch cannot cover it.
         int iconSpace = carried.isEmpty() ? 0 : 20;
         int width = this.font.width(hint) + iconSpace;

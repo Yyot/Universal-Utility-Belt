@@ -10,6 +10,7 @@
     "NeoForgeInventoryMenuBeltSlotsMixin",
     "NeoForgeAbstractContainerMenuBorrowedCursorReturnMixin",
     "NeoForgeCraftingResultSlotBeltUpgradeMixin",
+    "NeoForgeCraftingMenuBeltUpgradeGuardMixin",
     "NeoForgeSmithingMenuBeltUpgradeMixin"
   ],
   "client": [

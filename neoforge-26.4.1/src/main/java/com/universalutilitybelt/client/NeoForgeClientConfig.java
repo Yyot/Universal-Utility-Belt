@@ -6,10 +6,11 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import net.neoforged.fml.loading.FMLPaths;
 
 /** Persistent NeoForge client preferences, matching Fabric defaults and ranges. */
 public final class NeoForgeClientConfig {
-    private static final Path FILE = Path.of("config", "universalutilitybelt.properties");
+    private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("universalutilitybelt.properties");
     private static final boolean[] AUTO_RETURN = new boolean[9];
     private static boolean beltEnabled = true;
     private static boolean beltToolUse = true;

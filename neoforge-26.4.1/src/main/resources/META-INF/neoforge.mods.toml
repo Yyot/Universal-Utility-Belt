@@ -1,10 +1,10 @@
 modLoader="javafml"
 loaderVersion="[1,)"
 license="MIT"
-logoFile="assets/universalutilitybelt/icon.png"
 
 [[mods]]
 modId="universalutilitybelt"
+iconFile="assets/universalutilitybelt/icon.png"
 version="0.1.0-alpha-neoforge.26.4.1"
 displayName="Universal Utility Belt (Alpha)"
 description='''ALPHA / EARLY DEVELOPMENT: An unfinished equippable utility belt. Features are incomplete and may change; expect bugs and breaking changes.'''

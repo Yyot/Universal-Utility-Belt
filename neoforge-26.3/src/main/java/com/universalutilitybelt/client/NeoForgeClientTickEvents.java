@@ -13,10 +13,16 @@ public final class NeoForgeClientTickEvents {
     private NeoForgeClientTickEvents() {}
 
     public static void clientTick(ClientTickEvent.Post event) {
-        NeoForgeInventoryDebugTracker.tick(Minecraft.getInstance());
-        if (Minecraft.getInstance().player == null) {
+        Minecraft client = Minecraft.getInstance();
+        NeoForgeInventoryDebugTracker.tick(client);
+        if (client.player == null) {
             lastSelectedSlot = -1;
             settingsSynced = false;
+            NeoForgeBeltToolUseHandler.reset();
+            NeoForgeSpyglassHandler.reset();
+            NeoForgeAutoToolHandler.reset();
+            NeoForgeRadialScreen.resetSessionState();
+            CombatProtectionHandler.reset();
             return;
         }
 
@@ -47,7 +53,6 @@ public final class NeoForgeClientTickEvents {
         lastSelectedSlot = selected;
 
         if (NeoForgeClientEvents.openDebugKeyDown()) {
-            Minecraft client = Minecraft.getInstance();
             if (client.gui.screen() instanceof NeoForgeBeltDebugScreen debug) {
                 client.gui.setScreen(debug.parent());
             } else {

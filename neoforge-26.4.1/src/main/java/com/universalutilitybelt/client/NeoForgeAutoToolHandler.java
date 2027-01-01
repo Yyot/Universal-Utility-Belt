@@ -195,12 +195,14 @@ public final class NeoForgeAutoToolHandler {
 
     public static boolean isSelectionPending() { return selectionPending; }
 
-    private static void reset() {
+    public static void reset() {
         lastTarget = null;
         lastAttackedCropPos = null;
         cropProtectionTicks = 0;
         selectionPending = false;
         retryTicks = 0;
+        cooldown = 0;
+        combatSelectionBlockedLogged = false;
     }
 
     private static boolean isBorrowedBeltStack(ItemStack stack) {
