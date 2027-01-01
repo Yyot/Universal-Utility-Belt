@@ -172,7 +172,17 @@ if (pendingSlot >= 0) {
                 || stack.getItem() instanceof BucketItem || stack.is(Items.MILK_BUCKET)
                 || stack.is(Items.POWDER_SNOW_BUCKET) || stack.is(Items.EGG) || stack.is(Items.SNOWBALL)
                 || stack.is(Items.ENDER_PEARL) || stack.is(Items.EXPERIENCE_BOTTLE)
-                || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION));
+                || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION)
+                || stack.getItem() instanceof net.minecraft.world.item.BoatItem
+                || stack.getItem() instanceof net.minecraft.world.item.MinecartItem
+                || stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem
+                || stack.getItem() instanceof net.minecraft.world.item.ArmorStandItem
+                || stack.getItem() instanceof net.minecraft.world.item.EndCrystalItem
+                || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)
+                || stack.is(Items.FIREWORK_ROCKET) || stack.is(Items.BONE_MEAL)
+                || stack.is(Items.ENDER_EYE) || stack.is(Items.PAINTING)
+                || stack.is(Items.ITEM_FRAME) || stack.is(Items.GLOW_ITEM_FRAME)
+                || stack.is(Items.SHEARS));
     }
 
     private static boolean shouldPreserveHeldBlockItem(Minecraft client, BlockHitResult hit, ItemStack held) {
