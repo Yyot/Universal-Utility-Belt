@@ -262,6 +262,14 @@ public class UniversalUtilityBelt implements ModInitializer {
         ItemStack selectedStack = inventory.getItem(selected);
         ItemStack toolStack = inventory.getItem(hotbarSlot);
         Map<Integer, ActiveBeltSelection> active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of());
+        // When the mining target changes, an automatic loan must be returned
+        // before moving a suitable ordinary hotbar tool into the working slot.
+        ActiveBeltSelection automaticLoan = active.get(selected);
+        if (automaticLoan != null && automaticLoan.automaticToolSelection()) {
+            deactivateBeltItem(player, automaticLoan);
+            selectedStack = inventory.getItem(selected);
+            active = ACTIVE_BELT_SELECTIONS.getOrDefault(player.getUUID(), Map.of());
+        }
         if (toolStack.isEmpty() || isBorrowedStack(toolStack) || isBorrowedStack(selectedStack)
                 || active.containsKey(hotbarSlot) || active.containsKey(selected)
                 || selectedStack.getItem() instanceof UtilityBeltItem) return;
