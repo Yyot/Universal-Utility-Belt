@@ -95,7 +95,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
                 .universalutilitybelt$recipeBookComponent().isVisible();
 
         boolean expanded = com.universalutilitybelt.client.BeltTooltipState.isExpanded(
-                (InventoryScreen) (Object) this, screen.universalutilitybelt$getHoveredSlot());
+                (InventoryScreen) (Object) this, universalutilitybelt$getHoveredSlot(screen));
         int left = leftPos + (expanded ? (recipeBookOpen ? 177 : -59) : (recipeBookOpen ? 177 : -23));
         int right = left + (expanded ? 56 : 22);
         int top = topPos + (expanded ? 14 : -1);
