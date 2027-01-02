@@ -5,6 +5,7 @@ import com.universalutilitybelt.client.BeltScreenInputGuard;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.world.entity.player.Player;
@@ -54,7 +55,7 @@ public abstract class InventoryScreenBeltSlotsMixin {
         // The vanilla recipe book opens to the left of the inventory. Keep the
         // leather rail on the free side, mirroring its slot column when open.
         boolean expanded = com.universalutilitybelt.client.BeltTooltipState.isExpanded(
-                (InventoryScreen) (Object) this, screen.universalutilitybelt$getHoveredSlot());
+                (InventoryScreen) (Object) this, universalutilitybelt$getHoveredSlot(screen));
         boolean slotLayoutChanged = false;
         for (Slot slot : menu.slots) {
             if (!(slot instanceof BeltPouchMenuSlot beltPouch)) continue;
@@ -118,6 +119,21 @@ public abstract class InventoryScreenBeltSlotsMixin {
             universalutilitybelt$drawStud(graphics, left + 9, top + 3);
             universalutilitybelt$drawStud(graphics, left + 9, bottom - 7);
         }
+    }
+
+    @Unique
+    private static Slot universalutilitybelt$getHoveredSlot(AbstractContainerScreenAccessor screen) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || client.getWindow() == null) return null;
+        double mouseX = client.mouseHandler.getScaledXPos(client.getWindow());
+        double mouseY = client.mouseHandler.getScaledYPos(client.getWindow());
+        int left = screen.universalutilitybelt$leftPos();
+        int top = screen.universalutilitybelt$topPos();
+        for (Slot slot : screen.universalutilitybelt$getMenu().slots) {
+            if (slot.isActive() && mouseX >= left + slot.x && mouseX < left + slot.x + 16
+                    && mouseY >= top + slot.y && mouseY < top + slot.y + 16) return slot;
+        }
+        return null;
     }
 
     @Unique
