@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Exposes screen geometry and menu access for inventory layout mixins. */
+/** Accessor-only bridge for screen geometry and menu access. */
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenAccessor {
     @Accessor("leftPos") int universalutilitybelt$leftPos();
